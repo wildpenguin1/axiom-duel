@@ -25,7 +25,9 @@ try{
    assert(spar.f[0].hp<maxHp,hero+' '+level);
    for(const f of spar.f){
     assert(Number.isFinite(f.x)&&Number.isFinite(f.y));
-    assert(f.mp>=0&&f.mp<=4&&f.wells.length<=2)
+    assert(f.mp>=0&&f.mp<=4)
+    if(hero==='hawking')assert(f.wells.length<=2);
+    else assert.equal(f.wells,undefined)
    }
   }
  }

@@ -1,0 +1,36 @@
+'use strict';
+const { Armor } = require('../../core/rules.js');
+const { speed, horizon, ultimate } = require('./config.js');
+const { updateWells, addWell, influence } = require('./blackhole.js');
+module.exports = {
+  createState: () => ({ hawking: true, stock: 2, wells: [] }),
+  id: 'hawking',
+  name: '霍金',
+  form: () => '黑洞物理',
+  speed: () => speed,
+  jitter: 0.01,
+  skills: ['seed', 'radiate'],
+  charging: (a) => a.k === 'seed' && !a.released,
+  labels: { seed: '黑洞生成', radiate: '霍金辐射', horizon: '事件视界', silence: '无声奇点' },
+  armor: { seed: Armor.HARD, radiate: Armor.HARD, horizon: Armor.DIAMOND, silence: Armor.DIAMOND },
+  cost: () => ultimate.cost,
+  oneReady: (f) => !!f.stock,
+  cooldowns: () => [horizon.stock, horizon.control],
+  art: () => 2,
+  unbreakableHold: 'void',
+  isExclusive: (f) => f.a?.k === 'silence',
+  beforeClock(g, f, dt) {
+    if (f.wells.length) updateWells(g, f, dt);
+  },
+  ...require('./skills.js'),
+  ai: require('./ai.js'),
+  images: {
+    scholar: 'scholar.webp',
+    singularity: 'event-horizon.webp',
+    seat: 'compiled/seat.webp',
+    ascend: 'compiled/ascend.webp',
+    phantom: 'compiled/phantom.webp',
+  },
+  view: () => require('./view.js'),
+  api: { horizon, influence, addWell },
+};

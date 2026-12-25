@@ -67,6 +67,32 @@
 - 万有引力的第 4～6 段普攻沿出手方向直线飞行。引力弹弓抓住对手后，甩出并拉回到原地 4A 的射程内。靠墙时会反弹。对手可用替身脱出。
 - 闪避和替身共用 10 秒冷却。完美闪避成功立即刷新闪避。起身、替身收招、完美闪避后的保护最多 0.75 秒，出招即解除。
 
+## 角色开发
+
+游戏的角色入口是 [角色注册表](src/characters/index.js)。牛顿和霍金分别拥有独立的技能、AI、立绘、图标、特效和训练预设。角色代码引用公共规则，角色之间不互相导入。
+
+| 需求 | 牛顿 | 霍金 |
+| --- | --- | --- |
+| 改伤害、范围、冷却与时机 | [config.js](src/characters/newton/config.js) | [config.js](src/characters/hawking/config.js) |
+| 改招式与形态 | [技能](src/characters/newton/skills.js)、[经典力学](src/characters/newton/classic.js)、[万有引力](src/characters/newton/gravity.js) | [技能](src/characters/hawking/skills.js)、[黑洞](src/characters/hawking/blackhole.js) |
+| 调人机策略 | [ai.js](src/characters/newton/ai.js) | [ai.js](src/characters/hawking/ai.js) |
+| 查角色信息、技能说明与训练入口 | [view.js](src/characters/newton/view.js) | [view.js](src/characters/hawking/view.js) |
+| 改奥义演出 | [ultimate.js](src/characters/newton/ultimate.js) | [ultimate.js](src/characters/hawking/ultimate.js) |
+
+### 调整数值
+
+时间单位为秒，距离使用场地坐标，伤害是连击衰减前的基础值。牛顿冲撞看 `classic.dash`，蓄力砸地看 `classic.smash`，地空共享冷却看 `gravity.oneCD` 和 `gravity.twoCD`。霍金黑洞牵引看 `fieldForce.pull` 和 `fieldForce.maxPull`，蒸发时间看 `horizon.life`，融合和蒸发伤害看 `blast`。技能页和战斗按钮从同一份配置读取冷却。
+
+[公共规则](src/core/rules.js)负责抗打断、移动与破招判定。[难度](src/core/difficulty.js)定义四档决策节奏。[战斗循环](src/battle.js)管理输入、受击、保护、计时与胜负。保持每帧处理顺序，特别是停顿、独占演出、黑洞、比赛计时、飞行物与双方动作。
+
+### 新增角色
+
+1. 在 `src/characters/<id>/` 创建模块，参考 [霍金入口](src/characters/hawking/index.js) 或 [牛顿入口](src/characters/newton/index.js)。定义唯一的 `id`、名字、技能标签、抗打断、消耗和冷却。用 `createState()` 为每个出战者创建私有状态，避免镜像对局共享数组。
+2. 实现 `cast(game, f, key)`、`attack(game, f, opponent, dt)` 和 `ai(game, f, opponent, dt)`。使用 `game.act`、`game.hurt` 和 `game.botAction` 接入共用判定。可选的 `beforeClock` 按角色执行，`projectiles` 每个注册角色每帧执行一次。
+3. 在 `view.js` 实现绘制、技能图标、立绘定位、技能页、三项训练预设、对手练习与终结演出。将独立图片写入角色入口的 `images`，路径相对 `assets/`，图片键须全局唯一。图集仍由 `assets/compiled/bounds.json` 索引。
+4. 在注册表数组末尾加入 `require('./<id>/index.js')`，选人和角色列表会读取新条目。前两名角色用于首页。构建只支持字面量相对路径的 CommonJS 导入，需写出 `.js` 扩展名。
+5. 在 `.gitignore` 逐项放行新增游戏文件。运行 `node build.cjs` 和下方测试，验证双方互换、同角色对局、四档人机、训练和奥义回放。
+
 ## 测试
 
 在根目录运行 `node --test "tests/*.cjs"`，建议使用 Node.js 22 或更高版本。
