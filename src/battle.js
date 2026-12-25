@@ -58,6 +58,7 @@ function fighter(id, character) {
     chase: 0,
     ascent: 0,
     recoil: 0,
+    apexHold: 0,
     vx: 0,
     vz: 0,
     safe: 0,
@@ -139,7 +140,7 @@ class Battle {
         f.mp--;
         f.stun = 0;
         f.held = false;
-        f.vz = f.vx = f.z = f.air = f.hang = f.bounce = 0;
+        f.vz = f.vx = f.z = f.air = f.hang = f.apexHold = f.bounce = 0;
         f.grace = 0;
         f.sling = null;
         f.juggled = false;
@@ -251,7 +252,7 @@ class Battle {
     o.hp = Math.max(0, o.hp - amount);
     o.combo++;
     o.damage += amount;
-    o.grace = 1.25;
+    o.grace = opts.comboWindow ?? 1.25;
     o.flash = 0.14;
     // The grab already guarantees the KO. Let its closing blow cue the finisher.
     if (!o.hp) {
@@ -271,6 +272,8 @@ class Battle {
     o.queue = o.chain = o.down = o.air = o.chase = o.hang = 0;
     o.sling = null;
     o.recoil = 0;
+    // Only the launching hit can extend its own apex. Never carry it into the next hit.
+    o.apexHold = opts.apexHold ?? 0;
     o.stun = opts.stun ?? 0.58;
     o.vx = (opts.push ?? 55) * (o.x >= f.x ? 1 : -1);
     if (opts.pin) o.z = 0;
@@ -279,14 +282,17 @@ class Battle {
     if (!opts.ult && o.vz >= 0 && o.z > 0 && !opts.pin) {
       // Float a struck airborne target without adding unlimited height.
       o.vz = Math.min(Math.max(o.vz, 315), Math.sqrt(Math.max(0, 2 * 1180 * (170 - o.z))));
-      if (o.vz === 0) o.hang = 0.085 / weight(o);
+      if (o.vz === 0) {
+        o.hang = (0.085 + o.apexHold) / weight(o);
+        o.apexHold = 0;
+      }
     }
     o.juggled = !!(o.z || o.vz);
     if (!opts.ult && o.damage > 4500) {
       o.forced = o.juggled = true;
       o.z = Math.max(2, o.z);
       o.vz = -890;
-      o.bounce = o.hang = 0;
+      o.bounce = o.hang = o.apexHold = 0;
       o.stun = 0.4;
       o.vx = f.d * 285;
       this.emit('guard', o);
@@ -398,13 +404,14 @@ class Battle {
           f.vz -= dt * (f.juggled ? 1180 * w : 1810);
           f.z += f.vz * dt;
           if (old > 0 && f.vz <= 0 && f.juggled && f.z > 28) {
-            f.hang = 0.115 / w;
+            f.hang = (0.115 + f.apexHold) / w;
+            f.apexHold = 0;
             f.vz = 0;
           }
         }
         if (f.z > 0) f.stun = Math.max(f.stun, 0.02);
         if (f.z <= 0) {
-          f.z = f.vz = 0;
+          f.z = f.vz = f.apexHold = 0;
           if (f.bounce) {
             this.emit('slam', f, 1);
             f.vz = f.bounce;

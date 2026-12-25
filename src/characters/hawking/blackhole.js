@@ -5,18 +5,24 @@ const { Armor, armorOf, precision, protectedNow, clamp, field } = require('../..
 const influence = (m) => force.baseRange + force.extraRange * m;
 const core = (m) => 8 + 23 * Math.sqrt(Math.max(0, m));
 const separation = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-function addWell(g, f, x = f.x, m = 1) {
+// Lock the cast lane. Only the arena boundary can shorten a forward throw.
+function forwardPoint(f) {
+  return { x: clamp(f.x + f.d * horizon.reach, field.left, field.right), y: f.y };
+}
+function addWell(g, f, x = f.x, m = 1, y = f.y) {
   if (f.wells.length === 2) {
     g.emit('vanish', f.wells.shift());
     f.wells[0].forced = false;
   }
-  const h = { x, y: f.y, m, age: 0, id: f.id };
+  const h = { x, y, m, age: 0, id: f.id };
   f.wells.push(h);
   g.emit('birth', h);
   return h;
 }
 function detonate(g, f, h, merge = false) {
-  const o = g.f[1 - f.id],
+  // The well belongs to a fighter slot, even when both players have the same kit.
+  if (h.id !== f.id) throw Error('Foreign well in detonation');
+  const o = g.f[1 - h.id],
     r = merge ? blast.mergeRange + h.m * blast.extraRange : blast.evaporateRange;
   g.emit(merge ? 'merger' : 'evaporation', h, r);
   const inside = (p) => Math.hypot(p.x - h.x, (p.y - h.y) * 1.38) <= r;
@@ -27,7 +33,16 @@ function detonate(g, f, h, merge = false) {
       f,
       o,
       merge ? Math.round(blast.merge + blast.bonus * h.m) : blast.evaporate,
-      { skill: true, high: true, sweep: true, vz: blast.launch, push: 0, stun: blast.stun },
+      {
+        skill: true,
+        high: true,
+        sweep: true,
+        vz: blast.launch,
+        push: 0,
+        stun: blast.stun,
+        apexHold: blast.apexHold,
+        comboWindow: blast.comboWindow,
+      },
       action,
     );
   }
@@ -91,4 +106,4 @@ function updateWells(g, f, dt) {
   o.x = clamp(o.x + x * scale, field.left, field.right);
   o.y = clamp(o.y + y * scale, field.top, field.bottom);
 }
-module.exports = { influence, core, separation, addWell, detonate, updateWells };
+module.exports = { forwardPoint, influence, core, separation, addWell, detonate, updateWells };

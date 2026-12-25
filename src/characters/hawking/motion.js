@@ -1,11 +1,55 @@
 'use strict';
 const { horizon, pulse } = require('./config.js');
-const { influence } = require('./blackhole.js');
+const { forwardPoint } = require('./blackhole.js');
 const shadowDisk = require('./disk.js');
-// Wheelchair, display and wheels share a single rigid, seated silhouette.
-// Only the Event Horizon timeline can substitute a different body pose.
-function seatedHawking() {
-  c.drawImage(images.seat, -116, -212, 219.1, 219.1);
+// Source box and rear-axle pivot, measured per drawing. The head, arms and
+// feet remain supported. Only the ultimate replaces the chair with a standing pose.
+const reactionFrames = [
+  [48, 16, 441, 478, 173, 403, -44],
+  [523, 18, 472, 478, 669, 407, -38],
+  [1004, 16, 520, 487, 1209, 408, -27],
+  [4, 560, 503, 454, 235, 912, -14],
+  [511, 591, 503, 404, 752, 899, -5],
+  [1017, 630, 518, 365, 1278, 902, -2],
+];
+function reactionPose(f) {
+  if (f.rising) {
+    const t = 1 - f.rising / 0.4;
+    const frame = [5, 4, 3, 2, 1, 0][Math.min(5, Math.floor(t * 6))];
+    return [frame, 0.04 * Math.sin(t * pi * 2), 0];
+  }
+  if (f.down) {
+    const t = 1.5 - f.down,
+      rebound = progress(t, 0, 0.22);
+    return [
+      t < 0.048 ? 3 : t < 0.16 ? 4 : 5,
+      -0.055 * Math.sin(t * 34) * Math.exp(-t * 10),
+      -9 * Math.sin(pi * rebound),
+    ];
+  }
+  if (f.juggled || f.z > 0 || f.sling || f.held === 'spin') {
+    const frame = f.z < 30 && f.vz > 0 ? 0 : f.vz > 280 ? 1 : f.vz < -150 ? 3 : 2;
+    return [frame, clamp(-f.vz / 6800, -0.09, 0.05) - 0.04 * Math.sin(f.recoil * 8), 0];
+  }
+  if (f.stun || f.held || (f.flash && !f.a)) {
+    const kick = Math.sin(pi * progress(f.recoil, 0, 0.24));
+    return [kick > 0.77 ? 1 : 0, -0.085 * kick, 0];
+  }
+  return null;
+}
+function seatedHawking(pose) {
+  if (!pose) {
+    c.drawImage(images.seat, -116, -212, 219.1, 219.1);
+    return;
+  }
+  const [frame, angle, offset] = pose;
+  const [sx, sy, w, h, ax, ay, pivot] = reactionFrames[frame];
+  const scale = 0.443;
+  c.save();
+  c.translate(pivot, -36 + offset);
+  c.rotate(angle);
+  c.drawImage(images.reaction, sx, sy, w, h, (sx - ax) * scale, (sy - ay) * scale, w * scale, h * scale);
+  c.restore();
 }
 function drawHawking(f) {
   const t = game.t,
@@ -23,7 +67,8 @@ function drawHawking(f) {
     return;
   }
   const fade = f.rising || f.wake || f.escapeSafe || (k === 'dodge' && f.safe);
-  const moving = f.moving || k === 'dodge' || k === 'escape';
+  const pose = reactionPose(f);
+  const moving = (!pose && f.moving) || k === 'dodge' || k === 'escape';
   const streak = k === 'dodge' || k === 'escape';
   const color = k === 'escape' ? '#ffca5a' : side;
   if (streak) {
@@ -55,7 +100,7 @@ function drawHawking(f) {
     c.shadowColor = f.down ? '#42507b' : '#ffdb8c';
     c.shadowBlur = 13;
   }
-  seatedHawking();
+  seatedHawking(pose);
   if (moving) {
     // Reflections travel around the hub, including when backing up.
     c.save();
@@ -70,21 +115,14 @@ function drawHawking(f) {
     c.restore();
   }
   c.restore();
-  if (f.down) {
-    c.save();
-    c.translate(51, -151);
-    c.rotate(-0.13);
-    for (let j = 0; j < 3; j++)
-      path(
-        [
-          [-6, -7 + j * 8],
-          [5, -7 + j * 8],
-        ],
-        null,
-        '#ff7455',
-        2.3,
-      );
-    c.restore();
+  if (f.down || f.rising) {
+    // The chair rights itself under power. No bracing or push-off by the rider.
+    const lift = f.rising ? Math.sin((pi * f.rising) / 0.4) : 0;
+    const lamp = f.rising ? side : '#ffb37a';
+    const x = -74,
+      y = -22;
+    glow(x, y, 13 + lift * 26, lamp, 0.55 + 0.32 * Math.cos(11 * t));
+    if (lift) ring(0, 0, 84 * lift, 17 * lift, side, 2);
   }
   const cast = k === 'seed' || k === 'radiate' || (k === 'atk' && f.a.n <= 2);
   if (cast) {
@@ -101,17 +139,18 @@ function drawHawking(f) {
     }
     c.restore();
     if (k === 'seed' && !a.done) {
-      const to = clamp(f.x + f.d * horizon.reach, field.left, field.right),
-        d = abs(to - f.x);
-      ring(-45, -39, 42, 42, gold, 4, null, -pi / 2, p * tau);
-      if (a.t > 0.09) {
-        const aim = d > 2 * influence(1) ? white : red;
-        ring(d, 0, 60, 14, aim, 3);
+      const point = a.point || forwardPoint(f),
+        aim = side;
+      ring(-45, -39, 42, 42, aim, 4, null, -pi / 2, p * tau);
+      if (a.t > 0.09 && (!a.released || a.x === point.x)) {
+        const d = (clamp(point.x, field.left, field.right) - f.x) * f.d,
+          dy = point.y - f.y;
+        ring(d, dy, 60, 14, aim, 3);
         for (let j = 0; j < 14; j++) {
           const u = (j / 14 + t * 1.3) % 1;
-          ring(52 + (d - 52) * u, -151 + 67 * u - 57 * Math.sin(u * pi), 2, 2, null, 1, aim);
+          ring(52 + (d - 52) * u, -151 + (67 + dy) * u - 57 * Math.sin(u * pi), 2, 2, null, 1, aim);
         }
-        shadowDisk(d, -82, 16 * p, t);
+        shadowDisk(d, dy - 82, 16 * p, t, -0.22, side);
       }
     }
     if (k === 'radiate') {
@@ -425,4 +464,4 @@ function pulseRange(f, n) {
   return dx >= -25 && abs(f.y - o.y) <= pulse.depth ? clamp(dx + (n > 2 ? 29 : 0), n > 2 ? 160 : 93, r) : r;
 }
 
-module.exports = { draw: drawHawking, armPass, voidBolt, pulseRange, pulseArt, phantomSprite };
+module.exports = { reactionPose, draw: drawHawking, armPass, voidBolt, pulseRange, pulseArt, phantomSprite };

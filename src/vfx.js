@@ -200,7 +200,7 @@ function trail(e) {
     const escape = k === 'escape',
       color = escape ? '#ffb62a' : '#00dbff';
     const spread = out(progress(u, 0, 0.7));
-    c.globalAlpha *= 1 - progress(u, 0.45, 0.55);
+    c.globalAlpha *= 1 - progress(u, 0.18, 0.43);
     glow(0, -107, 115, color, 0.66 * (1 - u), 1.6);
     for (let j = 0; j < 16; j++) {
       const theta = (j * tau) / 16 + 0.28 * spread,
@@ -215,12 +215,12 @@ function trail(e) {
     if (escape) {
       for (let j = 0; j < 3; j++) {
         const arc = (s) => [Math.cos(s + u * 5 + j * 2) * (48 + 83 * spread), -228 + (242 * s) / 5 + 57 * u];
-        current(arc, 0, 5, 8 * (1 - u), '#ff9b19');
+        current(arc, 0, 5, 5 * (1 - u), '#ff9b19');
       }
     } else {
       for (const sign of [-1, 1]) {
-        const cut = (s) => [sign * (s * 180 - 93) * spread, -221 + 199 * s];
-        current(cut, 0, 1, 9 * (1 - u), '#007be6');
+        const cut = (s) => [sign * (49 + 72 * Math.sin(pi * s)) * spread, -221 + 199 * s];
+        current(cut, 0, 1, 5 * (1 - u), '#007be6');
       }
     }
   }
@@ -292,7 +292,107 @@ function trail(e) {
     c.restore();
   }
 }
+function evasionColor(k) {
+  return k === 'escape' ? '#ffb32b' : k === 'perfect' ? '#bc9bff' : '#27e4ff';
+}
+function evasionButton(r) {
+  let event;
+  for (let i = fx.length - 1; i >= 0; i--) {
+    const e = fx[i];
+    if (e.id === 0 && ['dodge', 'escape', 'perfect'].includes(e.k)) {
+      event = e;
+      break;
+    }
+  }
+  if (!event) return;
+  const color = evasionColor(event.k),
+    u = event.t / event.life;
+  c.save();
+  c.globalAlpha = 1 - progress(u, 0.59, 0.41);
+  ring(0, 0, r + 6, r + 6, color, 5);
+  for (let j = 0; j < 3; j++) ring(0, 0, r + 12, r + 12, white, 3, null, (tau * j) / 3 + u * 6, 1.25);
+  c.restore();
+}
+// The origin stays fixed, including when substitution instantly crosses the opponent.
+function evasionFX(e, front) {
+  const f = game.f[e.id],
+    u = e.t / e.life,
+    escape = e.k === 'escape',
+    color = evasionColor(e.k);
+  const ox = e.ox,
+    oy = e.oy - e.z;
+  if (ox == null) return;
+  if (!e.destination || f.a?.k === e.k || f.a?.perfect) e.destination = [f.x, f.y - f.z];
+  const [x, y] = e.destination;
+  const spread = out(progress(u, 0, 0.58)),
+    fade = 1 - progress(u, 0.2, 0.62);
+  if (fade <= 0) return;
+  c.save();
+  c.globalAlpha = fade;
+  if (!front) {
+    glow(ox, oy - 98, 104, color, 0.78 * (1 - u), 1.46);
+    for (let i = 0; i < 7; i++) {
+      const h = i * 24 + 28;
+      const curve = (s) => [
+        ox + (x - ox) * s,
+        oy - h + (y - oy) * s - (escape ? 93 : 36) * Math.sin(s * pi) + (i - 3) * s * 7,
+      ];
+      const head = out(progress(u, 0, 0.29)),
+        tail = progress(u, 0.14, 0.55);
+      ribbon(curve, tail, head, 9 * (1 - u), i % 2 ? color : '#112750');
+      ribbon(curve, tail, head, 2.8 * (1 - u), white);
+    }
+    if (escape)
+      for (let j = 0; j < 25; j++) {
+        const a = j * 2.4,
+          r = spread * (64 + hash(j) * 113),
+          w = 4 + hash(44 + j) * 9;
+        c.save();
+        c.translate(ox + Math.cos(a) * r, oy - 108 + Math.sin(a) * r * 0.79 - 23 * spread);
+        c.rotate(a + 4 * u);
+        path(
+          [
+            [-w, -w * 0.5],
+            [w, -w * 0.22],
+            [w * 0.64, w],
+            [-w * 0.5, w * 0.6],
+          ],
+          j % 3 ? '#fc8b27' : '#182a4d',
+          color,
+          1.6,
+        );
+        c.restore();
+      }
+  } else {
+    c.translate(x, y);
+    const wave = progress(u, 0.04, 0.68);
+    glow(0, -3, 146, color, 0.81 * fade, 0.17);
+    for (const dir of [-1, 1]) {
+      const arc = (s) => [dir * Math.sin(s * pi) * (81 + wave * 43), -230 + 235 * s + 44 * (1 - wave)];
+      const head = Math.min(1, wave * 3 + 0.22),
+        tail = wave * wave;
+      ribbon(arc, tail, head, 10 * (1 - wave), color);
+      ribbon(arc, tail, head, 3 * (1 - wave), white);
+    }
+    for (let j = 0; j < 12; j++) {
+      const angle = (j * tau) / 12 + wave * 1.5,
+        r = 95 + wave * 38;
+      const px = r * Math.cos(angle),
+        py = r * 0.22 * Math.sin(angle);
+      path(
+        [
+          [px, py],
+          [px + 4, py - (10 + hash(j) * 67) * fade],
+          [px + 8, py],
+        ],
+        j % 3 ? color : white,
+      );
+    }
+  }
+  c.restore();
+}
 function sceneFX(front) {
+  for (const e of fx) if (e.k === 'escape' || e.k === 'dodge' || e.k === 'perfect') evasionFX(e, front);
   for (const view of views) view.projectiles?.(front);
   for (const f of game.f) if (f.a || f.air) stream(f, front);
   for (const e of fx) {
@@ -315,30 +415,61 @@ function sceneFX(front) {
 function skillNotices() {
   for (const e of fx) {
     if (e.k === 'escape' || e.k === 'dodge') {
-      if (e.k === 'dodge' && fx.some((v) => v.k === 'perfect' && v.id === e.id)) continue;
+      if (
+        fx.some(
+          (v) =>
+            v.id === e.id &&
+            v !== e &&
+            ((v.k === 'perfect' && e.k === 'dodge') || (['escape', 'dodge'].includes(v.k) && v.t < e.t)),
+        )
+      )
+        continue;
       const f = game.f[e.id],
         escape = e.k === 'escape',
         u = e.t / e.life;
-      const x = clamp(640 + (f.x - cam) * zoom, 90, 1190);
-      const y = clamp(445 + panY + (f.y - f.z - 254 - 445) * zoom, 183, 404) - 22 * out(u);
+      const x = clamp(640 + (f.x - cam) * zoom, 118, 1162);
+      const crowd = fx.some((v) => v.id !== e.id && ['escape', 'dodge', 'counter', 'perfect'].includes(v.k));
+      const y =
+        clamp(445 + panY + (f.y - f.z - 245 - 445) * zoom, 198, 370) - 19 * out(u) + (crowd && e.id ? 65 : 0);
+      const color = escape ? '#ffcb57' : '#6bf6ff';
       c.save();
       c.translate(x, y);
-      c.rotate(-0.075);
-      c.globalAlpha = 1 - progress(u, 0.55, 0.45);
-      const color = escape ? '#ffd15a' : '#74faff',
-        scale = 1 + 0.16 * Math.sin(pi * progress(u, 0, 0.32));
+      c.rotate(-0.068);
+      const scale = 0.86 + 0.14 * out(progress(u, 0, 0.2)) + 0.13 * Math.sin(pi * progress(u, 0, 0.27));
       c.scale(scale, scale);
-      brushBand(-66, -21, 132, 46, '#081934f2', 0);
+      c.globalAlpha = 1 - progress(u, 0.69, 0.31);
       path(
         [
-          [-72, 20],
-          [0, 17],
-          [73, 21],
-          [0, 23],
+          [-112, 21],
+          [-83, -26],
+          [105, -26],
+          [81, 25],
+        ],
+        '#08162bf5',
+        color,
+        2,
+      );
+      path(
+        [
+          [-111, 21],
+          [-83, -26],
+          [-36, -26],
+          [-55, 21],
         ],
         color,
       );
-      txt(escape ? '替身' : '闪避', 0, -1, 34, color, 'center', true, 900);
+      txt(e.id ? 'P2' : 'P1', -73, -1, 19, ink);
+      txt(escape ? '替身' : '闪避', 19, 0, 39, color, 'center', true, 900);
+      for (let j = 0; j < 3; j++)
+        path(
+          [
+            [86 + j * 10, 18],
+            [108 + j * 10, -25],
+          ],
+          null,
+          color,
+          4 - j,
+        );
       c.restore();
       continue;
     }

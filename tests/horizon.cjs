@@ -21,7 +21,7 @@ function setup(){
 }
 {
  const {f,g,step,log,use}=setup();f.x=1580;use('one',true);
- assert.equal(f.wells.length,0);assert.equal(f.stock,2);assert(log.includes('blocked'));
+ assert.equal(f.wells.length,1);assert.equal(f.wells[0].x,1738);assert.equal(f.stock,1);assert(!log.includes('blocked'));
  f.x=300;const first=addWell(g,f);addWell(g,f,800);addWell(g,f,1450);
  assert(!f.wells.includes(first));assert.equal(f.wells.length,2);step(.2);
  assert(!log.includes('evaporation'))
@@ -103,16 +103,16 @@ console.log('Horizon checks passed');
 {
  const {g,f,o,step}=setup();
  o.x=711;g.free=true;f.x=1680;f.oneHeld=true;g.start(f,'one');step(.5);
- assert.equal(f.stock,2);assert(!f.wells.length)
+ assert.equal(f.stock,2);assert.equal(f.wells.length,1);assert.equal(f.wells[0].x,1738)
 }
 console.log('Blast dodge, counter, spent stock, whiff, nonlethal cutscene and training passed');
 
-// Ordinary actions share the same seated frame, including knockback and recovery.
+// Casting and moving keep the fixed seated pose. Impacts use the supported chair atlas.
 {
  const vm=require('node:vm'),fs=require('node:fs'),drawn=[];
  const noop=()=>{},ctx=vm.createContext({
   c:{save:noop,restore:noop,translate:noop,scale:noop,rotate:noop,drawImage:(...p)=>drawn.push(p)},
-  game:{t:.2},images:{seat:'seat',ascend:'ascend'},ring:noop,glow:noop,path:noop,current:noop,
+  game:{t:.2},images:{seat:'seat',ascend:'ascend',reaction:'reaction'},ring:noop,glow:noop,path:noop,current:noop,
   hash:()=>.4,progress:(t,a,b)=>Math.max(0,Math.min(1,(t-a)/b)),out:x=>x,
   abs:Math.abs,tau:Math.PI*2,pi:Math.PI,gold:'',white:'',ink:'',red:'',
   clamp:(a,b,c)=>Math.min(c,Math.max(a,b)),field:{left:62,right:1738}
@@ -122,12 +122,21 @@ console.log('Blast dodge, counter, spent stock, whiff, nonlethal cutscene and tr
  ctx.module={exports:{}};
  vm.runInContext(fs.readFileSync(motion,'utf8'),ctx);
  const {f}=setup();
- for(const k of ['idle','moving','atk','seed','radiate','dodge','escape','stun','down','rising','wake']){
+ for(const k of ['idle','moving','atk','seed','radiate','dodge','escape','wake']){
   drawn.length=0;
   const a={k,n:3,t:.05,at:.14,len:.35,ox:f.x,oy:f.y};
   ctx.module.exports.draw({...f,a,[k]:1});
   assert(drawn.length>0,k);
   for(const args of drawn)assert.deepEqual(args,['seat',-116,-212,219.1,219.1],k)
  }
+ const frames=new Set();
+ for(const state of [{stun:.5},{juggled:true,z:65,vz:380},{juggled:true,z:127,vz:0},{juggled:true,z:42,vz:-410},{down:1.43},{down:1.1},{rising:.2}]){
+   drawn.length=0;
+   ctx.module.exports.draw({...f,...state});
+   assert.equal(drawn.length,1);
+   assert.equal(drawn[0][0],'reaction');
+   frames.add(drawn[0][1]);
+ }
+ assert.equal(frames.size,6);
 }
-console.log('Fixed chair outside the ultimate passed');
+console.log('Fixed casting pose and six seated reaction frames passed');

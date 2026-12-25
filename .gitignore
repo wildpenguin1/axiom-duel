@@ -44,6 +44,8 @@
 !/src/music.js
 !/assets/scholar.webp
 !/assets/compiled/seat.webp
+!/assets/compiled/reaction.webp
+!/tests/ownership.cjs
 !/assets/compiled/ascend.webp
 !/assets/compiled/phantom.webp
 !/tests/horizon.cjs

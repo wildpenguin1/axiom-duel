@@ -122,6 +122,36 @@ function musicButton(x, y) {
     18,
   );
 }
+// Separate a committed evade from a button press, even with combat music enabled.
+function evasionSound(escape) {
+  if (!sound || !audio) return;
+  const now = audio.currentTime;
+  for (const [delay, from, to, length, level] of escape
+    ? [
+        [0, 360, 71, 0.24, 0.21],
+        [0.085, 540, 1080, 0.13, 0.065],
+        [0.145, 1080, 760, 0.24, 0.05],
+      ]
+    : [
+        [0, 210, 880, 0.115, 0.095],
+        [0.075, 910, 320, 0.15, 0.053],
+      ]) {
+    const t = now + delay,
+      voice = audio.createOscillator(),
+      gain = audio.createGain();
+    voice.type = 'sine';
+    voice.frequency.setValueAtTime(from, t);
+    voice.frequency.exponentialRampToValueAtTime(to, t + length);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(level, t + 0.009);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    voice.connect(gain);
+    gain.connect(mixer());
+    voice.start(t);
+    voice.stop(t + length);
+  }
+  noiseBurst(escape ? 0.39 : 0.23, escape ? 1540 : 3240, escape ? 0.49 : 0.33, escape ? 0.015 : 0.047);
+}
 function event(k, f, v) {
   for (const view of views) view.event?.(k, f, v);
   combatFeedback(k, f, v);
@@ -141,15 +171,7 @@ function event(k, f, v) {
   if (k === 'hit')
     tone(94 + (f.combo % 4) * 11 + Math.random() * 26, v >= 380 ? 0.36 : 0.115, v >= 380 ? 0.29 : 0.12);
   for (const view of views) view.sound?.(k);
-  if (k === 'dodge') {
-    noiseBurst(0.22, 2850, 0.27, 0.035);
-    tone(535, 0.13, 0.14);
-  }
-  if (k === 'escape') {
-    noiseBurst(0.38, 1550, 0.48, 0.06);
-    tone(158, 0.22, 0.25);
-    tone(820, 0.33, 0.17);
-  }
+  if (k === 'dodge' || k === 'escape') evasionSound(k === 'escape');
   const target = game.f[1 - f.id],
     src = k === 'hit' ? target : f;
   if (k === 'counter') {
@@ -163,7 +185,7 @@ function event(k, f, v) {
     tone(930, 0.5, 0.17);
   }
   const life = {
-    dodge: 0.54,
+    dodge: 0.76,
     blink: 0.34,
     counter: 0.8,
     perfect: 0.94,
@@ -173,7 +195,7 @@ function event(k, f, v) {
     impact: 0.7,
     pressWave: 0.8,
     miss: 0.65,
-    escape: 0.66,
+    escape: 0.88,
     takeoff: 0.65,
     slam: 0.48,
     land: 0.41,
@@ -190,6 +212,7 @@ function event(k, f, v) {
       v,
       t: 0,
       id: f.id,
+      ...(k === 'escape' || k === 'dodge' || k === 'perfect' ? { ox: f.a.ox, oy: f.a.oy } : {}),
       serial: f.combo,
       g: src.g,
       skill: src.a?.k,
@@ -327,9 +350,9 @@ function hud(f) {
   armorBadge(f);
   const name =
     f.a?.k === 'escape' && f.a.t >= f.a.at
-      ? '脱身收招 ' + (f.a.len - f.a.t).toFixed(1)
+      ? '替身收招 ' + (f.a.len - f.a.t).toFixed(1)
       : f.escapeSafe && !f.a
-        ? '脱身保护 ' + f.safe.toFixed(1)
+        ? '替身保护 ' + f.safe.toFixed(1)
         : f.rising
           ? '起身'
           : f.wake
@@ -354,7 +377,7 @@ function controller() {
   ring(joy.x, joy.y, 77, 77, '#fff9', 1);
   ring(joy.x + f.dx * 55, joy.y + f.dy * 55, 39, 39, gold, 3, '#122442cc');
   const view = viewFor(f),
-    names = [...view.names(f), f.stun || f.held ? '脱身' : '闪避'];
+    names = [...view.names(f), f.stun || f.held ? '替身' : '闪避'];
   controls.forEach(([key, x, y, r, k], i) => {
     const cd = i === 1 && f.character.oneReady?.(f) ? 0 : f.cd[[3, 0, 1, 3, 2][i]] || 0,
       ult = i === 3,
@@ -368,6 +391,7 @@ function controller() {
     c.scale(1 - 0.13 * press, 1 - 0.13 * press);
     skillButton(f, i, 0, 0, r, k, names[i], cd, ready);
     if (i === 1) view.badge?.(f, r);
+    if (i === 4) evasionButton(r);
     if (press) ring(0, 0, r - 2, r - 2, white, 4, 'rgba(255,224,150,' + 0.29 * press + ')');
     c.restore();
     if (pulse) {
@@ -512,8 +536,8 @@ function arena() {
     btn('Ⅱ', 640, 55, 70, 37, pause, false, 17);
     return;
   }
-  skillNotices();
   if (flash > 0) rect(0, 0, 1280, 720, '#ffffffe0');
+  skillNotices();
   offscreen(b);
   hud(p);
   hud(b);
@@ -602,11 +626,22 @@ function panel() {
       txt(help[modes.indexOf(o.practiceArmor)], 800, 431, 21, armorColors[o.practiceArmor] || paper);
     }
   } else {
-    txt('W A S D   移动     ·     J   普攻     ·     K   一技能     ·     L   二技能', 640, 232, 23);
-    txt('U   奥义 / 变身     ·     I   闪避 / 脱身', 640, 287, 22);
-    txt('摇杆选方向后闪避，或直接上下滑动闪避键', 640, 351, 21, gold);
+    const guide = [
+      ['移动与朝向', '左侧摇杆或 WASD 移动，左右决定朝向。'],
+      ['攻击与技能', '按住普攻（J）连击，K / L 释放技能，U 使用奥义。'],
+      ['闪避', '方向 + I 闪避，也可上下滑动闪避键。'],
+      ['替身', '受击时按闪避（I），消耗 1 豆替身，与闪避共用 10 秒冷却。'],
+      ['破招', '在对手技能前摇时用普攻命中，回 1 豆并刷新技能冷却。'],
+      ['完美闪避', '命中前一瞬闪避，回 1 豆，技能剩余冷却减半，闪避立即可用。'],
+    ];
+    guide.forEach(([title, body], i) => {
+      const y = 201 + 45 * i;
+      if (!(i % 2)) rect(250, y - 21, 780, 42, '#21365291');
+      txt(title, 268, y, 21, gold, 'left');
+      txt(body, 404, y, 19, paper, 'left', false, 500);
+    });
   }
-  if (!train || game.bot) txt('普攻打断技能前摇可破招　·　命中前一瞬闪避可触发完美闪避', 640, 431, 19, paper);
+  if (train && game.bot) txt('前摇时普攻可破招　·　被击中前一瞬闪避可触发完美闪避', 640, 431, 19, paper);
   if (train) viewFor(game.f[1]).extras?.();
   btn(
     sound ? '音效开启' : '音效关闭',
@@ -652,7 +687,7 @@ function clearInput() {
   pointers.clear();
   if (game) {
     let p = game.f[0];
-    p.auto = p.oneHeld = false;
+    p.auto = p.oneHeld = p.oneLong = false;
     p.hold = p.dx = p.dy = p.queue = 0;
   }
 }
@@ -693,7 +728,16 @@ function action(key, on) {
   if (on) pressAt.set(key, time);
   if (intro) return;
   const f = game.f[0];
-  if (key === 'one') f.oneHeld = on;
+  if (key === 'one') {
+    // Hit stop and slow motion must not turn an actual long press into a tap.
+    if (on) {
+      f.oneSince = performance.now();
+      f.oneLong = false;
+    } else if (f.oneHeld && f.character.longPress) {
+      f.oneLong = performance.now() - f.oneSince >= f.character.longPress * 1000;
+    }
+    f.oneHeld = on;
+  }
   if (key === 'atk') f.auto = on;
   if (key === 'two') f.hold = on;
   if (on) game.input(f, key);

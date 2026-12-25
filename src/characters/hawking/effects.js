@@ -3,42 +3,259 @@ const { core, influence } = require('./blackhole.js');
 const { horizon } = require('./config.js');
 const { voidBolt, pulseRange, pulseArt, phantomSprite } = require('./motion.js');
 const shadowDisk = require('./disk.js');
+// Slot colour survives low mass, overlapping fields, fusion and detonation.
+const teams = [
+  { glow: '#20e0ff', shade: '#0069dc', bright: '#b6faff', sign: 1 },
+  { glow: '#ff543d', shade: '#c01952', bright: '#ffcc87', sign: -1 },
+];
 function drawField() {
   for (const f of game.f)
     for (const h of f.wells || []) {
-      const r = influence(h.m),
-        t = game.t;
-      const color = h.m < 0.17 ? '#ff965c' : f.id ? '#ffc09c' : '#a9edff';
-      ring(h.x, h.y, r, r * 0.39, '#08152a8c', 2, '#07102f3a');
-      c.beginPath();
-      c.ellipse(h.x, h.y, r, r * 0.39, 0, t, t + pi * 1.74);
-      c.strokeStyle = color;
-      c.lineWidth = 1.5;
-      c.stroke();
-      for (let j = 0; j < 21; j++) {
-        const q = (t * (h.forced ? 1.7 : 0.69) + hash(j + 120)) % 1,
-          v = j * 2.4 + q * 2.8;
-        const d = (1 - q) * r;
-        path(
-          [
-            [h.x + Math.cos(v) * d, h.y + Math.sin(v) * d * 0.39 - q * 79],
-            [h.x + Math.cos(v + 0.12) * d * 0.93, h.y + Math.sin(v + 0.12) * d * 0.39 - q * 79 - 3],
-          ],
-          null,
-          color,
-          1.75,
-        );
+      const { glow: color, sign, shade } = teams[h.id];
+      const t = game.t,
+        r = influence(h.m),
+        theta = sign * t;
+      const nearEnd = h.m < 0.17 || h.forced;
+      c.save();
+      c.translate(h.x, h.y);
+      ring(0, 0, r, r * 0.39, '#08152a99', 3, shade + '24');
+      c.setLineDash(h.id ? [14, 7] : []);
+      ring(0, 0, r, r * 0.39, color, nearEnd ? 3.2 : 2);
+      c.setLineDash([]);
+      for (let j = 0; j < 16; j++) {
+        const q = (t * (nearEnd ? 1.9 : 0.67) + hash(j + 120)) % 1;
+        const v = (j * tau) / 16 + theta + sign * q * 2.8,
+          d = (1 - q) * r;
+        const xy = (s) => [
+          Math.cos(v + sign * s * 0.15) * d,
+          Math.sin(v + sign * s * 0.15) * d * 0.39 - q * 79 - 4 * s,
+        ];
+        path([xy(0), xy(1)], null, color, 2);
       }
+      c.restore();
     }
+  for (const e of fx) if (e.k === 'merger' || e.k === 'evaporation') blastFX(e, false);
 }
 function drawCores() {
   const t = game.t;
   for (const f of game.f)
     for (const h of f.wells || []) {
-      const color = h.m < 0.17 ? '#ff965c' : f.id ? '#ffc09c' : '#a9edff';
-      shadowDisk(h.x, h.y - 82, core(h.m) * out(progress(h.age, 0, 0.24)), t, -0.23 + 0.07 * Math.sin(t));
-      ring(h.x, h.y - 82, core(h.m) + 8, core(h.m) + 8, color, 2, null, -pi / 2, tau * h.m);
+      const { glow: color, sign, bright } = teams[h.id],
+        r = core(h.m);
+      const hurry = h.m < 0.17 || h.forced;
+      const tilt = sign * (-0.28 + 0.06 * Math.sin(t * 2));
+      // Separate the two cores visually when opponents place wells on top of each other.
+      // Pull and detonation continue to use the unmodified ground positions.
+      const other = game.f[1 - h.id].wells || [];
+      let lift = 0;
+      for (const w of other) {
+        const gap = core(w.m) + r + 23,
+          dx = h.x - w.x,
+          dy = h.y - w.y;
+        if (Math.hypot(dx, dy) >= gap) continue;
+        const offset = (Math.sqrt(gap * gap - dx * dx) - Math.abs(dy)) * 0.5;
+        if (offset > Math.abs(lift)) lift = offset * (Math.sign(dy) || -sign);
+      }
+      const x = h.x,
+        y = h.y - 82 + lift;
+      shadowDisk(x, y, r * out(progress(h.age, 0, 0.24)), t * sign, tilt, color);
+      ring(x, y, r + 7, r + 7, '#02091b', 5);
+      ring(x, y, r + 7, r + 7, color, 3, null, -pi / 2, tau * h.m);
+      if (hurry) {
+        const q = (t * 3.7) % 1;
+        ring(x, y, r + 9 + q * 20, r + 9 + q * 20, bright, 2 * (1 - q));
+        glow(x, y, 54, color, 0.12 + 0.12 * Math.cos(23 * t));
+      }
+      // Keep the mass gauge readable. Shape and motion also identify each side without colour.
+      c.save();
+      c.translate(x, y);
+      c.rotate(sign * t * 1.6);
+      const orbit = r + 11;
+      for (let i = 0; i < (h.id ? 3 : 2); i++) {
+        c.rotate(tau / (h.id ? 3 : 2));
+        if (h.id) {
+          const blade = [
+            [orbit - 2, -12],
+            [orbit + 7, -6],
+            [orbit - 1, 11],
+            [orbit + 1, -4],
+          ];
+          path(blade, color, '#430a27', 1.4);
+          path(
+            [
+              [orbit, -9],
+              [orbit + 5, -6],
+              [orbit, 6],
+            ],
+            bright,
+          );
+        } else {
+          ring(orbit, 0, 4.6, 4.6, '#00265c', 1.5, color);
+          ring(orbit, 0, 2.6, 2.6, null, 1, white);
+        }
+      }
+      c.restore();
     }
+}
+// A contracting shadow breaks open into a ragged wave. Keep the centre clear
+// after impact so the opponent's launch and the new well remain visible.
+function shockFront(e, u, R, merge) {
+  const { glow: color, shade, bright, sign } = teams[e.id];
+  const wind = progress(e.t, 0, 0.066),
+    p = progress(u, 0.07, 0.41);
+  if (wind < 1) {
+    const r = R * (0.51 - 0.4 * wind);
+    ring(0, 0, r, r, bright, 3 + 6 * wind, '#04051afa');
+    ring(0, 0, r + 6, r + 6, color, 2);
+  }
+  if (p <= 0 || p >= 1) return;
+  const k = 1 - (1 - p) ** 2,
+    rad = R * (0.09 + 1.03 * k);
+  c.save();
+  c.globalAlpha *= 1 - progress(p, 0.39, 0.61);
+  c.rotate(sign * (merge ? 0.24 : -0.15));
+  c.scale(1, merge ? 0.87 : 0.77);
+  // Shattered dark rim, with a bright inner edge and a delayed secondary front.
+  const ray = (a, d) => [Math.cos(a) * d, Math.sin(a) * d];
+  // Broken arcs and shards travel at different speeds instead of expanding as a single disk.
+  const n = merge ? 29 : 22;
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.4 + sign * k * 0.26,
+      seed = hash(i + 17);
+    const b = a + 0.022 + 0.19 * hash(i + 85);
+    const spin = sign * (merge ? 0.055 : 0.3) * (1 - p);
+    const length = rad * (0.74 + (0.2 + 1.24 * seed) * (1 - p));
+    const start = rad * (0.13 + 0.65 * k + 0.22 * hash(i)),
+      tip = a + (b - a) * 0.34 + spin;
+    if (length <= start) continue;
+    const base = start + 0.24 * (length - start);
+    path(
+      [ray(a - 0.033, start), ray(a, base), ray(tip, length), ray(b, base), ray(b + 0.013, start)],
+      i % 3 ? '#080c2be0' : shade,
+    );
+    path([ray(a, start), ray(tip, length * 0.94), ray(b, base)], i % 2 ? color : bright);
+    if (i % 3) path([ray(a, base), ray(tip, length * 0.85), ray(b, base)], white);
+  }
+  for (let i = 0; i < 8; i++) {
+    const angle = i * 2.4 + sign * k * (merge ? 0.38 : 1.2);
+    const arc = (s) => ray(angle + sign * s, rad * (0.67 + 0.36 * hash(i + 48) + s * 0.16));
+    const end = 0.51 + 0.86 * hash(i + 35);
+    ribbon(arc, 0, end, 10 * (1 - p) + 1, shade, 14);
+    ribbon(arc, 0.04, end, 7 * (1 - p) + 1, color, 14);
+    ribbon(arc, 0.09, end, 3.6 * (1 - p) + 0.6, white, 14);
+  }
+  const q = out(progress(p, 0.32, 0.68));
+  if (q > 0) ring(0, 0, rad * q * 0.88, rad * q * 0.88, color, 9 * (1 - q) + 1);
+  c.restore();
+  glow(0, 0, R * 1.88, bright, (1 - p) ** 2, 0.065);
+}
+function blastFX(e, front) {
+  const { glow: color, shade, bright, sign } = teams[e.id],
+    merge = e.k === 'merger';
+  const u = e.t / e.life,
+    R = e.v,
+    burst = out(progress(u, 0.065, 0.32)),
+    fade = 1 - progress(u, 0.37, 0.63);
+  const collapse = progress(u, 0, 0.08);
+  c.save();
+  c.translate(e.x, e.y - 82);
+  c.globalAlpha *= fade;
+  if (!front) {
+    // Infall and a shearing outer shock. The ground ellipse reaches the actual hit radius.
+    const radius = R * (0.14 + 0.86 * burst);
+    ring(0, 82, radius, 0.4 * radius, color, 5 * (1 - burst) + 1, shade + '47');
+    glow(0, 82, radius * 1.42, color, 0.66, 0.27);
+    for (let i = 0; i < 3; i++) {
+      const p = out(progress(u, 0.065 + i * 0.076, 0.6)),
+        r = p * R * (1.22 - 0.12 * i);
+      if (p > 0)
+        ring(
+          0,
+          0,
+          r,
+          r * (merge ? 0.71 : 0.54),
+          i === 1 ? bright : color,
+          6 * (1 - p) + 0.7,
+          null,
+          sign * (i - 1) * 0.42,
+        );
+    }
+    const coreRadius = R * (0.11 + 0.33 * Math.sin(collapse * pi) + 0.21 * (1 - burst));
+    const shadow = R * (0.64 + burst * 0.84);
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, shadow);
+    g.addColorStop(0, '#030314');
+    g.addColorStop(0.56, '#09072bf2');
+    g.addColorStop(1, '#05042500');
+    rect(-shadow, -shadow, shadow * 2, shadow * 2, g);
+    glow(0, 0, R * 0.96, shade, 0.93);
+    shadowDisk(0, 0, coreRadius, sign * (u * 7 + e.x), sign * -0.28, color);
+    // Two opposite polar jets for a merger, spiralling radiation for evaporation.
+    if (merge) {
+      c.save();
+      c.rotate(sign * 0.29);
+      for (const dir of [-1, 1]) {
+        const l = dir * R * burst * 1.54,
+          w = 27 * (1 - progress(u, 0.15, 0.48));
+        if (w > 0) {
+          path(
+            [
+              [-w, 0],
+              [0, l],
+              [w, 0],
+            ],
+            color,
+          );
+          path(
+            [
+              [-w * 0.44, 0],
+              [0, l * 0.9],
+              [w * 0.44, 0],
+            ],
+            white,
+          );
+          glow(0, l * 0.35, 42, color, 0.85, 3.2);
+        }
+      }
+      c.restore();
+    }
+    for (let j = 0; j < (merge ? 9 : 6); j++) {
+      const a = j * 2.4 + sign * burst * 1.25;
+      const curve = (s) => {
+        const v = a + sign * s * (merge ? 1.06 : 2.36),
+          r = R * (s * 0.96 + 0.08);
+        return [r * Math.cos(v), r * 0.78 * Math.sin(v)];
+      };
+      ribbon(curve, Math.max(0, burst - 0.64 + u * 0.43), burst, 10 * fade, j % 2 ? color : bright, 14);
+    }
+  } else {
+    shockFront(e, u, R, merge);
+    const peak = 1 - progress(u, 0.1, 0.32);
+    glow(0, 0, R * 0.97, color, peak, 0.15);
+    glow(0, 0, R * 0.57, bright, peak * 0.66);
+    for (let j = 0; j < (merge ? 38 : 25); j++) {
+      const p = progress(u, 0.09 + hash(j) * 0.13, 0.49 + 0.27 * hash(j + 4));
+      if (p <= 0 || p >= 1) continue;
+      const a = j * 2.4 + sign * p * 0.44,
+        len = R * (0.71 + 0.85 * hash(j + 23));
+      const dist = len * (1 - (1 - p) ** 2),
+        dx = Math.cos(a),
+        dy = Math.sin(a) * 0.73;
+      const x = dist * dx,
+        y = dist * dy + 84 * p * p - 56 * p;
+      const w = (j % 3 ? 2 : 5) * (1 - p),
+        tail = (1 - p) * (j % 3 ? 36 : 55);
+      path(
+        [
+          [x, y],
+          [x - tail * dx - w * dy, y - tail * dy + w * dx],
+          [x - tail * dx + w * dy, y - tail * dy - w * dx],
+        ],
+        j % 2 ? bright : color,
+      );
+      if (j % 4 === 0) star(x, y, 4 * (1 - p));
+    }
+  }
+  c.restore();
 }
 function cosmicEvents(k, f, v) {
   if (k === 'silenceStart') {
@@ -52,7 +269,7 @@ function cosmicEvents(k, f, v) {
     tone(80, 0.59, 0.27);
     return;
   }
-  const life = { evaporation: 0.53, merger: 0.72, birth: 0.33, vanish: 0.28, pulse: 0.27, blocked: 0.85 }[k];
+  const life = { evaporation: 0.78, merger: 0.94, birth: 0.33, vanish: 0.28, pulse: 0.27 }[k];
   if (life)
     fx.push({
       k,
@@ -66,9 +283,12 @@ function cosmicEvents(k, f, v) {
       id: f.id,
     });
   if (k === 'merger' || k === 'evaporation') {
-    shake = Math.max(shake, 12);
-    noiseBurst(0.5, 1200, 0.52, 0.018);
-    tone(88, 0.48, 0.28);
+    const merge = k === 'merger';
+    shake = Math.max(shake, merge ? 21 : 17);
+    tone(merge ? 146 : 199, 0.25, 0.17);
+    noiseBurst(0.14, 4200, 0.27, 0.062);
+    noiseBurst(0.56, 870, 0.59, 0.075);
+    tone(merge ? 82 : 101, merge ? 0.73 : 0.49, 0.3);
     breakGround(f.x, f.y, 0.83);
   }
   if (k === 'pulse') {
@@ -96,36 +316,18 @@ function drawCosmicEffects() {
   for (const e of fx) {
     const { k, x, y, d, v } = e,
       u = e.t / e.life;
-    if (k === 'blocked') {
-      txt('距离不足 · 已返还', clamp(x, cam - 365, cam + 365), y - 220 - u * 28, 19, ink);
+
+    if (k === 'merger' || k === 'evaporation') {
+      blastFX(e, true);
       continue;
     }
-    if (!['merger', 'evaporation', 'pulse', 'birth', 'vanish'].includes(k)) continue;
+    if (!['pulse', 'birth', 'vanish'].includes(k)) continue;
     c.save();
     c.globalAlpha = 1 - progress(u, 0.42, 0.58);
     if (k === 'pulse') {
       pulseArt(x, y, d, e.n, v, 1, u);
     } else if (k === 'birth' || k === 'vanish') {
-      ring(x, y - 82, (1 - u) * 97, (1 - u) * 94, '#d5fcff', 2 + u * 4);
-    } else {
-      const p = out(u),
-        color = k === 'merger' ? '#7db1ff' : '#fc9d60';
-      glow(x, y - 72, v * p * 1.6, color, 1);
-      ring(x, y, v * p, v * p * 0.44, white, 6 * (1 - u), color + '33');
-      for (let j = 0; j < 22; j++) {
-        const a = j * 2.4,
-          z = v * p * (0.54 + hash(j) * 0.62);
-        path(
-          [
-            [x + Math.cos(a) * z, y - 71 + Math.sin(a) * z * 0.77],
-            [x + Math.cos(a) * z * 0.56, y - 71 + Math.sin(a) * z * 0.39],
-          ],
-          null,
-          j % 3 ? white : color,
-          3,
-        );
-      }
-      shadowDisk(x, y - 82, (1 - u) * 45, game.t * 4);
+      ring(x, y - 82, (1 - u) * 97, (1 - u) * 94, teams[e.id].glow, 2 + u * 4);
     }
     c.restore();
   }
@@ -196,7 +398,7 @@ module.exports = {
   badge: stockBadge,
   ground: drawField,
   foreground() {
-    drawCores();
     drawCosmicEffects();
+    drawCores();
   },
 };

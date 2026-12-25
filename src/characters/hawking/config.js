@@ -40,8 +40,10 @@ module.exports = {
     mergeRange: 126,
     extraRange: 56,
     evaporateRange: 153,
-    launch: 556,
-    stun: 0.72,
+    launch: 620,
+    apexHold: 0.34,
+    stun: 1.48,
+    comboWindow: 1.6,
   },
   ultimate: {
     cost: 4,

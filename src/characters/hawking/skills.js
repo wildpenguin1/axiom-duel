@@ -1,7 +1,7 @@
 'use strict';
 const { horizon, pulse, ultimate } = require('./config.js');
-const { influence, addWell, detonate } = require('./blackhole.js');
-const { abs, field, clamp, precision, resists, protectedNow, Armor } = require('../../core/rules.js');
+const { forwardPoint, addWell, detonate } = require('./blackhole.js');
+const { abs, field, precision, resists, protectedNow, Armor } = require('../../core/rules.js');
 function recharge(f) {
   f.stock = 2;
   f.cd[0] = 0;
@@ -16,7 +16,7 @@ function castHorizon(g, f, key) {
   if (key === 'one' && f.stock) {
     if (f.stock === 2) f.cd[0] = horizon.stock;
     f.stock--;
-    g.act(f, 'seed', horizon.seedDuration, horizon.seedStart, { released: false });
+    g.act(f, 'seed', horizon.seedDuration, horizon.seedStart, { released: false, point: forwardPoint(f) });
   } else if (key === 'two' && !f.cd[1]) {
     f.cd[1] = horizon.control;
     g.act(f, 'radiate', horizon.controlDuration, horizon.controlStart);
@@ -37,23 +37,19 @@ function stepHorizon(g, f, o, dt) {
   a.t += dt;
   if (k === 'seed' && !a.released) {
     const forward = a.t >= horizon.hold;
-    if (f.oneHeld && !forward) return;
+    if ((f.oneHeld || f.oneLong) && !forward) return;
+    f.oneLong = false;
     a.released = true;
-    a.x = forward ? clamp(f.x + f.d * horizon.reach, field.left, field.right) : f.x;
-    if (forward && abs(a.x - f.x) <= 2 * influence(1)) {
-      f.stock = Math.min(2, f.stock + 1);
-      if (f.stock === 2) f.cd[0] = 0;
-      g.emit('blocked', f);
-      f.a = null;
-      return;
-    }
+    a.x = forward ? a.point.x : f.x;
+    a.y = forward ? a.point.y : f.y;
+
     a.at = Math.max(horizon.seedStart, a.t + 0.045);
     a.len = a.at + 0.21;
   }
 
   if (!a.done && a.t >= a.at) {
     a.done = true;
-    if (k === 'seed') addWell(g, f, a.x);
+    if (k === 'seed') addWell(g, f, a.x, 1, a.y);
     if (k === 'radiate') {
       if (!f.wells.length) addWell(g, f, f.x, horizon.smallMass);
       else if (f.wells.length === 1) detonate(g, f, f.wells.pop());
@@ -89,7 +85,7 @@ function stepHorizon(g, f, o, dt) {
       if (!o.down && !o.held && !resists(o, { grab: true }) && !g.perfect(o) && !protectedNow(o)) {
         o.held = 'void';
         o.a = null;
-        o.queue = o.chain = o.air = o.vx = o.vz = o.hang = o.bounce = 0;
+        o.queue = o.chain = o.air = o.vx = o.vz = o.hang = o.apexHold = o.bounce = 0;
         o.sling = null;
         g.act(f, 'silence', ultimate.silence, ultimate.shatter);
         g.emit('silenceStart', f);

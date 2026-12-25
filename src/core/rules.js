@@ -42,7 +42,7 @@ function windup(f) {
 const interruptible = (f) => f.a.k === 'atk' || f.character.skills.includes(f.a.k);
 const change = (f) => f.character.canChange?.(f) ?? false;
 const form = (f) => f.character.form(f);
-const label = (f, k) => ({ escape: '脱身', dodge: '闪避' })[k] || f.character.labels[k];
+const label = (f, k) => ({ escape: '替身', dodge: '闪避' })[k] || f.character.labels[k];
 const precision = (f) =>
   f.a?.k === 'dodge' && f.a.eligible && !f.a.perfect && f.a.t <= perfectWindow + 1e-8 && !f.wake && !f.forced;
 const orient = (f) => {
