@@ -62,6 +62,7 @@ function preset(mode) {
     game.start(o, 'two');
     return;
   }
+  if (mode === 'classic' || mode === 'gravity') game.refillOpponent = false;
   if (mode === 'shift') p.hp = maxHp * 0.45;
   if (mode === 'gravity') {
     p.g = true;

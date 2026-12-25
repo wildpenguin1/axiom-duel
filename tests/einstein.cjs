@@ -116,7 +116,7 @@ for (const oldFirst of [true, false]) {
   );
   assert.equal(p.x, 428);
   assert.equal(p.d, 1);
-  assert(p.gateBlock);
+  assert(!p.gateBlock);
   run(1.3);
   assert.equal(p.x, 428);
   assert.equal(p.mp, 2);
@@ -128,6 +128,40 @@ for (const oldFirst of [true, false]) {
     [730, 620],
   );
   assert.equal(p.x, 620);
+}
+{
+  const { g, p, o, run } = setup(true);
+  p.x = 380;
+  deploy(g, p);
+  p.x = 730;
+  deploy(g, p);
+  p.dx = -1;
+  run(0.07);
+  assert(p.x > 730);
+  p.dx = 0;
+  run(0.3);
+  assert(p.x > 730);
+  o.x = 340;
+  o.dx = 1;
+  run(0.07);
+  assert(o.x > 730);
+  assert.equal(o.mp, 2);
+}
+for (const bot of [false, true]) {
+  const { g, p, o } = setup();
+  g.bot = bot;
+  g.refillOpponent = true;
+  const full = o.hp;
+  o.hp = 100;
+  assert(g.hurt(p, o, 100, { quiet: true }));
+  assert.equal(o.hp, full);
+  assert(g.hurt(p, o, full + 1, { quiet: true, ult: true }));
+  assert.equal(o.hp, full);
+  assert.equal(o.combo, 2);
+  assert.equal(o.damage, full + 101);
+  assert(!g.end);
+  assert(g.hurt(o, p, full, { quiet: true }));
+  assert.equal(g.end.id, o.id);
 }
 function doors(g, p) {
   for (const x of [270, 605, 1200]) {

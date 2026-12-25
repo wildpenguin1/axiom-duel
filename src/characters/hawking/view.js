@@ -39,6 +39,7 @@ function horizonTraining(mode) {
     addWell(game, p, o.x - 180);
     addWell(game, p, o.x + 180);
   }
+  if (mode === 'ultWell') game.refillOpponent = false;
   if (mode === 'ultWell') o.hp = 2500;
   if (mode === 'avoidWell') {
     o.x = 1007;

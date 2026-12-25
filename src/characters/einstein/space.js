@@ -19,16 +19,19 @@ function fold(g, f, o, a) {
 function transfer(owner, f, entrance, exit) {
   place(f, exit.x + exit.d * 48, exit.y);
   f.d = exit.d;
-  f.gateBlock = true;
+  f.gateBlock = { owner: owner.id, dx: Math.sign(f.dx) };
   mark(owner, 'portal', entrance);
   mark(owner, 'portal', exit);
 }
 function deploy(g, f) {
   const connecting = f.gates.length === 1;
-  const m = { ...pos(f), sides: g.f.map(() => 0) };
+  const m = pos(f);
   if (f.gates.length === 2) f.gates.shift();
   f.gates.push(m);
-  if (connecting) transfer(f, f, m, f.gates[0]);
+  if (connecting) {
+    transfer(f, f, m, f.gates[0]);
+    f.gateBlock.dx = 0;
+  } else if (f.gates.length === 2) f.gateBlock = { owner: f.id, dx: 0 };
   f.cd[1] = 1;
 }
 function interrupt(f) {
@@ -87,14 +90,16 @@ function passage(g, owner) {
   if (gates.length !== 2 || owner.a?.k === 'travel') return;
   for (const f of g.f) {
     if (f.domain || f.held || f.down || f.phased) continue;
-    const clear = gates.every((m) => !near(f, m, 53, 62));
-    if (clear) f.gateBlock = false;
+    const thrown = f.juggled && !f.forced;
+    const radius = thrown ? 39 : 24;
+    // Walking through the exit with the same input must not bounce back.
+    if (f.gateBlock?.owner === owner.id) {
+      const continuing = f.gateBlock.dx && f.gateBlock.dx === Math.sign(f.dx);
+      if (gates.some((m) => near(f, m, continuing ? 53 : radius, 58))) continue;
+      f.gateBlock = null;
+    }
     for (const m of gates) {
-      const prev = m.sides[f.id],
-        s = (f.x - m.x) * m.d;
-      m.sides[f.id] = s;
-      const thrown = f.juggled && !f.forced;
-      if (f.gateBlock || (!thrown && !(prev > 0 && s <= 0)) || !near(f, m, thrown ? 39 : 24, 58)) continue;
+      if (!near(f, m, radius, 58)) continue;
       const exit = gates.find((v) => v !== m);
       transfer(owner, f, m, exit);
       if (thrown) {

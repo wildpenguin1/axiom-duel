@@ -78,6 +78,7 @@ function practice(space, ult) {
   p.mp = 4;
   b.x = 802;
   p.x = 558;
+  if (ult) game.refillOpponent = false;
   if (ult) b.hp = 1500;
 }
 function status() {

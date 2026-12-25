@@ -760,6 +760,7 @@ function start(train, reset = false, relay = null) {
   debris.length = 0;
   if (bus) bus.gain.value = sound ? 0.88 : 0;
   game = new Battle(train, event, relay?.lineup() ?? choices, selectedLevel);
+  game.refillOpponent = train;
   relay?.enter(game);
   scene = 'fight';
   fx = [];

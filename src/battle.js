@@ -261,6 +261,7 @@ class Battle {
     o.flash = 0.14;
     f.character.onDamage?.(this, f, o, opts);
     if (o.character.onDamaged?.(this, o, f, opts)) return true;
+    if (!o.hp && this.train && this.refillOpponent && o === this.f[1]) o.hp = maxHp;
     // The grab already guarantees the KO. Let its closing blow cue the finisher.
     if (!o.hp) {
       if (f.character.delayKO?.(a, opts)) a.lethal = true;
