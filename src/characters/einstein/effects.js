@@ -23,29 +23,76 @@ function dial(x, y, r, t, col, fill) {
   ring(0, 0, r * 0.07, r * 0.07, col, 2, col);
   c.restore();
 }
+// Bake tapered spiral filaments once. Two planes rotate independently around the throat.
+const swirls = new Map();
+function swirl(col, inner) {
+  const key = col + inner;
+  if (swirls.has(key)) return swirls.get(key);
+  const layer = document.createElement('canvas');
+  layer.width = layer.height = 384;
+  const ctx = layer.getContext('2d');
+  ctx.translate(192, 192);
+  ctx.scale(1.5, 1.5);
+  const warm = col === '#ff7566';
+  if (!inner) {
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 126);
+    for (const [stop, color] of [
+      [0, '#020111'],
+      [0.28, '#04031b'],
+      [0.56, warm ? '#521537' : '#20167b'],
+      [0.73, warm ? '#ae3952' : '#1555ab'],
+      [0.78, col],
+      [0.82, col + '86'],
+      [1, col + '00'],
+    ])
+      g.addColorStop(stop, color);
+    ctx.fillStyle = g;
+    ctx.fillRect(-128, -128, 256, 256);
+  }
+  ctx.globalCompositeOperation = 'lighter';
+  for (let j = 0; j < 56; j++) {
+    const a0 = ((j % 4) * tau) / 4 + 0.27 * Math.sin(j * 71);
+    const start = 20 + 25 * (1 + Math.sin(j * 37));
+    const end = 104 + 14 * Math.cos(j * 17);
+    ctx.beginPath();
+    for (let k = 0; k <= 80; k++) {
+      const u = Math.min(k, 80 - k) / 40;
+      const r = start + (end - start) * u + (k > 40 ? 1 : -1) * Math.sin(pi * u) * (j % 6 ? 0.65 : 3.5);
+      const a = a0 - 2.2 * Math.log((start + (end - start) * u) / 100);
+      ctx.lineTo(r * Math.cos(a), r * Math.sin(a));
+    }
+    ctx.fillStyle = j % 6 ? col + '46' : warm ? '#ff634227' : '#7052ff32';
+    ctx.fill();
+  }
+  swirls.set(key, layer);
+  return layer;
+}
 function gate(m, i, count, col) {
   const t = game.t;
   c.save();
-  c.translate(m.x, m.y - 96);
-  c.scale(m.d * 0.42, 1);
-  const grad = c.createRadialGradient(0, 0, 3, 0, 0, 98);
-  grad.addColorStop(0, '#080929');
-  grad.addColorStop(0.74, '#192759');
-  grad.addColorStop(1, col);
-  ring(0, 0, 96, 96, white, 2, grad);
-  for (let j = 0; j < 8; j++) {
-    c.rotate(1.64);
-    ring(0, 0, 103 - j * 6, 103 - j * 6, col, 3, null, t * 2 + j, 1.55);
+  c.translate(m.x, m.y - 98);
+  c.scale(m.d * 0.53, 1);
+  c.rotate(t * 1.55 + (i * pi) / 3);
+  c.drawImage(swirl(col, false), -128, -128, 256, 256);
+  c.rotate(t * 2.3);
+  c.drawImage(swirl(col, true), -96, -96, 192, 192);
+  for (let j = 0; j < 36; j++) {
+    const u = (j * 0.618 + t * 0.72) % 1;
+    const r = 125 - 102 * u;
+    const a = j * 7 + u * 5;
+    ring(r * Math.cos(a), r * Math.sin(a), 1.4, 2.7, null, 0, j % 3 ? col : white, a);
   }
-  if (i) ring(0, 0, 113, 113, col, 4);
+  ring(0, 0, 24, 24, col, 1.5, '#04021c');
+  ring(0, 0, 98, 98, '#e8ffff', 2, null, t, 2.4);
+  if (i) ring(0, 0, 105, 105, col, 2, null, t + pi, 2.4);
   c.restore();
   if (count === 2) {
-    const x = m.x + m.d * (50 + 7 * Math.sin(t * 5));
+    const x = m.x + m.d * (61 + 4 * Math.sin(t * 5));
     path(
       [
         [x, m.y - 107],
-        [x + 14 * m.d, m.y - 96],
-        [x, m.y - 85],
+        [x + 12 * m.d, m.y - 98],
+        [x, m.y - 89],
       ],
       white,
       col,
@@ -53,56 +100,90 @@ function gate(m, i, count, col) {
     );
   }
 }
-function background() {
-  const f = game.f.find((f) => f.domain);
+function anchor(w) {
+  const left = w.left / 5;
+  c.save();
+  c.translate(w.x, w.y);
+  c.scale(1, 0.31);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, 78);
+  g.addColorStop(0, '#ffc25328');
+  g.addColorStop(0.73, '#ffa73368');
+  g.addColorStop(1, '#ac611000');
+  ring(0, 0, 78, 78, null, 0, g);
+  const angle = -pi / 2 - left * tau;
+  ring(0, 0, 62, 62, '#814212ac', 6, null, angle, left * tau);
+  ring(0, 0, 62, 62, '#fff1a1', 3, null, angle, left * tau);
+  ring(0, 0, 47, 47, '#bf721eb0', 2);
+  for (let j = 0; j < 30 * left; j++) {
+    const a = -pi / 2 - (j * tau) / 30;
+    const r = j % 5 ? 55 : 47;
+    segment([r * Math.cos(a), r * Math.sin(a)], [60 * Math.cos(a), 60 * Math.sin(a)], '#fff9d8', 2);
+  }
+  c.restore();
+  star(w.x + 62 * Math.cos(angle), w.y + 19 * Math.sin(angle), 6);
+}
+// Full-screen curved coordinates. Project the owner, never the invisible avatar.
+function drawSpace() {
+  const f = game.f.find((p) => p.domain?.space);
   if (!f) return;
-  const d = f.domain;
-  if (!d.space) {
-    rect(-400, -400, 2600, 1600, '#1112289e');
-    dial(f.x, f.y - 153, 244, 0.04, gold, '#4b260b50');
-  } else {
-    rect(-400, -400, 2600, 1600, '#02134099');
-    const x = f.x,
-      y = f.y - 112,
-      t = d.age;
-    for (let i = -14; i <= 14; i++) {
-      c.beginPath();
-      for (let j = -21; j <= 21; j++) {
-        const a = j * 61,
-          b = i * 54,
-          r = Math.hypot(a, b),
-          v = 1 + 1.6 * Math.exp(-r / 150);
-        c.lineTo(x + a * v, y + b * v + 18 * Math.sin(r / 75 - t * 3));
+  const t = f.domain.age;
+  const matrix = c.getTransform();
+  const cx = Math.max(180, Math.min(1100, ((matrix.a * f.x + matrix.e) * 1280) / c.canvas.width));
+  const cy = Math.max(230, Math.min(490, ((matrix.d * (f.y - 124) + matrix.f) * 720) / c.canvas.height));
+  c.save();
+  c.setTransform(c.canvas.width / 1280, 0, 0, c.canvas.height / 720, 0, 0);
+  const field = c.createRadialGradient(cx, cy, 0, cx, cy, 970);
+  for (const [u, col] of [
+    [0, '#020b38'],
+    [0.22, '#004897'],
+    [0.39, '#092b77'],
+    [0.67, '#061b55'],
+    [1, '#020e38'],
+  ])
+    field.addColorStop(u, col);
+  rect(0, 0, 1280, 720, field);
+  // Two depths of the same grid, with no flat horizon or unwarped edges.
+  for (let k = 0; k < 2; k++) {
+    c.beginPath();
+    const spacing = k ? 56 : 38;
+    for (let axis = 0; axis < 2; axis++) {
+      for (let i = -6; i <= 30; i++) {
+        const line = spacing * i;
+        for (let j = -12; j < 80; j++) {
+          const u = (axis ? line : j * 20) - cx,
+            v = (axis ? j * 20 : line) - cy;
+          const r = Math.hypot(u, v);
+          const a = (k ? 1.85 : -1.12) / (1 + (r * r) / 98000) + 0.105 * Math.sin(r / 123 - t * 0.64 + k);
+          const s = 1 - (k ? 0.74 : 0.4) / (1 + (r * r) / 85000);
+          const co = Math.cos(a) * s,
+            si = Math.sin(a) * s;
+          const x = cx + u * co - v * si + 35 * Math.sin(v / 142 + t * 0.44 + k);
+          const y = cy + v * co + u * si + 54 * Math.sin(u / 177 - t * 0.52 + k);
+          if (j === -12) c.moveTo(x, y);
+          else c.lineTo(x, y);
+        }
       }
-      c.lineWidth = 1.2;
-      c.strokeStyle = '#56ceff64';
+    }
+    c.strokeStyle = k ? '#68bcff35' : '#5f9fff38';
+    c.lineWidth = k ? 4 : 1;
+    c.stroke();
+    if (k) {
+      c.strokeStyle = '#8ddcffbb';
+      c.lineWidth = 1.35;
       c.stroke();
     }
-    for (let j = 0; j < 24; j++) {
-      const a = (j * tau) / 24 + t * 0.05;
-      segment(
-        [x + 120 * Math.cos(a), y + 120 * Math.sin(a)],
-        [x + 1100 * Math.cos(a), y + 1100 * Math.sin(a)],
-        '#85dbff35',
-        1,
-      );
-    }
-    ring(x, y, 120, 120, '#99edff', 2, '#266dba42');
-    for (let j = 0; j < 4; j++) ring(x, y, 130 + j * 5, 130 + j * 5, '#9edfff', 2, null, t * 2 + j * 1.6, 1);
   }
+  c.restore();
 }
 function ground() {
   for (const f of game.f) {
     if (!f.gates) continue;
     f.gates.forEach((m, i) => gate(m, i, f.gates.length, f.id ? '#ff7566' : '#60ddff'));
-    if (f.watch && !f.id) {
-      dial(f.watch.x, f.watch.y - 51, 34, (-f.watch.left * tau) / 5, gold, '#161326d0');
-      txt(f.watch.left.toFixed(1), f.watch.x, f.watch.y + 6, 16, white);
-    }
+    if (f.watch && !f.id) anchor(f.watch);
     const d = f.domain;
     if (d?.space && !f.id && !d.used[0]) segment([f.x, f.y], [d.avatar.x, d.avatar.y], '#90eeff9e', 2);
     const e = f.elder || d?.old;
-    if (e) dial(e.x, e.y - (d ? 270 : 209), d ? 97 : 64, game.t * 1.3, gold, '#4c321d59');
+    if (e && !d) dial(e.x, e.y - 209, 64, game.t * 1.3, gold, '#4c321d59');
   }
 }
 function foreground() {
@@ -143,7 +224,7 @@ function foreground() {
       const X = v.to.x,
         Y = v.to.y - 120;
       c.save();
-      c.globalAlpha = t ** 0.42;
+      c.globalAlpha = t ** 0.42 * (game.frozenBy && v.type !== 'arc' ? 0.42 : 1);
       if (v.type === 'portal') gate(v, 0, 1, col);
       else if (v.type === 'arc' || v.type === 'edge') {
         for (let j = 0; j < 4; j++)
@@ -176,44 +257,70 @@ function foreground() {
     }
   }
 }
-// Sample the original arena in narrow strips so refraction follows the stationary source.
+// Cache the actual stage before activation so the wave never swaps landmarks.
+let still;
+function frozenStage() {
+  if (still) return still;
+  const img = images.arena;
+  const buffer = document.createElement('canvas');
+  buffer.width = img.width;
+  buffer.height = img.height;
+  const ctx = buffer.getContext('2d');
+  ctx.filter = 'grayscale(1) contrast(1.16) brightness(0.83)';
+  ctx.drawImage(img, 0, 0);
+  ctx.filter = 'none';
+  ctx.fillStyle = '#0b213f4a';
+  ctx.fillRect(0, 0, img.width, img.height);
+  still = buffer;
+  return buffer;
+}
+const origins = new WeakMap();
+function wave(f) {
+  const d = f.domain;
+  if (!origins.has(d)) origins.set(d, { x: f.x, y: f.y - 130 });
+  const u = Math.min(1, d.age / 0.22, d.left / 0.18);
+  const { x, y } = d.left < 0.18 ? { x: f.x, y: f.y - 130 } : origins.get(d);
+  const tr = c.getTransform();
+  const dx = (tr.a * x + tr.e) / c.canvas.width;
+  const dy = (tr.d * y + tr.f) / c.canvas.height;
+  const reach =
+    Math.hypot(Math.max(dx, 1 - dx) * c.canvas.width, Math.max(dy, 1 - dy) * c.canvas.height) / tr.a;
+  return { x, y, r: (reach + 12) * u, full: u >= 1 };
+}
+function frozenTint(f) {
+  if (!game.frozenBy || game.frozenBy === f) return 0;
+  const { x, y, r, full } = wave(game.frozenBy);
+  return full ? 1 : Math.max(0, Math.min(1, (r - Math.hypot(f.x - x, f.y - f.z - 118 - y) + 55) / 110));
+}
 function scenery(width) {
   const f = game.f.find((p) => p.domain);
-  if (!f) return false;
-  const b = images.arena,
-    top = 405 - width * 0.337,
-    height = (width * 9) / 16;
-  if (!f.space) {
-    if (!scenery.mono) {
-      const buf = document.createElement('canvas');
-      buf.width = b.width;
-      buf.height = b.height;
-      const ctx = buf.getContext('2d');
-      ctx.filter = 'grayscale(1)';
-      ctx.drawImage(b, 0, 0);
-      scenery.mono = buf;
-    }
-    c.drawImage(scenery.mono, -205, top, width, height);
-  } else {
-    const strength = Math.min(1, f.domain.age * 4, f.domain.left * 5);
-    const warp = (x) => x + strength * 80 * Math.tanh((x - f.x) / 94);
-    for (let j = 0; j < 156; j++) {
-      const x = (j * width) / 156 - 205,
-        r = x - f.x;
-      const shift = strength * 68 * Math.exp((-r * r) / 58000);
-      c.drawImage(
-        b,
-        (j * b.width) / 156,
-        0,
-        b.width / 156,
-        b.height,
-        warp(x),
-        top + shift,
-        warp(x + width / 156) - warp(x) + 1,
-        height,
-      );
-    }
+  if (!f) {
+    if (!still && game.f.some((p) => p.gates)) frozenStage();
+    return false;
   }
+  const { x, y, r, full } = wave(f);
+  const top = 405 - width * 0.337,
+    h = (width * 9) / 16;
+  c.save();
+  if (!full) {
+    c.drawImage(images.arena, -205, top, width, h);
+    c.beginPath();
+    c.arc(x, y, r, 0, tau);
+    c.clip();
+  }
+  if (f.domain.space) drawSpace();
+  else {
+    c.drawImage(frozenStage(), -205, top, width, h);
+    const shade = c.createRadialGradient(x, y, 30, x, y, 900);
+    shade.addColorStop(0, '#152d4700');
+    shade.addColorStop(1, '#031327a0');
+    rect(-205, top, width, h, shade);
+  }
+  if (!full) {
+    ring(x, y, r, r, '#9ce4ff50', 12);
+    ring(x, y, r, r, '#d9faffcc', 2);
+  }
+  c.restore();
   return true;
 }
-module.exports = { scenery, ground, background, foreground, dial, segment };
+module.exports = { scenery, ground, frozenTint, foreground, dial, segment };

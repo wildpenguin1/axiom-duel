@@ -535,7 +535,15 @@ function arena() {
   for (const view of views) view.ground?.();
   drawDebris(false);
   for (const f of game.f) viewFor(f).behind?.(f);
-  for (const f of [...game.f].sort((a, b) => a.y - b.y)) viewFor(f).draw(f);
+  for (const f of [...game.f].sort((a, b) => a.y - b.y)) {
+    const frozen = game.frozenBy && viewFor(game.frozenBy).frozenTint?.(f);
+    if (frozen) {
+      c.save();
+      c.filter = 'grayscale(' + frozen + ')';
+    }
+    viewFor(f).draw(f);
+    if (frozen) c.restore();
+  }
   drawDebris(true);
   sceneFX(true);
   for (const view of views) view.foreground?.();

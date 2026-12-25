@@ -1,5 +1,5 @@
 'use strict';
-const { draw, figure } = require('./motion.js');
+const { draw, figure, scholar } = require('./motion.js');
 const effects = require('./effects.js');
 const { dial } = effects;
 function icon(f, i, r) {
@@ -8,7 +8,7 @@ function icon(f, i, r) {
   c.scale(r / 55, r / 55);
   rect(-56, -56, 112, 112, grad(-55, 55, f.space ? '#185494' : '#925022', '#10152e'));
   if (i === 0 || i === 4) {
-    figure(i ? 10 : 3, -5, 81, 1, 1, 0.59);
+    scholar(i ? 8 : 3, -10, 81, 1, 1, 0.59);
   } else if (i === 3) {
     if (f.space) c.drawImage(images.relSpace, 942, 28, 595, 595, -56, -55, 112, 110);
     else c.drawImage(images.relFinish, 345, 0, 554, 525, -56, -55, 112, 110);

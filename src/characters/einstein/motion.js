@@ -30,6 +30,34 @@ const frames = [
   [793, 675, 229, 400, 866],
   [1140, 675, 203, 400, 1215],
 ];
+// Foot pivots stay under the hips even when the front arm extends.
+const calm = [
+  [92, 0, 128, 310, 151],
+  [396, 0, 139, 310, 460],
+  [706, 0, 181, 310, 770],
+  [1004, 0, 209, 310, 1068],
+  [75, 317, 207, 305, 140],
+  [389, 313, 176, 309, 455],
+  [705, 318, 138, 305, 769],
+  [1000, 318, 231, 305, 1064],
+  [61, 625, 220, 310, 155],
+  [405, 625, 135, 310, 460],
+  [681, 625, 242, 310, 779],
+  [1036, 625, 129, 310, 1101],
+  [61, 978, 216, 273, 152],
+  [356, 941, 201, 310, 454],
+  [626, 967, 299, 252, 777],
+  [979, 939, 239, 312, 1080],
+];
+function scholar(n, x, y, d, alpha = 1, scale = 1) {
+  const [sx, sy, w, h, pivot] = calm[n];
+  c.save();
+  c.translate(x, y);
+  c.scale(d * 0.73 * scale, 0.73 * scale);
+  c.globalAlpha *= alpha;
+  c.drawImage(images.relCalm, sx, sy, w, h, sx - pivot, -h, w, h);
+  c.restore();
+}
 function figure(n, x, y, d, alpha = 1, scale = 1) {
   const [sx, sy, w, h, cx] = frames[n];
   const r = (n < 16 ? 0.73 : n < 20 ? 0.67 : n < 24 ? 0.59 : 0.56) * scale;
@@ -40,20 +68,32 @@ function figure(n, x, y, d, alpha = 1, scale = 1) {
   c.drawImage(n < 16 ? images.relMoves : images.relTwins, sx, sy, w, h, sx - cx, -h, w, h);
   c.restore();
 }
-function pose(f, t) {
+// The hand opens on the actual hit frame, including accelerated time-domain attacks.
+const strikes = [
+  [2, 3, 6],
+  [6, 4, 2],
+  [2, 5, 6],
+  [6, 3, 2],
+  [1, 7, 6],
+];
+function pose(f) {
   const a = f.a;
-  if (f.down) return 14;
-  if (f.rising) return f.rising > 0.27 ? 14 : 1;
-  if (f.stun || f.held) return f.z > 12 ? 13 : 12;
+  if (f.down || f.rising > 0.27) return -1;
+  if (f.rising) return 12;
+  if (f.stun || f.held) return f.z > 12 ? 14 : 13;
   if (a?.k === 'atk') {
-    const u = a.t / a.len;
-    return u < 0.17 ? 2 : u < 0.32 ? 1 : u < 0.73 ? [3, 4, 5, 6, 7][a.n - 1] : 2;
+    const [ready, hit, recover] = strikes[a.n - 1];
+    return !a.done ? ready : a.t < a.len * 0.76 ? hit : recover;
   }
-  if (a?.k === 'metric') return a.done ? 26 : 25;
-  if (a?.k === 'bridge' || a?.k === 'twins') return 27;
-  if (a?.k === 'travel') return a.struck ? 7 : 2;
-  if (f.moving || a?.k === 'dodge' || a?.k === 'escape') return 8 + (Math.floor(f.walk * 8 + t * 2) % 4);
-  return f.chain ? 2 : 0;
+  if (a?.k === 'metric') return a.done ? 4 : 2;
+  if (a?.k === 'bridge') return 7;
+  if (a?.k === 'twins') return 2;
+  if (a?.k === 'travel') return a.struck ? 3 : 6;
+  if (a?.k === 'dodge' || a?.k === 'escape') return 0;
+  if (f.moving) return 8 + (Math.floor(f.walk * 5) % 4);
+  if (f.chain) return 6;
+  if (f.domain) return 15;
+  return game.t % 8 > 6.7 ? 1 : 0;
 }
 function draw(f) {
   const t = game.t,
@@ -61,12 +101,14 @@ function draw(f) {
     clock = d?.age ?? t;
   if (f.phased) return;
   ring(f.x, f.y, 66, 12, f.id ? red : blue, 1.8, '#0b0d275c');
-  const n = d?.space ? 24 : pose(f, clock),
-    x = f.x + (n === 3 || n === 6 || n === 7 ? f.d * 28 : 0);
-  const y = f.y - f.z + (n === 0 ? Math.sin(t * 3) * 2 : 0);
+  const n = d?.space ? 15 : pose(f);
+  const x = f.x,
+    y = f.y - f.z;
+  const opacity = f.wake || f.escapeSafe || f.rising ? 0.56 : 1;
   if (f.a?.k === 'dodge' || f.a?.k === 'escape')
-    for (let i = 1; i <= 3; i++) figure(n, x - i * (x - f.a.ox) * 0.21, y, f.d, 0.25 / i);
-  figure(n, x, y, f.d, f.wake || f.escapeSafe || f.rising ? 0.56 : 1);
+    for (let i = 1; i <= 3; i++) scholar(0, x - i * (x - f.a.ox) * 0.21, y, f.d, 0.25 / i);
+  if (n < 0) figure(14, x, y, f.d, opacity);
+  else scholar(n, x, y, f.d, opacity);
   if (d?.space) {
     const p = d.avatar;
     if (!f.id || d.shown > 0) {
@@ -75,7 +117,7 @@ function draw(f) {
       c.shadowColor = '#63eaff';
       c.shadowBlur = 18;
       ring(p.x, z - 140, 66, 92, '#beffffad', 2);
-      figure(f.a?.k === 'atk' ? pose(f, clock) : d.shown ? 26 : 25, p.x, z, p.d, 0.69);
+      scholar(f.a?.k === 'atk' ? pose(f) : d.shown ? 7 : 2, p.x, z, p.d, 0.69);
       c.restore();
     }
   }
@@ -92,4 +134,4 @@ function draw(f) {
     figure(fire > 0.15 ? 23 : fire > 0.07 ? 22 : fire > 0 ? 21 : 20, e.x, ey, e.d);
   }
 }
-module.exports = { draw, figure };
+module.exports = { draw, figure, scholar };

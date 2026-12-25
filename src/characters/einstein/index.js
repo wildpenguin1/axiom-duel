@@ -153,6 +153,7 @@ module.exports = {
   images: {
     relativity: 'relativity.webp',
     relMoves: 'rel-moves.webp',
+    relCalm: 'rel-calm.webp',
     relTwins: 'rel-twins.webp',
     relFinish: 'rel-finish.webp',
     relSpace: 'rel-space.webp',
