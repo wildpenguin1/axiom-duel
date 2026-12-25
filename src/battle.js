@@ -181,14 +181,38 @@ function stepSilence(g,f,dt){
   f.a=null
  }
 }
+// All tiers use the same fighter stats, collision windows and resource costs.
+// Nightmare keeps the original decision cadence and full action repertoire.
+const difficulties=[
+ {name:'简单',delay:.37,jitter:.16,defend:.16,confirm:.08,hesitate:.32,lead:0,pressure:2,reset:.76},
+ {name:'中等',delay:.24,jitter:.105,defend:.45,confirm:.38,hesitate:.17,lead:.38,pressure:3,reset:.48},
+ {name:'困难',delay:.155,jitter:.09,defend:.76,confirm:.75,hesitate:.065,lead:.77,pressure:5,reset:.25},
+ {name:'噩梦',delay:.105,jitter:.085,defend:1,confirm:1,hesitate:0,lead:1,pressure:Infinity,reset:0}
+];
+function abilityRoll(chance){return chance>=1||chance>0&&Math.random()<chance}
+function botDecision(g,f,o,dt){
+ f.think-=dt;
+ if(f.think>0)return false;
+ const level=g.level;
+ f.think=level.delay+Math.random()*(level.jitter+(f.hawking?.01:0));
+ if(!f.a){f.dx=f.dy=0}
+ if(f.stun||f.held)return true;
+ if(f.a)return abilityRoll(level.confirm);
+ // Less experienced bots break off a successful string and leave a real opening.
+ if(g.t<f.restUntil)return false;
+ if(o.grace&&o.combo>=level.pressure&&f.lastBreak!==o.combo){
+  f.lastBreak=o.combo;f.restUntil=g.t+level.reset;return false
+ }
+ if(!o.grace)f.lastBreak=0;
+ return !abilityRoll(level.hesitate)
+}
 function planHorizon(g,f,o,dt){
  if(f.a?.k==='seed'){f.oneHeld=f.a.t<(f.longCast?.41:0);return}
  f.oneHeld=false;
- f.think-=dt;if(f.think>0)return;
- f.think=.105+Math.random()*.095;
+ if(!botDecision(g,f,o,dt))return;
  const dx=o.x-f.x,r=abs(dx),lane=abs(f.y-o.y),d=Math.sign(dx)||f.d,hs=f.wells;
  const walk=(dir,y)=>{f.dx=dir;f.dy=abs(y-f.y)>11?Math.sign(y-f.y):0};
- const go=k=>g.start(f,k);
+ const go=k=>g.botAction(f,k);
  const seed=long=>{f.oneHeld=f.longCast=long;return go('one')};
  const side=o.y<540?1:-1;
  walk(0,f.y);
@@ -198,18 +222,28 @@ function planHorizon(g,f,o,dt){
   return
  }
  if(o.down||protectedNow(o)){walk(r<250?-d:0,o.y+side*80);return}
- if(o.a?.k==='dash'&&lane<61&&r<360||o.a?.k==='charge'&&r<520&&lane<78){
+ const threat=o.a?.k;
+ if((threat==='dash'&&lane<61&&r<360||threat==='charge'&&r<520&&lane<78||
+    threat==='horizon'&&o.a.t>.2&&!o.a.missed&&lane<70&&r<770)&&abilityRoll(g.level.defend)){
+  if(threat==='charge'&&r<215&&lane<45&&o.a.t>.08&&g.difficulty>=2){go('atk');return}
   walk(0,o.y+side*155);if(!f.cd[2])go('dodge');return
  }
  if(f.mp===4&&lane<54&&r<690&&!resists(o,{grab:true})&&(o.stun||o.a?.done||o.cd[2]&&r<315||r<241&&!o.moving)){go('ult');return}
+ // Aim for the barycentre. A moving opponent can sidestep before the collision.
+ const predict=g.level.lead*(o.moving?.20:0);
+ const expected={x:o.x+o.dx*moveSpeed.x*predict,y:o.y+o.dy*moveSpeed.y*predict};
  if(hs.length&&!f.cd[1]){
   const [a,b]=hs,sum=b?a.m+b.m:a.m;
   const center=b?{x:(a.x*a.m+b.x*b.m)/sum,y:(a.y*a.m+b.y*b.m)/sum}:a;
-  if(separation(center,o)<(b?165:133)){go('two');return}
+  if(separation(center,expected)<(b?165:133)&&!a.forced){go('two');return}
+  // Plant the other end of a trap instead of chasing a retreating target.
+  if(!b&&f.stock&&g.difficulty>=2&&separation(a,f)>218&&r<380&&
+     separation({x:(a.x*a.m+f.x)/(1+a.m),y:(a.y*a.m+f.y)/(1+a.m)},expected)<121){seed(false);return}
  }
  if(f.stock&&(!hs.length||hs.length===1&&separation(hs[0],f)<130)&&r<178&&lane<90){seed(false);return}
  if(f.stock&&hs.length<2&&r>350&&r<590&&lane<94&&(d>0?field.right-f.x:f.x-field.left)>420){seed(true);return}
  if(!hs.length&&!f.cd[1]&&r<140){go('two');return}
+ if(f.stock===2&&hs.length===2&&r<145&&lane<68&&hs.every(h=>separation(h,o)>340)){seed(false);return}
  if(lane<46&&r<233&&!resists(o,{})){go('atk');return}
  if(r<138&&f.x-d*118>field.left&&f.x-d*118<field.right)walk(-d,o.y+side*95);
  else walk(r>211?d:0,o.y)
@@ -217,10 +251,12 @@ function planHorizon(g,f,o,dt){
 function fighter(id,character){
  return {id,hawking:character==='hawking',stock:2,wells:[],oneHeld:false,x:id?1300:500,y:530,z:0,d:id?-1:1,g:false,air:0,hp:maxHp,mp:2,cd:[0,0,0],a:null,practiceArmor:Armor.NONE,armorFlash:0,walk:0,moving:false,
  stun:0,down:0,rising:0,wake:0,bounce:0,hang:0,forced:false,juggled:false,chase:0,ascent:0,recoil:0,
- vx:0,vz:0,safe:0,escapeSafe:false,held:false,combo:0,damage:0,grace:0,sling:null,seq:0,chain:0,flash:0,dx:0,dy:0,auto:false,hold:0,q:'',queue:0,think:0};
+ vx:0,vz:0,safe:0,escapeSafe:false,held:false,combo:0,damage:0,grace:0,sling:null,seq:0,chain:0,flash:0,dx:0,dy:0,auto:false,hold:0,q:'',queue:0,think:0,restUntil:0,lastBreak:0};
 }
 class Battle{
- constructor(train=false,fx=()=>{},roster=[]){
+ constructor(train=false,fx=()=>{},roster=[],difficulty=1){
+ this.difficulty=Number.isInteger(difficulty)&&difficulties[difficulty]?difficulty:1;
+ this.level=difficulties[this.difficulty];
  this.slow=0;this.shots=[];this.waves=[];this.f=[fighter(0,roster[0]),fighter(1,roster[1])];this.train=train;this.bot=!train;this.free=false;this.fx=fx;this.time=90;this.t=0;this.stop=0;this.end=null;
  }
  emit(k,f,v=0){this.fx(k,f,v)}
@@ -279,7 +315,8 @@ class Battle{
  f.mp-=2;f.cd[0]/=2;f.cd[1]/=2;this.act(f,'shift',2.2);f.safe=2.21;return true
  }
  if(f.mp<4)return false;
- if(f.g){f.mp-=4;this.act(f,'meteor',4.25,.85,{n:0,fly:!!f.air})}
+ f.mp-=4;
+ if(f.g)this.act(f,'meteor',4.25,.85,{n:0,fly:!!f.air});
  else this.act(f,'grab',.68,.1);
  return true
  }
@@ -456,9 +493,9 @@ class Battle{
  }
  if(k==='drop')f.z=a.height*Math.max(0,1-(t/a.at)**2);
  if(k==='grab'&&t<=.36){
- // The throw is a direct lock, so check armor before spending meter.
+ // Meter was spent at startup. Armor or a dodge can still prevent the lock.
  if(t>=a.at&&near(166,68)&&!o.air&&!o.held&&!o.down&&o.z<=220&&!resists(o,{grab:true})&&!this.perfect(o)&&!protectedNow(o)){
- f.mp-=4;o.held='rush';o.a=null;o.queue=o.chain=o.air=0;o.z=o.vz=o.vx=o.bounce=o.hang=0;
+ o.held='rush';o.a=null;o.queue=o.chain=o.air=0;o.z=o.vz=o.vx=o.bounce=o.hang=0;
  this.act(f,'rush',3.58,0,{n:0});return
  }
  if(dx>125)f.x+=f.d*Math.min(445*dt,dx-125);
@@ -530,15 +567,24 @@ class Battle{
  f.a=null;
  }
  }
+ botAction(f,key){
+ if(key==='dodge'&&!abilityRoll(this.level.defend))return false;
+ const launched=this.start(f,key);
+  // Leave room for the opponent to act after a committed move on lower tiers.
+  if(launched&&key!=='dodge'&&this.level.reset){
+   f.restUntil=this.t+f.a.len+this.level.reset*(key==='atk'?.38:1)
+  }
+  return launched
+ }
  ai(f,o,dt){
  if(f.hawking)return planHorizon(this,f,o,dt);
  // Decide once per visible charge, without reacting to a cast behind the bot.
  if(o.hawking&&o.a?.k==='horizon'&&o.a.t>.23&&f.seenCast!==o.a){
-  f.seenCast=o.a;f.slipAt=(o.x-f.x)*f.d>0&&Math.random()<.7?.32+Math.random()*.32:Infinity
+  f.seenCast=o.a;f.slipAt=(o.x-f.x)*f.d>0&&Math.random()<.7*this.level.defend?.32+Math.random()*.32:Infinity
  }
  if(!f.a&&!f.stun&&!f.held&&o.hawking&&o.a?.k==='horizon'&&o.a.t>f.slipAt&&o.a.t<1.31&&abs(f.y-o.y)<80){
   f.dx=0;f.dy=o.y<540?1:-1;
-  if(o.a.done&&!f.cd[2]&&abs(f.x-o.x)<o.a.travel+150)this.start(f,'dodge');return
+  if(o.a.done&&!f.cd[2]&&abs(f.x-o.x)<o.a.travel+150)this.botAction(f,'dodge');return
  }
  // Commit to a short footwork plan. Decisions read visible actions, never buffered inputs.
  const mind=f.mind??={until:0,plan:'',side:1};
@@ -560,14 +606,13 @@ class Battle{
   return
  }
  f.hold=0;
- f.think-=dt;if(f.think>0)return;
- f.think=.105+Math.random()*.085;
+ if(!botDecision(this,f,o,dt))return;
  walk(0);
  const active=o.a,move=active?.k;
  const canBreak=!o.cd[2]&&o.mp>0;
  const canEvade=!f.cd[2]&&f.mp>0;
  const winning=f.hp>o.hp+700,urgent=!this.train&&this.time<12&&!winning;
- const go=key=>{if(!this.start(f,key))return false;mind.until=0;return true};
+ const go=key=>{if(!this.botAction(f,key))return false;mind.until=0;return true};
  const second=(hold=0)=>{mind.release=hold;f.hold=hold>0;return go('two')};
  if(f.stun||f.held){
   // Keep the shared cooldown for a committed string, launcher or a dangerous low-HP hit.
@@ -710,7 +755,7 @@ class Battle{
   return
  }
  // Lead a moving opponent. Prefer normals when the enemy can break a long combo.
- const lead=o.moving?moveScale(o)*.22:0;
+ const lead=o.moving?moveScale(o)*.22*this.level.lead:0;
  const likelyY=abs(dy+o.dy*moveSpeed.y*lead);
  const closing=r+toward*o.dx*moveSpeed.x*lead;
  const commit=mind.commit||stance==='punish'||!facing;
@@ -812,4 +857,4 @@ class Battle{
  }
  }
 }
-if(typeof module!=='undefined')module.exports={Battle,horizon,influence,addWell,field,maxHp,dodgeCD,protection,airShot,change,Armor,armorOf,resists};
+if(typeof module!=='undefined')module.exports={Battle,difficulties,horizon,influence,addWell,field,maxHp,dodgeCD,protection,airShot,change,Armor,armorOf,resists};

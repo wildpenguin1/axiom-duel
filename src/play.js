@@ -90,34 +90,6 @@ function btn(s,x,y,w,h,fn,primary=false,size=21){
  path([[a+12,b],[a+w,b],[a+w-12,b+h],[a,b+h]],primary?gold:'#0a1730ed',gold,1.6);
  txt(s,x,y+1,size,primary?ink:paper);hot.push({x,y,w,h,fn})
 }
-function opening(){
- for(let i=0;i<2;i++){
- c.save();path(i?[[700,0],[1280,0],[1280,720],[508,720]]:[[0,0],[700,0],[508,720],[0,720]],ink);c.clip();
- backdrop(i);
- if(i)c.drawImage(images.cosmos,410,9,940,627);
- else c.drawImage(images.impact,-349,14,983,655);
- c.restore()
- }
- path([[700,0],[508,720]],null,gold,4);
- rect(0,0,1280,720,grad(170,666,'#09132900','#081327ff'));rect(0,0,1280,720,grad(0,145,'#071631a0','#07163100'));
- for(let i of [-1,1]){
- const x=640+i*430;
- txt(i<0?'Ⅰ    经 典 力 学':'Ⅱ    万 有 引 力',x,438,24,white,'center',true);
- txt(i<0?'F = ma':'F = Gm₁m₂ / r²',x,474,20,gold,'center',true)
- }
- c.save();c.shadowColor='#030918';c.shadowBlur=14;c.shadowOffsetY=6;
- c.drawImage(images.wordmark,356,335,568,187);c.restore();
- for(const side of [-1,1]){
- const x=640+side*174;
- path([[x,547],[x+side*103,547]],null,'#f6cd8277');
- star(x,547,4)
- }
- txt('牛顿    /    I S A A C   N E W T O N',640,547,17,gold,'center',true);
- choosePanel();
- musicButton(1169,51);
- btn('人机对战   ›',504,624,252,65,()=>start(false),true,26);btn('自由训练',776,624,252,65,()=>start(true),false,25);
- txt('横屏触控    /    WASD 移动    J 普攻    K、L 技能    U 奥义    I 闪避    Esc 暂停',640,694,16,'#c2d1e4')
-}
 function apple(x,y){
  c.save();c.translate(x,y);ring(0,0,32,32,'#ffe389',2,'#ffdb762b');
  ring(-6,0,14,17,null,1,'#cf2832',-.38);ring(6,0,14,17,null,1,'#ed3435',.38);
@@ -262,19 +234,19 @@ function panel(){
  const train=game.train;
  rect(208,73,864,576,'#0a1930f7');c.strokeStyle=gold;c.lineWidth=1;c.strokeRect(217,82,846,558);
  musicButton(949,135);
- txt(train?'训练设置':'对战暂停',640,136,36,paper,'center',true);
+ btn('重新选人',335,135,163,46,()=>openDraft(train),false,19);
+ txt(train?'训练设置':'对战暂停  ·  '+game.level.name,640,136,34,paper,'center',true);
  if(train){
  const p=game.f[0],o=game.f[1];
  const options=[
  ['自身血量 45%',()=>p.hp=maxHp*.45],['补满奥义点',()=>p.mp=4],['对手血量 10%',()=>o.hp=maxHp*.1],
  ['经典终结练习',()=>preset('classic')],['变身练习',()=>preset('shift')],['陨石终结练习',()=>preset('gravity')],
- [game.bot?'对手 · 人机':'对手 · 木桩',()=>{game.bot=!game.bot;o.practiceArmor=Armor.NONE;o.mind=null;o.dx=o.dy=o.hold=o.think=0}],
+ [game.bot?'人机 · '+game.level.name:'对手 · 木桩',()=>{game.bot=!game.bot;o.practiceArmor=Armor.NONE;o.mind=null;o.oneHeld=o.longCast=false;o.restUntil=0;o.dx=o.dy=o.hold=o.think=0}],
  [game.free?'技能 · 无冷却':'技能 · 正常冷却',()=>game.free=!game.free],['练习躲陨石',()=>preset('escape')]];
  if(p.hawking)options.splice(3,3,['蒸发练习',()=>horizonTraining('oneWell')],['双星融合',()=>horizonTraining('twoWells')],['视界终结',()=>horizonTraining('ultWell')]);
  if(o.hawking){
   options[8]=['闪避事件视界',()=>horizonTraining('avoidWell')];
-  options[4]=['闪避蒸发',()=>horizonTraining('avoidBlast')];
-  options[5]=['闪避融合',()=>horizonTraining('avoidMerge')]
+
  }
  options.forEach(([s,fn],i)=>btn(s,403+i%3*237,218+Math.floor(i/3)*72,225,57,fn,false,20))
  if(!game.bot){
@@ -292,7 +264,10 @@ function panel(){
  }
  if(!train||game.bot)txt('普攻打断技能前摇可破招　·　命中前一瞬闪避可触发完美闪避',640,431,19,paper);
  if(train&&!game.f[1].hawking){btn('破招练习',333,490,150,42,()=>preset('counter'),false,18);btn('近身绕背',498,490,156,42,()=>preset('near'),false,18);btn('完美闪避练习',925,490,194,42,()=>preset('perfect'),false,18)}
- if(train&&game.f[1].hawking)txt('观察光盘收缩，提前离开爆炸范围',427,490,18,paper);
+ if(train&&game.f[1].hawking){
+  btn('闪避蒸发',333,490,150,42,()=>horizonTraining('avoidBlast'),false,18);
+  btn('闪避融合',503,490,155,42,()=>horizonTraining('avoidMerge'),false,18)
+ }
  btn(sound?'音效开启':'音效关闭',train?700:640,490,182,42,()=>{sound=!sound;if(bus)bus.gain.value=sound?.88:0},false,18);
  btn('返回首页',400,573,207,56,()=>scene='menu');btn('重新开始',640,573,207,56,()=>start(train,train));btn('继续游戏',880,573,207,56,pause,true)
 }
@@ -323,7 +298,7 @@ function clearInput(){
 function start(train,reset=false){
  intro=train&&reset?0:3.5;debris.length=0;
  if(bus)bus.gain.value=sound?.88:0;
- game=new Battle(train,event,choices);scene='fight';fx=[];if(!reset)music.round();game.establish=!!intro;cam=intro?field.width/2:game.f[0].x+174;zoom=intro?1.03:1.275;look=viewHeading=1;viewTime=time;panY=-20;turnTime=0;shake=flash=freeze=0;clearInput();tone(580)
+ game=new Battle(train,event,choices,selectedLevel);scene='fight';fx=[];if(!reset)music.round();game.establish=!!intro;cam=intro?field.width/2:game.f[0].x+174;zoom=intro?1.03:1.275;look=viewHeading=1;viewTime=time;panY=-20;turnTime=0;shake=flash=freeze=0;clearInput();tone(580)
 }
 function move(){
  let f=game.f[0],x=+keys.has('d')-keys.has('a'),y=+keys.has('s')-keys.has('w');
@@ -374,7 +349,7 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
 };
 window.onkeydown=e=>{
  if(e.repeat)return;unlock();let k=e.key.toLowerCase();
- if(scene==='menu'){if(k==='1'||k==='2')cycleRole(+k-1);if(k==='enter'||k==='t')start(k==='t');return}
+ if(['menu','select','roster','art'].includes(scene)){lobbyKey(k);return}
  if(scene==='end'){if(k==='enter')start(game.train);else if(k==='r'&&game.end.art>=0)replayFinish();return}
  if(scene==='finishing')return;
  if(k==='escape'||k==='p'){pause();return}
@@ -408,8 +383,12 @@ function loop(now){
   scene==='finishing'&&game.end.art===2&&freeze<2.12;
  music.silence(muteScene);music.update();
  if(scene==='menu'&&bus&&sound&&!bus.gain.value)bus.gain.value=.88;
- if(scene==='menu')opening();else if(scene==='end'||scene==='finishing')result();else{arena();if(scene==='pause'){hot=[];panel()}}
+ if(scene==='menu')opening();
+ else if(scene==='select')draftScreen();
+ else if(scene==='roster')rosterScreen();
+ else if(scene==='art')fullArt();
+ else if(scene==='end'||scene==='finishing')result();else{arena();if(scene==='pause'){hot=[];panel()}}
  requestAnimationFrame(loop)
 }
-rect(0,0,1280,720,ink);txt('牛顿   /   载入中',640,360,32,gold);
+rect(0,0,1280,720,ink);txt('公理之外   /   载入中',640,360,32,gold);
 Promise.all(Object.keys(art).map(k=>new Promise((ok,fail)=>{let img=images[k]=new Image();img.onload=ok;img.onerror=fail;img.src=art[k]}))).then(()=>{if(music.available)unlock();requestAnimationFrame(loop)});

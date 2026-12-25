@@ -30,7 +30,7 @@ public final class Main extends Activity {
         if(focus)getWindow().getDecorView().setSystemUiVisibility(5894);
     }
     @Override public void onBackPressed(){
-        game.evaluateJavascript("if(typeof scene==='string' && scene==='fight')pause();else if(typeof scene==='string')scene='menu';",null);
+        game.evaluateJavascript("if(typeof menuBack==='function')menuBack();",null);
     }
     @Override public void onPause(){
         game.evaluateJavascript("if(typeof music!=='undefined')music.background(true);if(typeof scene==='string' && scene==='fight')pause()",null);

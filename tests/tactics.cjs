@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const {Battle}=require('../src/battle.js');
 let checks=0;
 function scenario(name,fn){
- const g=new Battle(true),[p,b]=g.f;
+ const g=new Battle(true,undefined,[],3),[p,b]=g.f;
  p.x=520;b.x=635;
  const run=s=>{for(let i=0;i<Math.round(s*120);i++)g.tick(1/120)};
  const decide=()=>{b.think=0;g.ai(b,p,1/120)};

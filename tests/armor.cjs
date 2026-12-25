@@ -67,9 +67,9 @@ test('classic ultimate catches dash',()=>{
  p.mp=4;g.start(p,'ult');g.start(b,'one');run(.23);
  assert.equal(p.a.k,'rush');assert.equal(b.held,'rush');assert.equal(p.mp,0)
 });
-test('two colliding classic ultimates neither lock nor spend',()=>{
+test('colliding classic ultimates both spend meter without locking',()=>{
  b.mp=p.mp=4;g.start(p,'ult');g.start(b,'ult');run(.75);
- assert(!p.held&&!b.held&&!p.a&&!b.a);assert.equal(p.mp+b.mp,8)
+ assert(!p.held&&!b.held&&!p.a&&!b.a);assert.equal(p.mp,0);assert.equal(b.mp,0)
 });
 test('slingshot cannot carry meteor caster',()=>{
  b.g=p.g=true;p.mp=4;g.up(b);g.start(b,'two');g.start(p,'ult');run(.45);

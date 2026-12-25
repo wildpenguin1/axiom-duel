@@ -1,29 +1,4 @@
-// Character selection, gravity fields and finisher.
-const choices=['newton','newton'];
-function cycleRole(i){
- const next=choices[i]==='newton'?'hawking':'newton';
- choices[i]=next;
- if(next==='hawking')choices[1-i]='newton';
- tone(695)
-}
-function choosePanel(){
- const left=choices[0]==='hawking',right=choices[1]==='hawking';
- if(left||right){
-  c.drawImage(images.scholar,0,0,1280,720);
-  rect(0,0,1280,720,grad(285,707,'#03112600','#031126f9'));
-  rect(0,0,1280,100,grad(0,100,'#030a2388','#030a2300'));
-  path([[593,335],[1240,335],[1213,549],[566,549]],'#04142be9',gold,1.6);
-  txt('史蒂芬 · 霍金',620,378,40,paper,'left',true);
-  txt('STEPHEN   HAWKING',1195,382,18,gold,'right',true);
-  txt('K    点按原地布置，长按向前投放，最多储存两发',614,437,22,white,'left');
-  txt('L    无黑洞时生成，一颗时引爆，两颗时强制融合',607,476,22,white,'left');
-  txt('U    事件视界  ·  命中后撕裂时空，落空有破绽',601,515,22,gold,'left');
-  txt('黑 洞 物 理   /   事 件 视 界',242,545,23,white,'center',true)
- }
- btn('P1   '+(left?'霍金':'牛顿')+'   ⇄',144,51,216,48,()=>cycleRole(0),left,21);
- btn('对手   '+(right?'霍金':'牛顿')+'   ⇄',392,51,222,48,()=>cycleRole(1),right,21);
- if(!left&&!right)txt('点按切换角色',650,52,19,white)
-}
+// Gravity fields and finisher.
 function shadowDisk(x,y,r,t,tilt=-.22){
  if(r<.1)return;
  c.save();c.translate(x,y);c.rotate(tilt);
@@ -200,11 +175,35 @@ function fractureScreen(t){
 }
 function singularFinish(t,id){
  if(t<2.82){fractureScreen(t);return}
- spaceField(1.34);
- const p=out(progress(t,2.82,.52));
- c.save();c.globalAlpha=p;brushBand(0,420,1280,142,'#010619e8',-.01);
- txt('事 件 视 界',640,466,48,gold,'center',true);
- txt('连光也无法逃离。',640,526,26,white,'center',true);c.restore();
+ const elapsed=t-2.82,p=out(progress(elapsed,0,.48));
+ c.save();
+ const size=1+.052*(1-p);
+ c.translate(650,252);c.scale(size,size);c.translate(-650,-252);
+ c.drawImage(images.singularity,0,0,1280,720);
+ c.restore();
+ rect(0,0,1280,720,grad(498,720,'#00051800','#000518ee'));
+ c.save();c.globalCompositeOperation='lighter';
+ for(let i=0;i<46;i++){
+  const u=(hash(i)+elapsed*(.045+.075*hash(i+3)))%1;
+  const a=i*2.4+u*1.2,r=38+u*460;
+  c.globalAlpha=Math.sin(u*pi)*.8;
+  star(655+Math.cos(a)*r,198+Math.sin(a)*r*.62,1+hash(93+i)*2)
+ }
+ c.globalAlpha=.68+.26*Math.cos(elapsed*4);
+ star(651,254,10+3*Math.cos(elapsed*3));c.restore();
+ c.save();c.globalAlpha=p;
+ txt('事 件 视 界',76,176,29,gold,'left',true);
+ path([[76,209],[432,209]],null,'#eac885ac');star(433,209,5);
+ const lines=[['宇宙允许你逃跑。',278,34],['视界之内，',358,55],['不再有远方。',432,62]];
+ lines.forEach(([s,y,sz],i)=>{
+  const a=out(progress(elapsed,.09+i*.16,.4));
+  c.globalAlpha=a;c.shadowColor='#05153b';c.shadowBlur=12;
+  txt(s,74-38*(1-a),y,sz,i===2?paper:white,'left',true)
+ });
+ c.globalAlpha=p;
+ txt('史蒂芬 · 霍金     /     STEPHEN HAWKING',78,523,19,'#b0d8ff','left',true);
+ c.restore();
+ if(p<1){c.save();c.globalAlpha=1-p;rect(0,0,1280,720,white);c.restore()}
  if(t>=3.45){
   txt('P'+(id+1)+'  胜利',135,652,32,paper);
   btn('重看奥义',715,648,174,55,replayFinish);

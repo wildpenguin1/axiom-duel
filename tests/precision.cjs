@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),{Battle,Armor}=require('../src/battle.js');
 let count=0;
 function scenario(name,id,fn){
- const log=[],g=new Battle(true,(k,f)=>log.push(k));
+ const log=[],g=new Battle(true,(k,f)=>log.push(k),[],3);
  const p=g.f[id],o=g.f[1-id];g.f[0].x=519;g.f[1].x=645;
  const frames=n=>{for(let i=0;i<n;i++)g.tick(1/120)};
  try{fn({g,p,o,log,frames});count++}catch(e){console.error(name,id);throw e}
@@ -39,7 +39,7 @@ for(let id of [0,1]){
   p.x=o.x-p.d*117;p.y=o.y;g.start(p,'atk');frames(20);assert.equal(p.wake,0)
  });
  scenario('perfect grab',id,({g,p,o,log,frames})=>{
-  o.mp=4;g.start(o,'ult');frames(5);g.start(p,'dodge');frames(20);assert(log.includes('perfect'));assert(!p.held);assert.equal(o.mp,4)
+  o.mp=4;g.start(o,'ult');frames(5);g.start(p,'dodge');frames(20);assert(log.includes('perfect'));assert(!p.held);assert.equal(o.mp,0)
  });
  scenario('early dodge no refund',id,({g,p,o,log,frames})=>{
   p.dx=p.d;g.start(p,'dodge');frames(15);g.start(o,'atk');frames(17);
@@ -64,7 +64,7 @@ for(let id of [0,1]){
   const d=p.d;p.dx=-.04*d;p.dy=1;frames(15);assert.equal(p.d,d)
  })
 }
-scenario('AI can counter a long charge',0,({g,p,o,frames,log})=>{
+scenario('Nightmare AI can counter a long charge',0,({g,p,o,frames,log})=>{
  p.hold=1;g.start(p,'two');frames(21);g.bot=true;frames(22);assert(log.includes('counter'));assert.equal(o.mp,3)
 });
 console.log(count,'precision and facing checks passed')

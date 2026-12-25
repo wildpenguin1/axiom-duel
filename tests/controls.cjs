@@ -6,12 +6,12 @@ function setup(dist=120){
 }
 {
  const {p,b,g,run}=setup(580);
- g.start(p,'ult');run(.8);assert.equal(p.mp,4);assert.equal(b.hp,13000);assert.equal(p.a,null);
- b.x=p.x+220;b.z=176;b.stun=.6;b.juggled=true;g.input(p,'ult');run(.33);
+ assert(g.start(p,'ult'));assert.equal(p.mp,0);run(.8);assert(!g.start(p,'ult'));assert.equal(b.hp,13000);assert.equal(p.a,null);
+ p.mp=4;b.x=p.x+220;b.z=176;b.stun=.6;b.juggled=true;g.input(p,'ult');run(.33);
  assert.equal(p.mp,0);assert.equal(b.held,'rush');run(5);assert.equal(b.hp,10500)
 }
 for(let tag of ['down','wake','rising','safe','air']){
- const {p,b,g,run}=setup();b[tag]=1.5;g.start(p,'ult');run(.75);assert.equal(p.mp,4,tag)
+ const {p,b,g,run}=setup();b[tag]=1.5;g.start(p,'ult');run(.75);assert.equal(p.mp,0,tag)
 }
 {
  const {p,b,g,run}=setup();g.start(p,'ult');run(.04);g.hurt(b,p,200);assert.equal(p.hp,12800);assert.equal(p.a.k,'grab');run(.6);assert.equal(p.mp,0);assert.equal(b.held,'rush')
