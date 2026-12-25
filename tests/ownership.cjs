@@ -11,6 +11,30 @@ function mirror() {
   g.f[1].x = 910;
   return g;
 }
+// Natural fusion leaves skill 2 ready. Its detonation is a separate, scaled hit.
+for (const mass of [0.25, 1]) {
+  const g = mirror(),
+    [f, o] = g.f;
+  addWell(g, f, o.x, mass);
+  addWell(g, f, o.x + 25, mass);
+  step(g, 1 / 120);
+  const fusion = mass === 1 ? 2000 : 1699; // Both wells evaporate for one tick before contact.
+  assert.equal(maxHp - o.hp, fusion);
+  assert.equal(f.wells.length, 1);
+  step(g, 0.1);
+  assert(g.start(f, 'two'));
+  step(g, 0.33);
+  assert.equal(o.combo, 2);
+  assert.equal(maxHp - o.hp, fusion + 1379);
+  assert.equal(f.wells.length, 0);
+  assert.equal(f.mp, 4);
+  assert.equal(f.hp, maxHp);
+  step(g, 0.3);
+  g.input(f, 'atk');
+  step(g, 0.16);
+  assert.equal(o.combo, 3);
+  assert(!o.down);
+}
 for (const side of [0, 1]) {
   const g = mirror(),
     f = g.f[side],
@@ -26,7 +50,8 @@ for (const side of [0, 1]) {
   assert.equal(f.hp, maxHp);
   assert.equal(f.stun, 0);
   assert(!f.juggled);
-  assert(o.hp < maxHp && o.juggled);
+  assert.equal(maxHp - o.hp, 1400);
+  assert(o.juggled);
   assert.equal(f.mp, 3);
   assert.equal(o.mp, 2);
 }
@@ -61,7 +86,7 @@ for (const side of [0, 1]) {
   step(g, 0.3);
   assert.equal(f.wells.length + o.wells.length, 0);
   assert.equal(f.hp, o.hp);
-  assert(f.hp < maxHp);
+  assert.equal(maxHp - f.hp, 1400);
   assert.equal(f.mp, 3);
   assert.equal(o.mp, 3);
 }
@@ -112,6 +137,7 @@ for (const enemy of ['newton', 'hawking'])
     if (mode !== 'natural') assert(g.start(f, 'two'));
     for (let i = 0; i < 150 && !o.juggled; i++) g.tick(1 / 120);
     assert(o.juggled && o.combo === 1);
+    assert.equal(maxHp - o.hp, mode === 'merger' ? 2000 : 1400);
     if (mode === 'remote') {
       f.dx = 1;
       for (let i = 0; i < 155 && o.x - f.x > 234; i++) g.tick(1 / 120);
