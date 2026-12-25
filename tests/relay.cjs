@@ -1,0 +1,62 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { Battle, Relay, shuffleTeam, characters, maxHp } = require('../src/battle.js');
+const ids = characters.map((c) => c.id),
+  teams = [ids.slice(0, 3), ids.slice(0, 3).reverse()];
+for (let bits = 0; bits < 8; bits++) {
+  const locks = [1, 2, 4].map((n) => !!(n & bits));
+  for (const pick of [0, 0.34, 0.98]) {
+    const row = shuffleTeam(ids, teams[0], locks, () => pick);
+    assert.equal(new Set(row).size, 3);
+    row.forEach((id, i) => {
+      assert(ids.includes(id));
+      if (locks[i]) assert.equal(id, teams[0][i]);
+    });
+  }
+}
+for (const winners of [
+  [0, 0, 0],
+  [1, 1, 1],
+  [0, 1, 1, 0, 1],
+  [1, 0, 1, 0, 0],
+]) {
+  const r = new Relay(teams, [
+    [true, false, true],
+    [false, false, false],
+  ]);
+  let last;
+  for (const [i, w] of winners.entries()) {
+    const g = new Battle(false, undefined, r.lineup(), 2);
+    r.enter(g);
+    assert.equal(r.round, i + 1);
+    assert.equal(g.time, Infinity);
+    if (last)
+      for (const f of g.f) {
+        assert.equal(f.hp, f.id === last.winner ? last.hp : maxHp);
+        assert.equal(f.mp, last.mp[f.id]);
+        assert(!f.g && !f.space && !f.domain && !f.stun && !f.gates?.length);
+        assert.deepEqual(f.cd, [0, 0, 0]);
+      }
+    const winner = g.f[w],
+      loser = g.f[1 - w];
+    winner.hp = [1, 1299, 1300, 4790, maxHp][i];
+    winner.mp = i;
+    loser.mp = 4 - i;
+    winner.cd[0] = 8;
+    winner.stun = 1;
+    g.hurt(winner, loser, 20000, { ult: true });
+    assert.equal(g.end.id, w);
+    last = r.settle(g);
+    if (i === winners.length - 1) assert.equal(last, null);
+    else {
+      assert.equal(last.hp, Math.max(1300, winner.hp));
+      assert.equal(last.mp[w], i);
+      assert.equal(last.mp[1 - w], 4 - i);
+      r.advance(last);
+      assert.equal(r.lineup()[w], winner.character.id);
+      assert.notEqual(r.lineup()[1 - w], loser.character.id);
+    }
+  }
+}
+assert.equal(new Battle().time, 90);
+console.log('Relay lineups, locks, health, meter and elimination passed');

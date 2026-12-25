@@ -488,6 +488,7 @@ class Battle {
 // Keep the original headless API for the game tests and local replay tools.
 module.exports = {
   Battle,
+  ...require('./core/relay.js'),
   difficulties,
   characters,
   ...rules,

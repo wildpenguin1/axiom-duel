@@ -515,13 +515,15 @@ function offscreen(b) {
 function arena() {
   const [p, b] = game.f;
   const framing = game.f.map((f) => viewFor(f).camera?.(f, p));
-  followPlayer(
-    p.domain?.space ? p.domain.avatar : p,
-    b,
-    framing.some((a) => a?.close),
-    framing.some((a) => a?.wide),
-    game.f.find((f, i) => framing[i]?.ascending),
-  );
+  if (game.fall) finishCamera();
+  else
+    followPlayer(
+      p.domain?.space ? p.domain.avatar : p,
+      b,
+      framing.some((a) => a?.close),
+      framing.some((a) => a?.wide),
+      game.f.find((f, i) => framing[i]?.ascending),
+    );
   c.save();
   c.translate(640 + (Math.random() - 0.5) * shake * 0.68, 445 + panY + (Math.random() - 0.5) * shake * 0.52);
   c.scale(zoom, zoom);
@@ -565,6 +567,10 @@ function arena() {
     return;
   }
   if (flash > 0) rect(0, 0, 1280, 720, '#ffffffe0');
+  if (game.fall) {
+    victoryBand();
+    return;
+  }
   skillNotices();
   offscreen(b);
   hud(p);
@@ -580,7 +586,10 @@ function arena() {
     gold,
     2,
   );
-  txt(game.train ? '∞' : Math.ceil(game.time), 640, 43, 49, paper, 'center', true);
+  if (game.relay) {
+    txt('第 ' + game.relay.round + ' 轮', 640, 43, 29, paper, 'center', true);
+    relayHUD(game.relay);
+  } else txt(game.train ? '∞' : Math.ceil(game.time), 640, 43, 49, paper, 'center', true);
   btn('Ⅱ', 640, 109, 70, 37, pause, false, 17);
   if (game.train) {
     btn('训练设置', 258, 119, 135, 39, pause, false, 17);
@@ -593,6 +602,7 @@ function arena() {
   if (intro > 0) openingCue(3.5 - intro);
 }
 function pause() {
+  if (game.end) return;
   scene = scene === 'pause' ? 'fight' : 'pause';
   clearInput();
 }
@@ -604,7 +614,16 @@ function panel() {
   c.lineWidth = 1;
   c.strokeRect(217, 82, 846, 558);
   musicButton(949, 135);
-  btn('重新选人', 335, 135, 163, 46, () => openDraft(train), false, 19);
+  btn(
+    '重新选人',
+    335,
+    135,
+    163,
+    46,
+    () => (game.relay ? openRelay(game.relay) : openDraft(train)),
+    false,
+    19,
+  );
   txt(train ? '训练设置' : '对战暂停  ·  ' + game.level.name, 640, 136, 34, paper, 'center', true);
   if (train) {
     const p = game.f[0],
@@ -690,25 +709,39 @@ function panel() {
   btn('继续游戏', 880, 573, 207, 56, pause, true);
 }
 function result() {
-  const { id, art } = game.end;
-  if (art >= 0) {
-    winnerView().finish(art, freeze, id);
+  if (scene === 'finishing') {
+    winnerView().finish(game.end.art, freeze, game.end.id);
+    hot = [];
+    const fade = progress(freeze - (winnerView().skip || 0), 3, 0.3);
+    if (fade) {
+      c.save();
+      c.globalAlpha = fade;
+      showImpact();
+      c.restore();
+    }
+    return;
+  }
+  if (scene === 'resolve' && !game.fall) {
+    showImpact();
     return;
   }
   arena();
-  rect(0, 0, 1280, 720, '#07162c80');
-  rect(0, 0, 1280, 720, grad(270, 715, '#06112600', '#060e21'));
+  hot = [];
+  if (scene !== 'end') return;
+  const { id, art } = game.end;
+  rect(0, 530, 1280, 190, grad(530, 702, '#02081700', '#050d22ef'));
   txt(
-    id === -1 ? '平 局' : id === 0 ? 'P1    胜 利' : 'P2    胜 利',
-    640,
-    art >= 0 ? 450 : 367,
-    54,
+    id < 0 ? '平局' : (id ? 'P2' : 'P1') + (game.relay ? '   全队获胜' : '   胜利'),
+    218,
+    639,
+    35,
     paper,
     'center',
     true,
   );
-  btn('再来一局', 517, 633, 222, 59, () => start(game.train), true);
-  btn('返回首页', 763, 633, 222, 59, () => (scene = 'menu'));
+  if (art >= 0) btn('重看奥义', 617, 639, 202, 58, replayFinish);
+  btn('再来一局', 844, 639, 202, 58, () => start(game.train), true);
+  btn('返回首页', 1071, 639, 202, 58, () => (scene = 'menu'));
 }
 function clearInput() {
   pressAt.clear();
@@ -720,11 +753,14 @@ function clearInput() {
     p.hold = p.dx = p.dy = p.queue = 0;
   }
 }
-function start(train, reset = false) {
-  intro = train && reset ? 0 : 3.5;
+function start(train, reset = false, relay = null) {
+  if (!relay && !train && (scene === 'pause' || scene === 'end') && game?.relay)
+    relay = new Relay(game.relay.teams, game.relay.locks);
+  intro = train && reset ? 0 : relay?.round > 1 ? 1 : 3.5;
   debris.length = 0;
   if (bus) bus.gain.value = sound ? 0.88 : 0;
-  game = new Battle(train, event, choices, selectedLevel);
+  game = new Battle(train, event, relay?.lineup() ?? choices, selectedLevel);
+  relay?.enter(game);
   scene = 'fight';
   fx = [];
   if (!reset) music.round();
@@ -753,7 +789,7 @@ function move() {
   f.dy = y / len;
 }
 function action(key, on) {
-  if (scene !== 'fight') return;
+  if (scene !== 'fight' || game.end) return;
   if (on) pressAt.set(key, time);
   if (intro) return;
   const f = game.f[0];
@@ -790,7 +826,7 @@ canvas.onpointerdown = (e) => {
     h.fn();
     return;
   }
-  if (scene !== 'fight') return;
+  if (scene !== 'fight' || game.end) return;
   let key =
     x < 382 && y > 350 ? 'joy' : controls.find(([, a, b, r]) => Math.hypot(x - a, y - b) < r + 9)?.[0];
   if (!key) return;
@@ -848,7 +884,7 @@ window.onkeydown = (e) => {
     else if (k === 'r' && game.end.art >= 0) replayFinish();
     return;
   }
-  if (scene === 'finishing') return;
+  if (scene === 'finishing' || scene === 'resolve' || (scene === 'fight' && game.end)) return;
   if (k === 'escape' || k === 'p') {
     pause();
     return;
@@ -898,30 +934,34 @@ function loop(now) {
       }
     }
     if (!intro && dt > 0) {
-      if (game.end) {
+      if (game.end && game.impact) {
         if (game.end.art >= 0) {
           replayFinish();
           freeze = winnerView().skip || 0;
         } else {
-          freeze += dt;
-          if (freeze > 0.4) scene = 'end';
+          scene = 'resolve';
+          freeze = 0;
+          clearInput();
         }
       } else {
-        viewFor(game.f[1]).runDrill?.();
+        if (!game.end) viewFor(game.f[1]).runDrill?.();
         // A rounding-only final tick would reset moving after a full stride.
-        for (let t = 0; dt - t > 1e-8; t += 1 / 120) game.tick(Math.min(1 / 120, dt - t));
+        for (let t = 0; dt - t > 1e-8 && !game.end; t += 1 / 120) game.tick(Math.min(1 / 120, dt - t));
       }
     }
-    if (!game.frozenBy) fx = fx.filter((e) => (e.t += dt) < e.life);
-    shake *= Math.exp(-dt * 9);
-    flash -= dt;
-    if (!game.frozenBy) stepDebris(dt);
+    if (!game.end) {
+      if (!game.frozenBy) fx = fx.filter((e) => (e.t += dt) < e.life);
+      shake *= Math.exp(-dt * 9);
+      flash -= dt;
+      if (!game.frozenBy) stepDebris(dt);
+    }
   }
-  if (scene === 'finishing' || (scene === 'end' && game.end.art >= 0)) {
-    const before = freeze;
-    freeze += dt;
-    winnerView().finishSound?.(before, freeze, game.end.art);
-    if (freeze >= 3.45) scene = 'end';
+  if (scene === 'finishing') runFinish(dt);
+  else if (scene === 'resolve') resolveTick(dt);
+  else if (scene === 'end') {
+    game.t += dt;
+    const w = game.f[game.end.id];
+    if (w) w.victory += dt;
   }
   const muteScene =
     ((scene === 'fight' || scene === 'pause') &&
@@ -935,7 +975,7 @@ function loop(now) {
   else if (scene === 'select') draftScreen();
   else if (scene === 'roster') rosterScreen();
   else if (scene === 'art') fullArt();
-  else if (scene === 'end' || scene === 'finishing') result();
+  else if (scene === 'end' || scene === 'finishing' || scene === 'resolve') result();
   else {
     arena();
     if (scene === 'pause') {
@@ -943,6 +983,8 @@ function loop(now) {
       panel();
     }
   }
+  if (scene === 'fight') captureImpact();
+  roundFade();
   requestAnimationFrame(loop);
 }
 rect(0, 0, 1280, 720, ink);

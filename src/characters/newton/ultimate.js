@@ -183,7 +183,7 @@ function fallenApple(t) {
 }
 function finishCard(g, t, id) {
   if (t < 0.27) {
-    arena();
+    showImpact();
     hot = [];
     const x = (game.f[1 - id].x - cam) * zoom + 640,
       y = 396;
@@ -233,14 +233,5 @@ function finishCard(g, t, id) {
   scatter(g, t);
   lettering(g, t);
   if (t < 0.45) rect(0, 0, 1280, 720, 'rgba(255,242,202,' + (1 - progress(t, 0.27, 0.18)) + ')');
-  if (t < 3.45) return;
-  c.save();
-  c.globalAlpha = out(progress(t, 3.45, 0.25));
-  rect(0, 602, 1280, 118, grad(602, 720, '#06112600', '#060e21e0'));
-  txt('P' + (id + 1) + '  胜利', 93, 666, 30, paper, 'center', true);
-  btn('重看奥义', 795, 663, 155, 49, replayFinish, false, 19);
-  btn('再来一局', 966, 663, 160, 49, () => start(game.train), true, 19);
-  btn('返回首页', 1137, 663, 158, 49, () => (scene = 'menu'), false, 19);
-  c.restore();
 }
 module.exports = { finish: finishCard, finishSound, replay: (g) => tone(g ? 124 : 72, 0.58, 0.3) };

@@ -148,12 +148,6 @@ function singularFinish(t, id) {
     rect(0, 0, 1280, 720, white);
     c.restore();
   }
-  if (t >= 3.45) {
-    txt('P' + (id + 1) + '  胜利', 135, 652, 32, paper);
-    btn('重看奥义', 715, 648, 174, 55, replayFinish);
-    btn('再来一局', 915, 648, 174, 55, () => start(game.train), true);
-    btn('返回首页', 1115, 648, 174, 55, () => (scene = 'menu'));
-  }
 }
 module.exports = {
   cutscene: fractureScreen,

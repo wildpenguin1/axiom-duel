@@ -95,6 +95,20 @@ function homeGlyph(id, x, y, color) {
       );
       c.restore();
     }
+  } else if (id === 3) {
+    for (const x of [-13, 0, 13]) {
+      const y = x ? 4 : -3;
+      ring(x, y - 7, 5, 5, null, 0, color);
+      path(
+        [
+          [x - 6, y + 10],
+          [x - 5, y],
+          [x + 5, y],
+          [x + 6, y + 10],
+        ],
+        color,
+      );
+    }
   } else if (id === 1) {
     for (const r of [8, 15]) ring(0, 0, r, r, color, 2);
     for (let i = 0; i < 4; i++) {
@@ -272,9 +286,10 @@ function opening() {
     star(286 + d * 201, 274, 4);
   }
   txt('A X I O M   D U E L', 286, 275, 20, gold, 'center', true);
-  homeAction(0, 368, '人机对战', 'Enter', () => openDraft(false));
-  homeAction(1, 460, '自由训练', 'T', () => openDraft(true));
-  homeAction(2, 544, '角色列表', 'C', openRoster);
+  homeAction(0, 351, '1v1  单挑', 'Enter', () => openDraft(false));
+  homeAction(3, 438, '3v3  接力', '3', () => openRelay());
+  homeAction(1, 518, '自由训练', 'T', () => openDraft(true));
+  homeAction(2, 598, '角色列表', 'C', openRoster);
   musicButton(1164, 50);
   const cx = 946;
   c.save();
@@ -375,6 +390,8 @@ function pickerScreen() {
   btn('‹   返回', 107, 62, 145, 52, () => {
     picker = null;
   });
+  if (scene === 'select' && !draft.teams)
+    btn('随机选择', 960, 60, 164, 48, () => pickCharacter(Math.floor(Math.random() * heroes.length)));
   txt(picker.title, 640, 60, 37, paper, 'center', true);
   txt('共 ' + heroes.length + ' 位', 1216, 61, 21, '#afcce9', 'right');
   path(

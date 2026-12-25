@@ -99,6 +99,7 @@ function walk(f, alpha) {
   c.restore();
 }
 function pose(f) {
+  if (f.victory != null) return f.victory < 0.16 ? 2 : 1;
   const a = f.a;
   if (f.down || f.rising > 0.27) return -1;
   if (f.rising) return 12;

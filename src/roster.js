@@ -13,6 +13,10 @@ function openDraft(train) {
   scene = 'select';
 }
 function acceptDraft() {
+  if (draft.teams) {
+    selectedLevel = draft.level;
+    return start(false, false, new Relay(draft.teams, draft.locks));
+  }
   choices.splice(0, 2, ...draft.pair);
   selectedLevel = draft.level;
   featured = heroes.indexOf(choices[0]);
@@ -45,9 +49,16 @@ function lobbyKey(k) {
   }
   if (scene === 'menu') {
     if (k === 'arrowleft' || k === 'arrowright') rotateFeature(k === 'arrowleft' ? -1 : 1);
+    if (k === '3') openRelay();
     if (k === 'enter' || k === 't') openDraft(k === 't');
     if (k === 'c') openRoster();
   } else if (scene === 'select') {
+    if (draft.teams) {
+      if (k === 'r') randomize();
+      if (+k >= 1 && +k <= 6) setSeat(Math.floor((+k - 1) / 3), (+k - 1) % 3);
+      if (k === 'enter') acceptDraft();
+      return;
+    }
     if (k === '1' || k === '2') {
       const i = +k - 1;
       draft.pair[i] = heroes[(heroes.indexOf(draft.pair[i]) + 1) % heroes.length];
@@ -118,6 +129,7 @@ function duelArt(pair) {
   rect(0, 0, 1280, 140, grad(0, 131, '#061024cc', '#06102400'));
 }
 function draftScreen() {
+  if (draft.teams) return relayDraft();
   const { pair, train, level } = draft;
   duelArt(pair);
   rect(0, 0, 1280, 94, grad(0, 94, '#06102299', '#06102200'));
@@ -134,6 +146,18 @@ function draftScreen() {
     txt(side ? 'AI   /   对手' : 'P1   /   玩家', x, 337, 20, side ? '#ffc485' : '#9ce9ff');
     fitName(heroNames[idx], x, 390, 410, 56);
     c.restore();
+    btn(
+      '随机',
+      x + 192,
+      476,
+      102,
+      53,
+      () => {
+        pair[side] = heroes[Math.floor(Math.random() * heroes.length)];
+      },
+      false,
+      19,
+    );
     chooseButton(x, 476, side ? '选择对手' : '选择玩家', () =>
       openPicker(side ? '选择对手' : '选择玩家', idx, (i) => {
         pair[side] = heroes[i];

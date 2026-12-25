@@ -100,6 +100,14 @@ function drawHawking(f) {
     c.shadowColor = f.down ? '#42507b' : '#ffdb8c';
     c.shadowBlur = 13;
   }
+  if (f.victory != null) {
+    const u = out(progress(f.victory, 0, 0.36));
+    c.translate(0, -22 * u);
+    const r = 30 * u;
+    glow(74, -168, r + 4, side, 0.7);
+    ring(74, -168, r, r, '#ffd890', 2, ink);
+    ring(74, -168, r * 1.6, r * 0.35, '#b2faff', 2, null, -0.34);
+  }
   seatedHawking(pose);
   if (moving) {
     // Reflections travel around the hub, including when backing up.

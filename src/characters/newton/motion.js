@@ -27,6 +27,10 @@ function runningPose(sheet, phase) {
   return [sheet, frames[Math.floor((phase % 1) * frames.length)]];
 }
 function pose(f) {
+  if (f.victory != null) {
+    const i = Math.min(2, Math.floor(f.victory * 9));
+    return f.g ? ['arcana', [0, 9, 4][i]] : ['power', i];
+  }
   const a = f.a,
     k = a?.k,
     t = a?.t || 0,

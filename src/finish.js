@@ -7,12 +7,12 @@ const hash = (n) => {
 };
 const plates = [];
 function replayFinish() {
+  game.rewatch = scene === 'end';
   clearInput();
   hot = [];
   scene = 'finishing';
   freeze = 0;
-  shake = flash = 0;
-  fx = [];
+
   winnerView().replay?.(game.end.art);
 }
 function winnerView() {
