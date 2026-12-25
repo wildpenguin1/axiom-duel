@@ -34,9 +34,9 @@ module.exports = {
     forcedScale: 1.75,
   },
   blast: {
-    merge: 1400,
-    bonus: 600,
-    evaporate: 1400,
+    merge: 2000,
+    bonus: 400,
+    evaporate: 2000,
     mergeRange: 126,
     extraRange: 56,
     evaporateRange: 153,
