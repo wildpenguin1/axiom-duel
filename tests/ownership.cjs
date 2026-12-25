@@ -11,6 +11,67 @@ function mirror() {
   g.f[1].x = 910;
   return g;
 }
+// The rendered fields just touch at 416, even though neither centre is inside the other ring.
+for (const gap of [300, 416, 417, 480]) {
+  const g = mirror();
+  const [f, o] = g.f;
+  const a = addWell(g, f, o.x - gap / 2);
+  const b = addWell(g, f, o.x + gap / 2);
+  step(g, 0.25);
+  const early = gap - (b.x - a.x);
+  if (gap > 416) {
+    step(g, 3);
+    assert.equal(b.x - a.x, gap);
+    continue;
+  }
+  assert(early > 0 && early < 30);
+  step(g, 0.5);
+  const middle = b.x - a.x;
+  step(g, 0.25);
+  assert(middle - (b.x - a.x) > early);
+  assert.equal(f.wells.length, 2);
+  assert.equal(o.hp, maxHp);
+  step(g, 2.6);
+  assert.equal(f.wells.length, 1);
+  assert.equal(maxHp - o.hp, 2400);
+  assert.equal(f.cd[1], 0);
+  assert.equal(f.mp, 3);
+}
+// A weak well moves farther, but the sum of the two actual radii controls capture.
+for (const gap of [330, 340]) {
+  const g = mirror(),
+    f = g.f[0];
+  const a = addWell(g, f, 710);
+  const b = addWell(g, f, 710 + gap, 0.5);
+  step(g, 0.5);
+  if (gap === 330) {
+    assert(a.x > 710 && 710 + gap - b.x > a.x - 710);
+    step(g, 3.5);
+    assert.equal(f.wells.length, 1);
+  } else assert.equal(b.x - a.x, gap);
+}
+// Test the same edge in depth. Unprojected circular distance would capture both pairs.
+for (const depth of [162, 163]) {
+  const g = mirror(),
+    f = g.f[0];
+  const a = addWell(g, f, 800, 1, 450);
+  const b = addWell(g, f, 800, 1, 450 + depth);
+  step(g, 0.3);
+  assert.equal(b.y - a.y < depth, depth === 162);
+}
+// Replacing the older well must break an unfinished natural approach.
+{
+  const g = mirror(),
+    f = g.f[0];
+  addWell(g, f, 500);
+  const survivor = addWell(g, f, 850);
+  step(g, 0.5);
+  const x = survivor.x;
+  addWell(g, f, 1400);
+  step(g, 0.5);
+  assert.equal(survivor.x, x);
+  assert.equal(f.wells.length, 2);
+}
 // Natural fusion leaves skill 2 ready. Its detonation is a separate, scaled hit.
 for (const mass of [0.25, 1]) {
   const g = mirror(),

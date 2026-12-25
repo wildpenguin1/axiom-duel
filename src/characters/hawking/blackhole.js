@@ -5,6 +5,12 @@ const { Armor, armorOf, precision, protectedNow, clamp, field } = require('../..
 const influence = (m) => force.baseRange + force.extraRange * m;
 const core = (m) => 8 + 23 * Math.sqrt(Math.max(0, m));
 const separation = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+// Ground rings are ellipses. Undo their depth scale to test for edge contact.
+function fieldsOverlap(a, b) {
+  return (
+    a.id === b.id && Math.hypot(a.x - b.x, (a.y - b.y) / force.depthScale) <= influence(a.m) + influence(b.m)
+  );
+}
 // Lock the cast lane. Only the arena boundary can shorten a forward throw.
 function forwardPoint(f) {
   return { x: clamp(f.x + f.d * horizon.reach, field.left, field.right), y: f.y };
@@ -50,6 +56,8 @@ function detonate(g, f, h, merge = false) {
 function updateWells(g, f, dt) {
   const hs = f.wells,
     o = g.f[1 - f.id];
+  // Compare the visible radii before evaporation can erase a grazing overlap.
+  const converging = hs.length === 2 && (hs[0].forced || fieldsOverlap(hs[0], hs[1]));
   for (const h of [...hs]) {
     h.age += dt;
     // Forced convergence commits both masses until the collision.
@@ -60,34 +68,35 @@ function updateWells(g, f, dt) {
       if (g.end) return;
     }
   }
-  if (hs.length === 2) {
+  if (converging && hs.length === 2) {
     const [a, b] = hs,
       r = separation(a, b),
       sum = a.m + b.m;
-    if (a.forced || r <= Math.min(influence(a.m), influence(b.m))) {
-      const contact = core(a.m) + core(b.m);
-      const speed =
-        (a.forced ? force.forcedSpeed + force.forcedScale * r : 0) +
-        sum * (force.drift + force.attraction / (r + 12));
-      const k = Math.min(1, (speed * dt) / Math.max(0.001, r)),
-        x = (b.x - a.x) * k,
-        y = (b.y - a.y) * k;
-      a.x += (x * b.m) / sum;
-      a.y += (y * b.m) / sum;
-      b.x -= (x * a.m) / sum;
-      b.y -= (y * a.m) / sum;
-      if (r * (1 - k) <= contact) {
-        const h = {
-          x: (a.x * a.m + b.x * b.m) / sum,
-          y: (a.y * a.m + b.y * b.m) / sum,
-          m: Math.min(1, sum),
-          age: 0,
-          id: f.id,
-        };
-        hs.splice(0, 2, h);
-        detonate(g, f, h, true);
-        if (g.end) return;
-      }
+    const contact = core(a.m) + core(b.m);
+    const drift = sum * (force.drift + force.attraction / (r + 12));
+    const ramp = clamp(Math.min(a.age, b.age) / force.approachTime, 0, 1);
+    // The pair must close at least as fast as their two rings shrink.
+    const speed = a.forced
+      ? force.forcedSpeed + force.forcedScale * r + drift
+      : Math.max((2 * force.extraRange) / horizon.life, drift * (0.3 + 0.7 * ramp));
+    const k = Math.min(1, (speed * dt) / Math.max(0.001, r)),
+      x = (b.x - a.x) * k,
+      y = (b.y - a.y) * k;
+    a.x += (x * b.m) / sum;
+    a.y += (y * b.m) / sum;
+    b.x -= (x * a.m) / sum;
+    b.y -= (y * a.m) / sum;
+    if (r * (1 - k) <= contact) {
+      const h = {
+        x: (a.x * a.m + b.x * b.m) / sum,
+        y: (a.y * a.m + b.y * b.m) / sum,
+        m: Math.min(1, sum),
+        age: 0,
+        id: f.id,
+      };
+      hs.splice(0, 2, h);
+      detonate(g, f, h, true);
+      if (g.end) return;
     }
   }
   if (o.held || o.down || o.rising || o.sling || protectedNow(o) || armorOf(o) === Armor.DIAMOND) return;
@@ -106,4 +115,4 @@ function updateWells(g, f, dt) {
   o.x = clamp(o.x + x * scale, field.left, field.right);
   o.y = clamp(o.y + y * scale, field.top, field.bottom);
 }
-module.exports = { forwardPoint, influence, core, separation, addWell, detonate, updateWells };
+module.exports = { forwardPoint, influence, core, separation, fieldsOverlap, addWell, detonate, updateWells };

@@ -1,6 +1,6 @@
 'use strict';
-const { core, influence } = require('./blackhole.js');
-const { horizon } = require('./config.js');
+const { core, influence, fieldsOverlap } = require('./blackhole.js');
+const { horizon, fieldForce } = require('./config.js');
 const { voidBolt, pulseRange, pulseArt, phantomSprite } = require('./motion.js');
 const shadowDisk = require('./disk.js');
 // Slot colour survives low mass, overlapping fields, fusion and detonation.
@@ -18,9 +18,9 @@ function drawField() {
       const nearEnd = h.m < 0.17 || h.forced;
       c.save();
       c.translate(h.x, h.y);
-      ring(0, 0, r, r * 0.39, '#08152a99', 3, shade + '24');
+      ring(0, 0, r, r * fieldForce.depthScale, '#08152a99', 3, shade + '24');
       c.setLineDash(h.id ? [14, 7] : []);
-      ring(0, 0, r, r * 0.39, color, nearEnd ? 3.2 : 2);
+      ring(0, 0, r, r * fieldForce.depthScale, color, nearEnd ? 3.2 : 2);
       c.setLineDash([]);
       for (let j = 0; j < 16; j++) {
         const q = (t * (nearEnd ? 1.9 : 0.67) + hash(j + 120)) % 1;
@@ -28,7 +28,7 @@ function drawField() {
           d = (1 - q) * r;
         const xy = (s) => [
           Math.cos(v + sign * s * 0.15) * d,
-          Math.sin(v + sign * s * 0.15) * d * 0.39 - q * 79 - 4 * s,
+          Math.sin(v + sign * s * 0.15) * d * fieldForce.depthScale - q * 79 - 4 * s,
         ];
         path([xy(0), xy(1)], null, color, 2);
       }
@@ -36,7 +36,32 @@ function drawField() {
     }
   for (const e of fx) if (e.k === 'merger' || e.k === 'evaporation') blastFX(e, false);
 }
+// Two short streams travelling along opposing arcs distinguish drift from a stationary pair.
+function drawConvergence(a, b) {
+  if (!a.forced && !fieldsOverlap(a, b)) return;
+  const dx = b.x - a.x,
+    dy = b.y - a.y;
+  const length = Math.hypot(dx, dy);
+  if (length < core(a.m) + core(b.m)) return;
+  const team = teams[a.id],
+    bow = Math.min(0.19, 46 / length);
+  c.save();
+  c.globalAlpha *= Math.min(1, a.age * 4, b.age * 4);
+  for (const dir of [-1, 1]) {
+    const arc = (s) => {
+      const u = dir > 0 ? s : 1 - s;
+      const offset = Math.sin(pi * s) * bow * dir;
+      return [a.x + u * dx - offset * dy, a.y - 82 + u * dy + offset * dx];
+    };
+    const tip = (game.t * (a.forced ? 3 : 1.15)) % 1;
+    ribbon(arc, 0, 1, 1.8, team.glow + '65', 16);
+    ribbon(arc, Math.max(0, tip - 0.32), tip, 2.6, team.glow, 10);
+    ribbon(arc, Math.max(0, tip - 0.17), tip, 1.3, team.bright, 8);
+  }
+  c.restore();
+}
 function drawCores() {
+  for (const f of game.f) if (f.wells?.length === 2) drawConvergence(...f.wells);
   const t = game.t;
   for (const f of game.f)
     for (const h of f.wells || []) {

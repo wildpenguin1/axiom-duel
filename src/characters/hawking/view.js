@@ -4,7 +4,7 @@ const { addWell } = require('./blackhole.js');
 const { draw, armPass } = require('./motion.js');
 const guide = [
   [
-    '己方蓝环双星，敌方红环三刃。仅牵引对手，同方可融合，爆炸命中加豆。',
+    '己方蓝环双星，敌方红环三刃。同方引力圈相交后缓慢靠近，碰撞融合。',
     ['脉冲', '四段', '前两击发射微型黑洞，后两击由椅背伸出的引力手上托、前推。'],
     [
       '黑洞生成',
@@ -14,7 +14,7 @@ const guide = [
     [
       '霍金辐射',
       '硬体   /   ' + horizon.control + ' 秒',
-      '无黑洞时生成一颗。已有一颗则引爆，已有两颗则强制融合。',
+      '无黑洞时生成一颗，一颗时引爆，两颗时无视距离加速融合。',
     ],
     [
       '事件视界',
@@ -32,8 +32,8 @@ function horizonTraining(mode) {
   o.x = 775;
   if (mode === 'oneWell') addWell(game, p, 718, 0.49);
   if (mode === 'twoWells') {
-    addWell(game, p);
-    addWell(game, p, 1017);
+    addWell(game, p, o.x - 180);
+    addWell(game, p, o.x + 180);
   }
   if (mode === 'ultWell') o.hp = 2500;
   if (mode === 'avoidWell') {

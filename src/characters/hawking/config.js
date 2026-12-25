@@ -25,6 +25,8 @@ module.exports = {
   },
   fieldForce: {
     baseRange: 46,
+    depthScale: 0.39,
+    approachTime: 0.75,
     extraRange: 162,
     pull: 146,
     maxPull: 166,
