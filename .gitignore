@@ -3,6 +3,9 @@
 !*/
 !/.gitignore
 !/README.md
+!/LICENSE
+!/DISCLAIMER.md
+!/assets/LICENSE.md
 !/build.cjs
 !/src/battle.js
 !/src/feedback.js
