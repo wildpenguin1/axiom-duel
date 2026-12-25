@@ -76,6 +76,28 @@ const strikes = [
   [6, 3, 2],
   [1, 7, 6],
 ];
+// Keep the pelvis centered while the supporting foot changes sides.
+const stride = [
+  [0, 0, 217, 433],
+  [1, 0, 670, 433],
+  [2, 0, 1115, 432],
+  [1, 1, 681, 875],
+  [0, 1, 230, 875],
+  [1, 1, 681, 875],
+  [2, 1, 1122, 875],
+  [3, 0, 1565, 432],
+];
+function walk(f, alpha) {
+  const [col, row, hip, sole] = stride[Math.floor(f.walk * 10) % stride.length];
+  const x = col * 444,
+    y = row * 444;
+  c.save();
+  c.globalAlpha *= alpha;
+  c.translate(f.x, f.y - f.z);
+  c.scale(f.d * 0.52, 0.52);
+  c.drawImage(images.relWalk, x, y, 442, 442, x - hip, y - sole, 442, 442);
+  c.restore();
+}
 function pose(f) {
   const a = f.a;
   if (f.down || f.rising > 0.27) return -1;
@@ -90,15 +112,13 @@ function pose(f) {
   if (a?.k === 'twins') return 2;
   if (a?.k === 'travel') return a.struck ? 3 : 6;
   if (a?.k === 'dodge' || a?.k === 'escape') return 0;
-  if (f.moving) return 8 + (Math.floor(f.walk * 5) % 4);
+  if (f.moving) return -2;
   if (f.chain) return 6;
   if (f.domain) return 15;
   return game.t % 8 > 6.7 ? 1 : 0;
 }
 function draw(f) {
-  const t = game.t,
-    d = f.domain,
-    clock = d?.age ?? t;
+  const d = f.domain;
   if (f.phased) return;
   ring(f.x, f.y, 66, 12, f.id ? red : blue, 1.8, '#0b0d275c');
   const n = d?.space ? 15 : pose(f);
@@ -107,31 +127,40 @@ function draw(f) {
   const opacity = f.wake || f.escapeSafe || f.rising ? 0.56 : 1;
   if (f.a?.k === 'dodge' || f.a?.k === 'escape')
     for (let i = 1; i <= 3; i++) scholar(0, x - i * (x - f.a.ox) * 0.21, y, f.d, 0.25 / i);
-  if (n < 0) figure(14, x, y, f.d, opacity);
+  if (n === -2) walk(f, opacity);
+  else if (n < 0) figure(14, x, y, f.d, opacity);
   else scholar(n, x, y, f.d, opacity);
+}
+function companions(f, add) {
+  if (f.phased) return;
+  const d = f.domain,
+    clock = d?.age ?? game.t;
   if (d?.space) {
     const p = d.avatar;
-    if (!f.id || d.shown > 0) {
-      const z = p.y - 32 + Math.sin(clock * 4) * 6;
-      c.save();
-      c.shadowColor = '#63eaff';
-      c.shadowBlur = 18;
-      ring(p.x, z - 140, 66, 92, '#beffffad', 2);
-      scholar(f.a?.k === 'atk' ? pose(f) : d.shown ? 7 : 2, p.x, z, p.d, 0.69);
-      c.restore();
-    }
+    if (!f.id || d.shown > 0)
+      add(p.y, () => {
+        const z = p.y - 32 + Math.sin(clock * 4) * 6;
+        c.save();
+        c.shadowColor = '#63eaff';
+        c.shadowBlur = 18;
+        ring(p.x, z - 140, 66, 92, '#beffffad', 2);
+        scholar(f.a?.k === 'atk' ? pose(f) : d.shown ? 7 : 2, p.x, z, p.d, 0.69);
+        c.restore();
+      });
   }
   const kid = d?.runner || f.young;
-  if (kid) {
-    const frame = 16 + (Math.floor((kid.age ?? clock) * 13) % 4);
-    for (let i = 3; i >= 0; i--)
-      figure(frame, kid.x - i * kid.d * (d ? 41 : 15), kid.y, kid.d, i ? 0.42 / i : 1);
-  }
+  if (kid)
+    add(kid.y, () => {
+      const frame = 16 + (Math.floor((kid.age ?? clock) * 13) % 4);
+      for (let i = 3; i >= 0; i--)
+        figure(frame, kid.x - i * kid.d * (d ? 41 : 15), kid.y, kid.d, i ? 0.42 / i : 1);
+    });
   const e = d?.old || f.elder;
-  if (e) {
-    const ey = e.y - (d ? 143 : 90) + Math.sin(clock * 3) * 6;
-    const fire = d ? e.next : e.fire;
-    figure(fire > 0.15 ? 23 : fire > 0.07 ? 22 : fire > 0 ? 21 : 20, e.x, ey, e.d);
-  }
+  if (e)
+    add(e.y, () => {
+      const ey = e.y - (d ? 143 : 90) + Math.sin(clock * 3) * 6;
+      const fire = d ? e.next : e.fire;
+      figure(fire > 0.15 ? 23 : fire > 0.07 ? 22 : fire > 0 ? 21 : 20, e.x, ey, e.d);
+    });
 }
-module.exports = { draw, figure, scholar };
+module.exports = { draw, companions, figure, scholar };

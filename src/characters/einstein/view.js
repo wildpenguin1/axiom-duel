@@ -1,5 +1,5 @@
 'use strict';
-const { draw, figure, scholar } = require('./motion.js');
+const { draw, companions, figure, scholar } = require('./motion.js');
 const effects = require('./effects.js');
 const { dial } = effects;
 function icon(f, i, r) {
@@ -119,6 +119,7 @@ function status() {
 module.exports = {
   ...effects,
   draw,
+  companions,
   icon,
   finish,
   status,
@@ -157,7 +158,7 @@ module.exports = {
       [
         '爱因斯坦–罗森桥',
         '放置 1 秒 / 穿越 8 秒',
-        '点按放门，双向通行。长按从旧到新带人出击。领域「测地线斩」原地抓取。',
+        '放第二门即回旧门，双向通行。长按依次穿门抓人。领域「测地线斩」原地抓取。',
       ],
       ['时空曲率', '4 豆 / 6 秒', '本体固定且免伤，控制隐形虚影出击。攻击短暂显形，全场减速。'],
     ],

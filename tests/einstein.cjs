@@ -100,6 +100,28 @@ for (const oldFirst of [true, false]) {
   run(4.2);
   assert.equal(g.end.art, 3);
 }
+{
+  const { g, p, run } = setup(true);
+  p.x = 380;
+  assert(g.start(p, 'two'));
+  run(1.3);
+  assert.equal(p.x, 380);
+  p.x = 730;
+  assert(g.start(p, 'two'));
+  run(0.13);
+  assert.deepEqual(p.gates.map(m => m.x), [380, 730]);
+  assert.equal(p.x, 428);
+  assert.equal(p.d, 1);
+  assert(p.gateBlock);
+  run(1.3);
+  assert.equal(p.x, 428);
+  assert.equal(p.mp, 2);
+  p.x = 620;
+  assert(g.start(p, 'two'));
+  run(0.3);
+  assert.deepEqual(p.gates.map(m => m.x), [730, 620]);
+  assert.equal(p.x, 620);
+}
 function doors(g, p) {
   for (const x of [270, 605, 1200]) {
     p.x = x;
@@ -211,4 +233,24 @@ for (const role of ['newton', 'einstein', 'hawking'])
     if (role === 'einstein') assert(long ? o.elder : o.young);
     if (role === 'hawking') assert.equal(o.wells[0].x, long ? 520 : 1000);
   }
+{
+  const { p, g, run } = setup();
+  p.mp = 4;
+  assert(g.start(p, 'ult'));
+  const initial = p.walk;
+  p.dx = 1;
+  run(0.24);
+  assert(p.moving && p.walk > initial);
+  p.dx = 0;
+  const stopped = p.walk;
+  run(0.1);
+  assert(!p.moving && p.walk === stopped);
+  p.dy = -1;
+  run(0.1);
+  assert(p.moving && p.walk > stopped);
+  p.y = field.top;
+  const wall = p.walk;
+  run(0.1);
+  assert(!p.moving && p.walk === wall);
+}
 console.log('Einstein, portals, domains and input checks passed');

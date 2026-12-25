@@ -1,5 +1,5 @@
 'use strict';
-const { field, clamp, protectedNow } = require('../../core/rules.js');
+const { field, clamp, protectedNow, moveSpeed } = require('../../core/rules.js');
 const { pos, place, near, mark, fade, grab, lock, unlock } = require('./common.js');
 function begin(g, f) {
   if (
@@ -8,6 +8,7 @@ function begin(g, f) {
     g.f.some((b) => b.domain || b.a?.lethal || b.held)
   )
     return false;
+  f.moving = false;
   f.mp -= 4;
   if (f.watch) {
     f.watch = null;
@@ -97,8 +98,15 @@ function freezeTick(g, f, dt) {
     f.d = Math.sign(o.x - f.x) || f.d;
   }
   if (f.auto && !f.a) g.start(f, 'atk');
-  if (!f.a) step(f, f, dt, 545);
-  else g.attack(f, o, dt);
+  // The frozen world skips Battle's locomotion tick. Only count real strides, not attack teleports.
+  f.moving = false;
+  if (!f.a) {
+    const { x, y } = f;
+    step(f, f, dt, 545);
+    const moved = Math.hypot((f.x - x) / moveSpeed.x, (f.y - y) / moveSpeed.y);
+    f.moving = moved > 1e-8;
+    f.walk += 1.65 * moved;
+  } else g.attack(f, o, dt);
   const y = d.runner;
   if (y) {
     const old = y.x;

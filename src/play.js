@@ -535,13 +535,23 @@ function arena() {
   for (const view of views) view.ground?.();
   drawDebris(false);
   for (const f of game.f) viewFor(f).behind?.(f);
-  for (const f of [...game.f].sort((a, b) => a.y - b.y)) {
-    const frozen = game.frozenBy && viewFor(game.frozenBy).frozenTint?.(f);
+  // Sort upright objects by ground contact, never by sprite height or airborne offset.
+  // Stable ties put the fighter in front when emerging at the gate's exact Y.
+  const layers = [];
+  const add = (y, draw, fighter = null) => layers.push({ y, draw, fighter });
+  for (const f of game.f) viewFor(f).props?.(f, add);
+  for (const f of game.f) {
+    const view = viewFor(f);
+    add(f.y, () => view.draw(f), f);
+    view.companions?.(f, (y, draw) => add(y, draw, f));
+  }
+  for (const { draw, fighter: f } of layers.sort((a, b) => a.y - b.y)) {
+    const frozen = f && game.frozenBy && viewFor(game.frozenBy).frozenTint?.(f);
     if (frozen) {
       c.save();
       c.filter = 'grayscale(' + frozen + ')';
     }
-    viewFor(f).draw(f);
+    draw();
     if (frozen) c.restore();
   }
   drawDebris(true);
@@ -898,7 +908,8 @@ function loop(now) {
         }
       } else {
         viewFor(game.f[1]).runDrill?.();
-        for (let t = 0; t < dt; t += 1 / 120) game.tick(Math.min(1 / 120, dt - t));
+        // A rounding-only final tick would reset moving after a full stride.
+        for (let t = 0; dt - t > 1e-8; t += 1 / 120) game.tick(Math.min(1 / 120, dt - t));
       }
     }
     if (!game.frozenBy) fx = fx.filter((e) => (e.t += dt) < e.life);

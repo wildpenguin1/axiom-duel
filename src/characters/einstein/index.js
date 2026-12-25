@@ -154,6 +154,7 @@ module.exports = {
     relativity: 'relativity.webp',
     relMoves: 'rel-moves.webp',
     relCalm: 'rel-calm.webp',
+    relWalk: 'rel-walk.webp',
     relTwins: 'rel-twins.webp',
     relFinish: 'rel-finish.webp',
     relSpace: 'rel-space.webp',

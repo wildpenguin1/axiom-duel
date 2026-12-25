@@ -16,10 +16,19 @@ function fold(g, f, o, a) {
     place(o, o.x - dx * f.d * k, o.y - dy * k);
   }
 }
+function transfer(owner, f, entrance, exit) {
+  place(f, exit.x + exit.d * 48, exit.y);
+  f.d = exit.d;
+  f.gateBlock = true;
+  mark(owner, 'portal', entrance);
+  mark(owner, 'portal', exit);
+}
 function deploy(g, f) {
+  const connecting = f.gates.length === 1;
   const m = { ...pos(f), sides: g.f.map(() => 0) };
   if (f.gates.length === 2) f.gates.shift();
   f.gates.push(m);
+  if (connecting) transfer(f, f, m, f.gates[0]);
   f.cd[1] = 1;
 }
 function interrupt(f) {
@@ -87,11 +96,7 @@ function passage(g, owner) {
       const thrown = f.juggled && !f.forced;
       if (f.gateBlock || (!thrown && !(prev > 0 && s <= 0)) || !near(f, m, thrown ? 39 : 24, 58)) continue;
       const exit = gates.find((v) => v !== m);
-      place(f, exit.x + exit.d * 48, exit.y);
-      f.d = exit.d;
-      f.gateBlock = true;
-      mark(owner, 'portal', m);
-      mark(owner, 'portal', exit);
+      transfer(owner, f, m, exit);
       if (thrown) {
         f.z = 0;
         lock(f, 0.6, 'gate', owner);

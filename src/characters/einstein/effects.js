@@ -175,10 +175,22 @@ function drawSpace() {
   }
   c.restore();
 }
+function props(f, add) {
+  const col = f.id ? '#ff7566' : '#60ddff';
+  f.gates.forEach((m, i) => add(m.y, () => gate(m, i, f.gates.length, col)));
+  for (const v of f.traces) {
+    if (v.type !== 'portal') continue;
+    add(v.y, () => {
+      c.save();
+      c.globalAlpha *= (v.left / v.life) ** 0.42;
+      gate(v, 0, 1, col);
+      c.restore();
+    });
+  }
+}
 function ground() {
   for (const f of game.f) {
     if (!f.gates) continue;
-    f.gates.forEach((m, i) => gate(m, i, f.gates.length, f.id ? '#ff7566' : '#60ddff'));
     if (f.watch && !f.id) anchor(f.watch);
     const d = f.domain;
     if (d?.space && !f.id && !d.used[0]) segment([f.x, f.y], [d.avatar.x, d.avatar.y], '#90eeff9e', 2);
@@ -216,8 +228,9 @@ function foreground() {
         star(r.x, y, 12);
       }
     for (const v of f.traces) {
+      if (v.type === 'portal') continue;
       const t = v.left / v.life,
-        s = ['pull', 'edge', 'line', 'slash', 'rift', 'portal'].includes(v.type),
+        s = ['pull', 'edge', 'line', 'slash', 'rift'].includes(v.type),
         col = s ? '#57daff' : '#ffbf54';
       const x = v.x,
         y = v.y - (v.type === 'starfall' ? 290 : v.type === 'ray' ? 210 : 120);
@@ -225,8 +238,7 @@ function foreground() {
         Y = v.to.y - 120;
       c.save();
       c.globalAlpha = t ** 0.42 * (game.frozenBy && v.type !== 'arc' ? 0.42 : 1);
-      if (v.type === 'portal') gate(v, 0, 1, col);
-      else if (v.type === 'arc' || v.type === 'edge') {
+      if (v.type === 'arc' || v.type === 'edge') {
         for (let j = 0; j < 4; j++)
           ring(
             x,
@@ -323,4 +335,4 @@ function scenery(width) {
   c.restore();
   return true;
 }
-module.exports = { scenery, ground, frozenTint, foreground, dial, segment };
+module.exports = { scenery, props, ground, frozenTint, foreground, dial, segment };
