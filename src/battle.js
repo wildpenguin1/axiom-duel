@@ -1,4 +1,5 @@
 'use strict';
+const { observe, counterEinstein } = require('./core/bot.js');
 const rules = require('./core/rules.js');
 const {
   clamp,
@@ -282,7 +283,7 @@ class Battle {
     // Only the launching hit can extend its own apex. Never carry it into the next hit.
     o.apexHold = opts.apexHold ?? 0;
     o.stun = opts.stun ?? 0.58;
-    o.vx = (opts.push ?? 55) * (o.x >= f.x ? 1 : -1);
+    o.vx = (opts.push ?? 55) * (o.x >= (opts.fromX ?? f.x) ? 1 : -1);
     if (opts.pin) o.z = 0;
     o.bounce = opts.bounce || 0;
     o.vz = opts.vz ?? 0;
@@ -341,7 +342,9 @@ class Battle {
     }
     return launched;
   }
-  ai(f, o, dt) {
+  ai(f, opponent, dt) {
+    const o = observe(this, f, opponent);
+    if (o.gates && counterEinstein(this, f, o)) return;
     if (o.character.hazard?.(this, f, o)) return;
     return f.character.ai(this, f, o, dt);
   }

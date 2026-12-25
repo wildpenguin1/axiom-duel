@@ -2,14 +2,14 @@
 const {
   field,
   abs,
-  moveScale,
-  moveSpeed,
+
   change,
   windup,
   protectedNow,
   Armor,
   armorOf,
 } = require('../../core/rules.js');
+const { tactics } = require('../../core/bot.js');
 const { botDecision } = require('../../core/difficulty.js');
 const {
   classic,
@@ -71,11 +71,13 @@ module.exports = function planNewton(game, f, o, dt) {
   walk(0);
   const active = o.a,
     move = active?.k;
-  const canBreak = !o.cd[2] && o.mp > 0;
+  const team = tactics(game, f, o);
+  const canBreak = !o.escapeSpent && o.mp > 0;
   const canEvade = !f.cd[2] && f.mp > 0;
   const winning = f.hp > o.hp + 700,
     urgent = !game.train && game.time < 12 && !winning;
   const go = (key) => {
+    if (key === 'ult' && team.save) return false;
     if (!game.botAction(f, key)) return false;
     mind.until = 0;
     return true;
@@ -89,10 +91,12 @@ module.exports = function planNewton(game, f, o, dt) {
     // Keep the shared cooldown for a committed string, launcher or a dangerous low-HP hit.
     if (
       canEvade &&
+      !team.reserve &&
       f.held !== 'rush' &&
       (f.held === 'spin' ||
         move === 'meteor' ||
         f.hp < 1650 ||
+        team.defend ||
         f.combo >= 3 ||
         f.damage >= 600 ||
         (f.juggled && f.combo >= 2))
@@ -113,9 +117,9 @@ module.exports = function planNewton(game, f, o, dt) {
       f.a.t >= f.a.confirm + 0.07 &&
       o.stun &&
       !protectedNow(o) &&
-      o.cd[2] > 0
+      o.escapeSpent
     ) {
-      if (f.mp >= cost(f) && !change(f) && r < 150 && lane < 55) {
+      if (!team.save && f.mp >= cost(f) && !change(f) && r < 150 && lane < 55) {
         go('ult');
         return;
       }
@@ -215,7 +219,7 @@ module.exports = function planNewton(game, f, o, dt) {
     walk(r < 168 ? -toward : r > 300 ? toward : 0, o.y);
     return;
   }
-  if (change(f) && f.mp >= classic.shiftCost) {
+  if (change(f) && !team.save && f.mp >= classic.shiftCost) {
     go('ult');
     return;
   }
@@ -229,12 +233,26 @@ module.exports = function planNewton(game, f, o, dt) {
     plan('reset', 0.16);
     return;
   }
+  // Against a ranged caster, close diagonally and punish a committed cast.
+  if (game.difficulty >= 2 && !f.air) {
+    if (team.cheap && canJab && !armor && go('atk')) return;
+    const stationary = move === 'seed' || move === 'radiate' || (move === 'travel' && active.open);
+    if (stationary && lane < 56) {
+      if (f.g && r < 421 && !f.cd[0] && go('one')) return;
+      if (!f.g && r < 158 && f.mp >= 4 && !team.save && !change(f) && go('ult')) return;
+      if (!f.g && !f.cd[0] && r < 390 && go('one')) return;
+    }
+    if ((o.wells || o.elder) && !stagger && !punish && r > 310 && r < 650 && lane < 57 && move === 'atk') {
+      walk(toward, o.y + side * 116);
+      return;
+    }
+  }
   if (mind.plan === 'reset' && game.t < mind.until) {
     withdraw(330);
     return;
   }
-  if (f.mp >= cost(f)) {
-    if (f.g && (!canBreak || stagger || o.hp <= 2000 || urgent || r > 490)) {
+  if (!team.save && f.mp >= cost(f)) {
+    if (f.g && (!canBreak || stagger || o.hp <= 2000 || urgent || team.push || r > 490)) {
       go('ult');
       return;
     }
@@ -243,7 +261,7 @@ module.exports = function planNewton(game, f, o, dt) {
       !o.air &&
       lane < 59 &&
       r < (stagger || punish ? 236 : 148) &&
-      (stagger || punish || armor || o.hp <= 2500 || urgent)
+      (stagger || punish || armor || o.hp <= 2500 || urgent || team.push)
     ) {
       go('ult');
       return;
@@ -330,7 +348,7 @@ module.exports = function planNewton(game, f, o, dt) {
     const hunter = (mind.aggression || 0) > 0.48;
     const patient = winning && game.time < 18 && !game.train;
     const choice =
-      wall || urgent || (!canBreak && !winning)
+      wall || urgent || team.push || (!canBreak && !winning)
         ? 'close'
         : patient && r > 315
           ? 'guard'
@@ -350,7 +368,7 @@ module.exports = function planNewton(game, f, o, dt) {
       next && !patient ? 'close' : hunter && !urgent && !wall ? 'flank' : choice,
       0.48 + Math.random() * 0.47,
     );
-    mind.commit = !canBreak || urgent || o.cd[0] > 0 || !facing || roll > 0.81;
+    mind.commit = !canBreak || urgent || o.spentSkill || !facing || roll > 0.81;
   }
   const stance = mind.plan;
   if (stance === 'guard') {
@@ -383,9 +401,9 @@ module.exports = function planNewton(game, f, o, dt) {
     return;
   }
   // Lead a moving opponent. Prefer normals when the enemy can break a long combo.
-  const lead = o.moving ? moveScale(o) * 0.22 * game.level.lead : 0;
-  const likelyY = abs(dy + o.dy * moveSpeed.y * lead);
-  const closing = r + toward * o.dx * moveSpeed.x * lead;
+  const lead = o.moving ? 0.22 * game.level.lead : 0;
+  const likelyY = abs(dy + o.vy * lead);
+  const closing = r + toward * o.vx * lead;
   const commit = mind.commit || stance === 'punish' || !facing;
   if (
     !f.g &&

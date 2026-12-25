@@ -1,13 +1,16 @@
 'use strict';
+const { tactics } = require('../../core/bot.js');
 const { separation, fieldsOverlap } = require('./blackhole.js');
 const { horizon, ultimate, pulse, blast } = require('./config.js');
 const { botDecision, abilityRoll } = require('../../core/difficulty.js');
-const { abs, field, moveSpeed, moveScale, protectedNow, resists } = require('../../core/rules.js');
+const { abs, field, protectedNow, resists } = require('../../core/rules.js');
 function planHorizon(g, f, o, dt) {
+  const team = tactics(g, f, o);
   if (f.a?.k === 'atk' && f.a.hit && f.a.t >= f.a.confirm + 0.06 && f.a.checked !== true) {
     f.a.checked = true;
     const ahead = (o.x - f.x) * f.d;
     if (
+      !team.save &&
       f.mp >= ultimate.cost &&
       o.stun &&
       !o.down &&
@@ -16,7 +19,7 @@ function planHorizon(g, f, o, dt) {
       ahead >= 0 &&
       ahead < pulse.range[3] + 55 &&
       abs(o.y - f.y) < ultimate.depth &&
-      (o.cd[2] || o.mp < 1 || o.hp <= ultimate.damage) &&
+      (o.escapeSpent || g.difficulty === 3 || o.mp < 1 || o.hp <= ultimate.damage) &&
       abilityRoll(g.level.confirm) &&
       g.botAction(f, 'ult')
     )
@@ -45,7 +48,8 @@ function planHorizon(g, f, o, dt) {
   const side = o.y < 540 ? 1 : -1;
   walk(0, f.y);
   if (f.stun || f.held) {
-    if (f.held || f.combo >= 3 || f.damage > 500 || f.hp < 1400) go('dodge');
+    if (!team.reserve && (f.held || f.combo >= 3 || f.damage > 500 || f.hp < 1400 || team.defend))
+      go('dodge');
     return;
   }
   if (f.a) {
@@ -55,6 +59,7 @@ function planHorizon(g, f, o, dt) {
       f.a.hit &&
       f.a.n >= 3 &&
       o.juggled &&
+      !team.save &&
       f.mp >= ultimate.cost &&
       r < 285 &&
       lane < 52
@@ -72,6 +77,26 @@ function planHorizon(g, f, o, dt) {
     return;
   }
   const threat = o.a?.k;
+  if (team.cheap && r < 230 && lane < 46 && !resists(o, {}) && go('atk')) return;
+  if (g.difficulty >= 2) {
+    // Cover an approach with a local well, then circle off the lane of a twin or pull.
+    const closing = o.vx * d < -160 && lane < 80;
+    if (closing && f.stock && !hs.length && r > 182 && r < 284 && seed(false)) return;
+    if (
+      ((threat === 'travel' && o.a.open) || (threat === 'metric' && o.a.done) || threat === 'charge') &&
+      !team.save &&
+      f.mp >= ultimate.cost &&
+      lane < 53 &&
+      r < 410 &&
+      !resists(o, { grab: true }) &&
+      go('ult')
+    )
+      return;
+    if (o.elder && r > 248 && r < 490 && lane < 60 && threat === 'atk') {
+      walk(-d, o.y + side * 115);
+      return;
+    }
+  }
   if (
     ((threat === 'dash' && lane < 61 && r < 360) ||
       (threat === 'charge' && r < 520 && lane < 78) ||
@@ -87,18 +112,19 @@ function planHorizon(g, f, o, dt) {
     return;
   }
   if (
+    !team.save &&
     f.mp >= ultimate.cost &&
     lane < 54 &&
     r < 690 &&
     !resists(o, { grab: true }) &&
-    (o.stun || o.a?.done || (o.cd[2] && r < 315) || (r < 241 && !o.moving))
+    (o.stun || o.a?.done || (team.push && r < 290) || (o.escapeSpent && r < 315) || (r < 241 && !o.moving))
   ) {
     go('ult');
     return;
   }
   // Aim for the barycentre. A moving opponent can sidestep before the collision.
-  const predict = g.level.lead * (o.moving ? moveScale(o) * horizon.controlStart : 0);
-  const expected = { x: o.x + o.dx * moveSpeed.x * predict, y: o.y + o.dy * moveSpeed.y * predict };
+  const predict = g.level.lead * (o.moving ? horizon.controlStart : 0);
+  const expected = { x: o.x + o.vx * predict, y: o.y + o.vy * predict };
   const inBlast = (h, radius) => Math.hypot(h.x - expected.x, 1.38 * (h.y - expected.y)) < radius;
   const merging = hs.length === 2 && (hs[0].forced || fieldsOverlap(...hs));
   if (hs.length === 2 && !merging && f.stock && inBlast(hs[0], 123)) {
@@ -163,6 +189,21 @@ function planHorizon(g, f, o, dt) {
     hs.every((h) => separation(h, o) > 340)
   ) {
     seed(false);
+    return;
+  }
+  if (
+    g.difficulty >= 2 &&
+    hs.length === 1 &&
+    !f.cd[1] &&
+    !o.stun &&
+    r > 250 &&
+    r < 535 &&
+    separation(hs[0], f) < 98 &&
+    o.vx * d < -155 &&
+    lane < 72 &&
+    (d > 0 ? f.x - field.left : field.right - f.x) > 175
+  ) {
+    walk(-d, hs[0].y);
     return;
   }
   if (lane < 46 && r < 233 && !resists(o, {}) && (!o.air || f.seq >= 2)) {

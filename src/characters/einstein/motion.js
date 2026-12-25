@@ -132,6 +132,53 @@ function draw(f) {
   else if (n < 0) figure(14, x, y, f.d, opacity);
   else scholar(n, x, y, f.d, opacity);
 }
+// Register each drawing to the front shoe, including the pivot off the rear heel.
+const punches = [
+  [0, 0, 371, 494],
+  [464, 0, 843, 494],
+  [1024, 0, 1361, 494],
+  [0, 0, 572, 715],
+  [724, 0, 1233, 715],
+  [1448, 0, 1924, 715],
+];
+function drawCombo(kid) {
+  const t = kid.punch;
+  const i =
+    t == null
+      ? 0
+      : t < 0.105
+        ? 1
+        : t < 0.17
+          ? 0
+          : t < 0.255
+            ? 2
+            : t < 0.33
+              ? 3
+              : t < 0.4
+                ? 4
+                : t < 0.55
+                  ? 5
+                  : t < 0.59
+                    ? 4
+                    : 0;
+  const [x, y, pivot, sole] = punches[i];
+  const r = i < 3 ? 0.431 : 0.3;
+  c.save();
+  c.translate(kid.x + kid.d * 51, kid.y);
+  c.scale(kid.d * r, r);
+  c.drawImage(
+    i < 3 ? images.relJab : images.relUpper,
+    x,
+    y,
+    i === 0 ? 446 : i < 3 ? 506 : 724,
+    sole,
+    x - pivot,
+    -sole,
+    i === 0 ? 446 : i < 3 ? 506 : 724,
+    sole,
+  );
+  c.restore();
+}
 function companions(f, add) {
   if (f.phased) return;
   const d = f.domain,
@@ -152,6 +199,7 @@ function companions(f, add) {
   const kid = d?.runner || f.young;
   if (kid)
     add(kid.y, () => {
+      if (kid.guard || kid.punch != null) return drawCombo(kid);
       const frame = 16 + (Math.floor((kid.age ?? clock) * 13) % 4);
       for (let i = 3; i >= 0; i--)
         figure(frame, kid.x - i * kid.d * (d ? 41 : 15), kid.y, kid.d, i ? 0.42 / i : 1);

@@ -125,3 +125,7 @@
 !/src/core/relay.js
 !/src/relay.js
 !/tests/relay.cjs
+!/src/core/bot.js
+!/tests/bot.cjs
+!/assets/rel-jab.webp
+!/assets/rel-upper.webp

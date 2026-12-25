@@ -91,12 +91,7 @@ function freezeTick(g, f, dt) {
   d.left -= dt;
   fade(f, dt);
   for (let i = 0; i < 3; i++) f.cd[i] = Math.max(0, f.cd[i] - dt);
-  if (g.bot && f.id) {
-    if (!d.used[0]) invoke(f, 0);
-    if (!d.used[1]) invoke(f, 1);
-    f.auto = true;
-    f.d = Math.sign(o.x - f.x) || f.d;
-  }
+  if (g.bot && f.id) f.character.ai.stopped(g, f);
   if (f.auto && !f.a) g.start(f, 'atk');
   // The frozen world skips Battle's locomotion tick. Only count real strides, not attack teleports.
   f.moving = false;

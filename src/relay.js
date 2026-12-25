@@ -214,6 +214,7 @@ function resolveTick(dt) {
   if (winner && state.ground >= 0.38) {
     winner.a = null;
     winner.domain = null;
+    if (winner.gates) winner.young = winner.elder = null;
     winner.stun = winner.down = winner.flash = winner.z = 0;
     winner.victory = state.ground - 0.38;
     winner.d = Math.sign(loser.x - winner.x) || winner.d;

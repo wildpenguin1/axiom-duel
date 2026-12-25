@@ -26,6 +26,7 @@ function setup(space = false, role = 'newton') {
   assert.equal(p.mp, 3);
   assert.equal(p.cd[2], 3);
   assert.equal(p.stun, 0);
+  run(0.11); // Let arrival protection expire before testing a second fatal hit.
   p.cd[1] = 0;
   p.cd[0] = 5;
   assert(g.start(p, 'two'));
@@ -109,7 +110,10 @@ for (const oldFirst of [true, false]) {
   p.x = 730;
   assert(g.start(p, 'two'));
   run(0.13);
-  assert.deepEqual(p.gates.map(m => m.x), [380, 730]);
+  assert.deepEqual(
+    p.gates.map((m) => m.x),
+    [380, 730],
+  );
   assert.equal(p.x, 428);
   assert.equal(p.d, 1);
   assert(p.gateBlock);
@@ -119,7 +123,10 @@ for (const oldFirst of [true, false]) {
   p.x = 620;
   assert(g.start(p, 'two'));
   run(0.3);
-  assert.deepEqual(p.gates.map(m => m.x), [730, 620]);
+  assert.deepEqual(
+    p.gates.map((m) => m.x),
+    [730, 620],
+  );
   assert.equal(p.x, 620);
 }
 function doors(g, p) {
@@ -252,5 +259,65 @@ for (const role of ['newton', 'einstein', 'hawking'])
   const wall = p.walk;
   run(0.1);
   assert(!p.moving && p.walk === wall);
+}
+for (const mode of ['manual', 'timeout', 'fatal']) {
+  const { p, o, g, run } = setup();
+  p.hp = 500;
+  assert(g.start(p, 'two'));
+  p.x += 230;
+  if (mode === 'manual') assert(g.start(p, 'two'));
+  if (mode === 'timeout') run(5);
+  if (mode === 'fatal') g.hurt(o, p, 700);
+  assert.equal(p.recalled, 1);
+  assert(p.wake > 0.09 && p.wake <= 0.1);
+  assert(!g.hurt(o, p, 700, { grab: true }));
+  p.dx = 1;
+  run(0.075);
+  assert(!g.hurt(o, p, 700));
+  assert.equal(p.hp, 500);
+  run(0.035);
+  assert(g.hurt(o, p, 50));
+  assert.equal(p.hp, mode === 'fatal' ? 451 : 450); // Fatal recall retains combo scaling.
+}
+{
+  const { p, o, g } = setup();
+  g.start(p, 'two');
+  g.start(p, 'two');
+  assert(g.start(p, 'atk'));
+  assert(!p.wake && g.hurt(o, p, 50));
+}
+for (const returning of [false, true]) {
+  const { p, o, g } = setup();
+  o.x = 1290;
+  o.y = returning ? field.top : p.y;
+  g.input(p, 'one');
+  let wall = false,
+    launched = false,
+    contact = false;
+  for (let n = 0; n < 700; n++) {
+    g.tick(1 / 120);
+    const y = p.young;
+    if (y?.x === field.right) wall = true;
+    if (y?.back && returning) o.y = p.y;
+    if (y?.stage && !contact) {
+      assert.equal(!!y.back, returning);
+      contact = true;
+    }
+    if (o.z > 55) launched = true;
+  }
+  assert.equal(wall, returning);
+  assert(contact && launched && !p.young);
+  assert.equal(o.hp, 13000 - 1276);
+  assert.equal(p.mp, 3);
+}
+{
+  const { p, o, g, run } = setup();
+  o.x = 820;
+  g.input(p, 'one');
+  run(0.52);
+  assert.equal(o.combo, 1);
+  assert(g.start(o, 'dodge'));
+  run(1.4);
+  assert.equal(o.hp, 12700);
 }
 console.log('Einstein, portals, domains and input checks passed');

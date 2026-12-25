@@ -46,6 +46,8 @@ function recall(g, f) {
     'flash',
   ])
     f[k] = 0;
+  // Protect the arrival for six frames at 60 Hz. A committed attack breaks wake as usual.
+  f.wake = Math.max(f.wake, 0.1);
   f.cd[0] = s.cd;
   f.cd[1] = 18;
   f.cd[2] = s.escape;
@@ -55,7 +57,7 @@ function summon(f, long) {
   if (f.young && f.elder) return;
   f.cd[0] = 9;
   if (f.young || (long && !f.elder)) f.elder = { ...pos(f), life: 6, age: 0, fire: 0 };
-  else f.young = { ...pos(f), start: f.x, age: 0, back: false, touched: false };
+  else f.young = { ...pos(f), age: 0, back: false, touched: false };
 }
 function assist(f, n) {
   const e = f.elder;
@@ -118,9 +120,27 @@ function normal(g, f, o, dt) {
   const y = f.young;
   if (!y) return;
   y.age += dt;
+  if (y.punch != null) {
+    y.punch += dt;
+    // The youth plants his feet. A substitution or sidestep can escape the remaining blows.
+    if (y.stage === 1 && y.punch >= 0.17) {
+      y.stage = 2;
+      strike(g, f, o, y, 1);
+    }
+    if (y.stage === 2 && y.punch >= 0.4) {
+      y.stage = 3;
+      strike(g, f, o, y, 2);
+    }
+    if (y.punch >= 0.64) {
+      y.punch = null;
+      y.back = true;
+      y.d = Math.sign(f.x - y.x) || -y.d;
+    }
+    return;
+  }
   if (!y.back) {
     y.x = clamp(y.x + y.d * 610 * dt, field.left, field.right);
-    if (Math.abs(y.x - y.start) >= 600 || y.x === field.left || y.x === field.right) y.turn ??= 0.18;
+    if (y.x === field.left || y.x === field.right) y.turn ??= 0.12;
   } else {
     const x = f.x - y.x,
       b = f.y - y.y,
@@ -129,20 +149,36 @@ function normal(g, f, o, dt) {
     const step = Math.min(1, (dt * 755) / (l || 1));
     y.x += x * step;
     y.y += b * step;
-    if (l < 18) f.young = null;
   }
-  if (!y.touched && near(o, y, 68, 68))
-    y.touched = g.hurt(
-      f,
-      o,
-      y.back ? 750 : 550,
-      { skill: true, high: true, push: 72, stun: 0.48, vz: y.back ? 490 : 0 },
-      y,
-    );
-  if (y.turn != null && (y.turn -= dt) <= 0) {
+  const ahead = (o.x - y.x) * y.d;
+  y.guard = !y.touched && ahead > 99 && ahead < 146 && Math.abs(y.y - o.y) < 68;
+  if (!y.touched && ahead >= -12 && ahead <= 99 && near(o, y, 100, 68) && strike(g, f, o, y, 0)) {
+    y.touched = true;
+    y.stage = 1;
+    y.punch = 0;
+    return;
+  }
+  if (y.back && Math.hypot(f.x - y.x, f.y - y.y) < 18) f.young = null;
+  if (!y.back && y.turn != null && (y.turn -= dt) <= 0) {
     y.back = true;
-    y.touched = false;
-    delete y.turn;
+    y.d = Math.sign(f.x - y.x) || -y.d;
   }
+}
+function strike(g, f, o, y, i) {
+  if ((o.x - y.x) * y.d < -12 || !near(o, y, 138, 72)) return false;
+  return g.hurt(
+    f,
+    o,
+    [300, 360, 640][i],
+    {
+      skill: true,
+      high: true,
+      fromX: y.x,
+      push: i === 2 ? 162 : 12,
+      stun: i === 2 ? 0.52 : 0.31,
+      vz: i === 2 ? 515 : 0,
+    },
+    y,
+  );
 }
 module.exports = { save, recall, summon, assist, damaged, normal };

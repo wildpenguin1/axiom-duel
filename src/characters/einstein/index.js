@@ -156,6 +156,8 @@ module.exports = {
     relCalm: 'rel-calm.webp',
     relWalk: 'rel-walk.webp',
     relTwins: 'rel-twins.webp',
+    relJab: 'rel-jab.webp',
+    relUpper: 'rel-upper.webp',
     relFinish: 'rel-finish.webp',
     relSpace: 'rel-space.webp',
   },
