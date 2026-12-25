@@ -18,7 +18,7 @@ module.exports = {
     control: 10,
     life: 7,
     reach: 480,
-    hold: 0.38,
+    hold: require('../../core/rules.js').holdThreshold,
     smallMass: 0.62,
     seedDuration: 0.69,
     seedStart: 0.15,

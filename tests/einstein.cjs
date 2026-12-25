@@ -1,0 +1,214 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { Battle, field, holdThreshold } = require('../src/battle.js');
+const { deploy } = require('../src/characters/einstein/space.js');
+function setup(space = false, role = 'newton') {
+  const g = new Battle(true, undefined, ['einstein', role], 3),
+    [p, o] = g.f;
+  p.space = space;
+  o.x = 1000;
+  const run = (sec) => {
+    for (let i = 0; i < Math.round(sec * 120); i++) g.tick(1 / 120);
+  };
+  return { p, o, g, run };
+}
+{
+  const { p, o, g, run } = setup();
+  Object.assign(p, { x: 470, mp: 2, hp: 1800, dragTime: 0.5, dragScale: 0.88 });
+  p.cd[2] = 3;
+  assert(g.start(p, 'two'));
+  p.x = 810;
+  p.mp = 3;
+  p.cd[2] = 0;
+  p.stun = 0.4;
+  assert(g.start(p, 'two'));
+  assert.equal(p.x, 470);
+  assert.equal(p.mp, 3);
+  assert.equal(p.cd[2], 3);
+  assert.equal(p.stun, 0);
+  p.cd[1] = 0;
+  p.cd[0] = 5;
+  assert(g.start(p, 'two'));
+  p.x = 180;
+  p.mp = 0;
+  g.hurt(o, p, 9000, { ult: true });
+  assert.equal(p.hp, 1800);
+  assert(!g.end);
+  assert.equal(p.mp, 3);
+  assert.equal(p.cd[0], 5);
+  p.cd[1] = 0;
+  g.start(p, 'two');
+  p.x = 750;
+  run(5.1);
+  assert(!p.watch);
+  assert.equal(p.x, 470);
+  assert(p.cd[1] > 17);
+}
+for (const oldFirst of [true, false]) {
+  const { p, o, g, run } = setup();
+  o.x = 764;
+  g.input(p, 'two');
+  p.oneHeld = oldFirst;
+  g.input(p, 'one');
+  run(0.35);
+  assert(oldFirst ? !!p.elder : !!p.young);
+  assert(g.start(p, 'two'));
+  g.input(p, 'one');
+  run(0.22);
+  assert(p.young && p.elder);
+  p.cd[0] = 0;
+  assert(!g.start(p, 'one'));
+  p.oneHeld = false;
+  g.input(p, 'atk');
+  run(1);
+  assert.equal(p.mp, 4);
+  assert(p.elder);
+  const hp = o.hp;
+  o.a = { k: 'dodge', t: 0.3, len: 3, done: true };
+  g.hurt(o, p, 180);
+  run(0.26);
+  assert(!p.elder);
+  assert(o.hp < hp);
+  assert.equal(o.a.k, 'dodge');
+}
+{
+  const { g, p, o, run } = setup();
+  p.mp = 4;
+  p.cd[1] = 0.4;
+  assert(g.start(p, 'ult'));
+  assert(p.domain.runner && !p.domain.old);
+  const hp = o.hp;
+  run(0.6);
+  assert(!p.domain.old);
+  assert(!g.start(o, 'atk'));
+  assert(g.start(p, 'two'));
+  run(3);
+  assert.equal(o.hp, hp);
+  assert.equal(p.mp, 2);
+  assert.equal(g.t, 0);
+  run(0.55);
+  assert(p.space && !p.domain);
+  assert(o.hp < hp);
+  assert.equal(o.combo, 1);
+  assert.equal(p.cd[0], 0);
+}
+{
+  const { g, p, o, run } = setup();
+  p.mp = 4;
+  o.hp = 1;
+  g.start(p, 'ult');
+  run(4.2);
+  assert.equal(g.end.art, 3);
+}
+function doors(g, p) {
+  for (const x of [270, 605, 1200]) {
+    p.x = x;
+    deploy(g, p);
+  }
+  assert.deepEqual(
+    p.gates.map((v) => v.x),
+    [605, 1200],
+  );
+  p.x = 300;
+  p.cd[1] = 0;
+}
+{
+  const { g, p, o, run } = setup(true);
+  doors(g, p);
+  o.x = 639;
+  o.dx = -1;
+  run(0.1);
+  assert(o.x > 1100 && !o.held);
+  assert.equal(o.mp, 2);
+  o.x = 800;
+  o.dx = 0;
+  run(0.03);
+  Object.assign(o, { x: 618, juggled: true, z: 44, vx: -200 });
+  run(0.05);
+  assert.equal(o.held, 'metric');
+  assert(o.x > 1100);
+  run(0.7);
+  assert(!o.held);
+  assert.equal(p.gates.length, 2);
+}
+for (const index of [0, 1, -1]) {
+  const { p, o, g, run } = setup(true);
+  doors(g, p);
+  p.hold = true;
+  o.x = index === -1 ? 702 : 1550;
+  assert(g.start(p, 'two'));
+  run(0.53);
+  assert.equal(p.gates.length, 2);
+  assert.equal(p.x, 605);
+  if (index === -1) {
+    run(1.4);
+    assert.equal(p.gates.length, 0);
+    assert.equal(o.combo, 2);
+    assert.equal(p.mp, 3);
+    assert.equal(p.x, 1200);
+    continue;
+  }
+  if (index === 1) run(0.51);
+  assert.equal(p.gates.length, 2 - index);
+  o.mp = 4;
+  o.x = p.x + 106;
+  o.d = -1;
+  assert(g.start(o, 'ult'));
+  run(0.13);
+  assert.equal(p.held, 'rush');
+  assert.equal(p.gates.length, 1 - index);
+}
+{
+  const { p, o, g, run } = setup(true);
+  p.mp = 4;
+  o.x = 802;
+  g.start(p, 'ult');
+  assert(!g.hurt(o, p, 13000, { ult: true }));
+  p.dx = 1;
+  run(0.95);
+  assert.equal(p.x, 500);
+  assert(p.domain.avatar.x > o.x);
+  p.dx = 0;
+  p.oneHeld = true;
+  g.input(p, 'one');
+  run(0.32);
+  assert(o.held && o.x < 650);
+  assert.equal(p.mp, 1);
+  run(1);
+  assert(!o.held);
+  p.dx = -1;
+  run(0.29);
+  p.dx = 0;
+  const x = o.x;
+  g.input(p, 'two');
+  assert.equal(o.x, x);
+  assert.equal(o.locked.kind, 'shards');
+  assert.equal(p.mp, 2);
+  run(5);
+  assert(!p.space && !p.domain);
+  assert.equal(p.x, 500);
+}
+{
+  const { p, o, g, run } = setup(true);
+  p.mp = 4;
+  o.hp = 1;
+  o.x = 743;
+  g.start(p, 'ult');
+  g.input(p, 'two');
+  assert.equal(g.end.art, 4);
+}
+for (const role of ['newton', 'einstein', 'hawking'])
+  for (const long of [true, false]) {
+    const { g, o, p, run } = setup(false, role);
+    o.g = role === 'newton';
+    o.oneHeld = o.hold = true;
+    assert.equal(o.character.longPress, holdThreshold);
+    g.input(o, o.g ? 'two' : 'one');
+    run(long ? 0.21 : 0.12);
+    o.oneHeld = o.hold = false;
+    run(0.095);
+    if (o.g) assert.equal(!!o.air, long);
+    if (role === 'einstein') assert(long ? o.elder : o.young);
+    if (role === 'hawking') assert.equal(o.wells[0].x, long ? 520 : 1000);
+  }
+console.log('Einstein, portals, domains and input checks passed');

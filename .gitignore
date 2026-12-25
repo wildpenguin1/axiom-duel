@@ -101,3 +101,22 @@
 **/*.keystore
 **/*.apk
 **/*.idsig
+
+# Relativity fighter and field decisions
+!/src/characters/einstein/ai.js
+!/src/characters/einstein/common.js
+!/src/characters/einstein/domain.js
+!/src/characters/einstein/effects.js
+!/src/characters/einstein/index.js
+!/src/characters/einstein/motion.js
+!/src/characters/einstein/space.js
+!/src/characters/einstein/time.js
+!/src/characters/einstein/view.js
+!/tests/einstein.cjs
+!/src/characters/hawking/avoid.js
+!/tests/field-ai.cjs
+!/assets/relativity.webp
+!/assets/rel-twins.webp
+!/assets/rel-moves.webp
+!/assets/rel-finish.webp
+!/assets/rel-space.webp

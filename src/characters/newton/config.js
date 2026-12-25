@@ -46,7 +46,7 @@ const gravity = {
   airShot: { range: 360, depth: 30, speed: 1500, damage: [130, 160, 210], launch: [375, 365, -1180] },
   oneCD: 10,
   twoCD: 13,
-  hold: 0.38,
+  hold: require('../../core/rules.js').holdThreshold,
   press: { duration: 0.6, start: 0.22, damage: 700, range: 440, depth: 104, stun: 0.98 },
   drop: { duration: 0.53, start: 0.19, damage: 805, range: 285, depth: 110, launch: 642 },
   lift: { duration: 0.62, start: 0.17, damage: 550, range: 488, depth: 140, launch: 705, stun: 1.08 },

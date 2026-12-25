@@ -27,6 +27,7 @@ module.exports = {
   },
   ...require('./skills.js'),
   ai: require('./ai.js'),
+  hazard: require('./avoid.js'),
   images: {
     scholar: 'scholar.webp',
     singularity: 'event-horizon.webp',

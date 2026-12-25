@@ -379,7 +379,16 @@ function controller() {
   const view = viewFor(f),
     names = [...view.names(f), f.stun || f.held ? '替身' : '闪避'];
   controls.forEach(([key, x, y, r, k], i) => {
-    const cd = i === 1 && f.character.oneReady?.(f) ? 0 : f.cd[[3, 0, 1, 3, 2][i]] || 0,
+    const cd =
+        f.domain && (i === 1 || i === 2)
+          ? f.domain.used[i - 1]
+            ? f.domain.left
+            : f.space
+              ? 0
+              : f.cd[i - 1]
+          : i === 1 && f.character.oneReady?.(f)
+            ? 0
+            : f.cd[[3, 0, 1, 3, 2][i]] || 0,
       ult = i === 3,
       ready = ult && f.mp >= f.character.cost(f);
     const age = time - (pressAt.get(key) ?? -1),
@@ -507,7 +516,7 @@ function arena() {
   const [p, b] = game.f;
   const framing = game.f.map((f) => viewFor(f).camera?.(f, p));
   followPlayer(
-    p,
+    p.domain?.space ? p.domain.avatar : p,
     b,
     framing.some((a) => a?.close),
     framing.some((a) => a?.wide),
@@ -519,7 +528,8 @@ function arena() {
   c.translate(-cam, -445);
   rect(-360, -360, field.width + 720, 1280, '#a7dfff');
   const width = field.width + 410;
-  c.drawImage(images.arena, -205, 405 - width * 0.337, width, (width * 9) / 16);
+  if (!views.some((view) => view.scenery?.(width)))
+    c.drawImage(images.arena, -205, 405 - width * 0.337, width, (width * 9) / 16);
   for (const view of views) view.background?.();
   sceneFX(false);
   for (const view of views) view.ground?.();
@@ -559,6 +569,7 @@ function arena() {
     btn('重置', 1022, 119, 103, 39, () => start(true, true), false, 17);
     if (!intro) txt(game.bot ? '人机' : '木桩', 640, 145, 16, ink);
   }
+  for (const view of views) view.status?.();
   controller();
   viewFor(b).drill?.(p, b);
   if (intro > 0) openingCue(3.5 - intro);
@@ -687,7 +698,7 @@ function clearInput() {
   pointers.clear();
   if (game) {
     let p = game.f[0];
-    p.auto = p.oneHeld = p.oneLong = false;
+    p.auto = p.oneHeld = p.oneLong = p.twoLong = false;
     p.hold = p.dx = p.dy = p.queue = 0;
   }
 }
@@ -739,7 +750,13 @@ function action(key, on) {
     f.oneHeld = on;
   }
   if (key === 'atk') f.auto = on;
-  if (key === 'two') f.hold = on;
+  if (key === 'two') {
+    if (on) {
+      f.twoSince = performance.now();
+      f.twoLong = false;
+    } else if (f.hold) f.twoLong = performance.now() - f.twoSince >= (f.character.longPress || 0.2) * 1000;
+    f.hold = on;
+  }
   if (on) game.input(f, key);
 }
 function point(e) {
@@ -844,6 +861,10 @@ function loop(now) {
   time += dt;
   hot = [];
   if (scene === 'fight') {
+    const lead = game.f[0],
+      threshold = lead.character.longPress * 1000;
+    if (lead.oneHeld && performance.now() - lead.oneSince >= threshold) lead.oneLong = true;
+    if (lead.hold && performance.now() - lead.twoSince >= threshold) lead.twoLong = true;
     if (intro > 0) {
       const before = intro;
       intro = Math.max(0, intro - dt);
@@ -872,10 +893,10 @@ function loop(now) {
         for (let t = 0; t < dt; t += 1 / 120) game.tick(Math.min(1 / 120, dt - t));
       }
     }
-    fx = fx.filter((e) => (e.t += dt) < e.life);
+    if (!game.frozenBy) fx = fx.filter((e) => (e.t += dt) < e.life);
     shake *= Math.exp(-dt * 9);
     flash -= dt;
-    stepDebris(dt);
+    if (!game.frozenBy) stepDebris(dt);
   }
   if (scene === 'finishing' || (scene === 'end' && game.end.art >= 0)) {
     const before = freeze;
@@ -887,7 +908,7 @@ function loop(now) {
     ((scene === 'fight' || scene === 'pause') &&
       game.f.some((f) => f.character.isExclusive?.(f) && !f.a.done)) ||
     (scene === 'finishing' && freeze < winnerView().muteUntil);
-  music.silence(muteScene);
+  music.silence(muteScene || (scene === 'fight' && !!game?.frozenBy));
   music.update();
   if (scene === 'menu' && bus && sound && !bus.gain.value) bus.gain.value = 0.88;
   if (picker) pickerScreen();

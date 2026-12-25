@@ -36,6 +36,7 @@ function detonate(g, f, h, merge = false) {
   if (inside(o) || (precision(o) && inside({ x: o.a.ox, y: o.a.oy }))) {
     // Attribute this blast independently of a concurrent normal, throw or skill.
     const action = { k: 'blast', t: 0 };
+    const stamp = o.recalled;
     const hit = g.hurt(
       f,
       o,
@@ -54,7 +55,7 @@ function detonate(g, f, h, merge = false) {
     );
     // Snapshot the blast, including when its well has already evaporated.
     // Never widen the original hit test or pull through a perfect dodge.
-    if (hit && !g.end && inside(o) && canPull(o)) {
+    if (hit && stamp === o.recalled && !g.end && inside(o) && canPull(o)) {
       f.implosion = { x: h.x, y: h.y, left: blast.collapse };
     }
   }

@@ -53,7 +53,7 @@ function stepHorizon(g, f, o, dt) {
     k = a.k;
   a.t += dt;
   if (k === 'seed' && !a.released) {
-    const forward = a.t >= horizon.hold;
+    const forward = f.oneLong || a.t + 1e-8 >= horizon.hold;
     if ((f.oneHeld || f.oneLong) && !forward) return;
     f.oneLong = false;
     a.released = true;
@@ -100,6 +100,7 @@ function stepHorizon(g, f, o, dt) {
       abs(y - a.y) <= ultimate.depth && (x - a.x) * a.d >= old - 47 && (x - a.x) * a.d <= a.travel + 32;
     if (inside(o.x, o.y) || (precision(o) && inside(o.a.ox, o.a.oy))) {
       if (!o.down && !o.held && !resists(o, { grab: true }) && !g.perfect(o) && !protectedNow(o)) {
+        o.character.onInterrupt?.(o, f);
         o.held = 'void';
         o.a = null;
         o.queue = o.chain = o.air = o.vx = o.vz = o.hang = o.apexHold = o.bounce = 0;

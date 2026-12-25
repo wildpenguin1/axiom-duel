@@ -18,7 +18,7 @@ for(let tag of ['down','wake','rising','safe','air']){
 }
 for(const key of ['atk','two','ult']){
  const {p,b,g,run}=setup(470);p.g=true;p.dx=1;p.dy=-.4;
- p.hold=1;g.input(p,'two');run(.4);
+ p.hold=1;g.input(p,'two');run(p.character.longPress+.02);
  assert(p.air);const x=p.x;g.input(p,'atk');run(.18);
  assert(p.x>x+40&&p.z>45&&p.z<155&&p.y<525&&p.a.n===4);
  run(.24);p.dx=-1;const pos=p.x;

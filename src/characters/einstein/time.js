@@ -1,0 +1,148 @@
+'use strict';
+const { field, clamp } = require('../../core/rules.js');
+const { mark, near, place, pos, unlock } = require('./common.js');
+const buffs = ['safe', 'wake', 'escapeSafe', 'chase', 'practiceArmor', 'dragTime', 'dragScale'];
+function save(f) {
+  const state = { ...pos(f), hp: f.hp, mp: f.mp, cd: f.cd[0], escape: f.cd[2], left: 5 };
+  for (const k of buffs) state[k] = f[k];
+  f.watch = state;
+}
+function recall(g, f) {
+  const s = f.watch;
+  if (!s) return false;
+  f.watch = null;
+  f.recalled++;
+  const o = g.f[1 - f.id];
+  if (o.implosion) o.implosion = null;
+  if (f.held && ['spin', 'rush', 'silence'].includes(o.a?.k)) o.a = null;
+  unlock(f);
+  f.held = false;
+  for (const k of buffs) f[k] = s[k];
+  Object.assign(f, {
+    x: s.x,
+    y: s.y,
+    d: s.d,
+    hp: s.hp,
+    mp: Math.max(s.mp, f.mp),
+    a: null,
+    sling: null,
+    forced: false,
+    juggled: false,
+    q: '',
+  });
+  for (const k of [
+    'vx',
+    'vz',
+    'z',
+    'air',
+    'hang',
+    'apexHold',
+    'bounce',
+    'stun',
+    'rising',
+    'down',
+    'queue',
+    'chain',
+    'flash',
+  ])
+    f[k] = 0;
+  f.cd[0] = s.cd;
+  f.cd[1] = 18;
+  f.cd[2] = s.escape;
+  return true;
+}
+function summon(f, long) {
+  if (f.young && f.elder) return;
+  f.cd[0] = 9;
+  if (f.young || (long && !f.elder)) f.elder = { ...pos(f), life: 6, age: 0, fire: 0 };
+  else f.young = { ...pos(f), start: f.x, age: 0, back: false, touched: false };
+}
+function assist(f, n) {
+  const e = f.elder;
+  if (!e) return;
+  e.fire = 0.23;
+  const count = n === 2 || n === 4 ? 2 : 1;
+  for (let i = 0; i < count; i++)
+    f.rays.push({
+      ...pos(e),
+      d: f.d,
+      life: 0.76,
+      delay: i * 0.075,
+      n,
+      source: e,
+      damage: [80, 90, 124, 106, 184][n - 1] / count,
+    });
+}
+function damaged(g, f, o, opts) {
+  if (f.elder && !opts.quiet) {
+    const e = f.elder;
+    f.elder = null;
+    mark(f, 'ray', e, o, 0.29);
+    // Resolve after the incoming action. A counter must never interrupt or recursively counter.
+    f.reply = e;
+  }
+  if (!f.hp && f.watch) return recall(g, f);
+}
+function normal(g, f, o, dt) {
+  if (f.reply) {
+    const e = f.reply;
+    f.reply = null;
+    g.hurt(f, o, 650, { quiet: true, high: true, skill: true }, e);
+  }
+  if (f.watch && (f.watch.left -= dt) <= 1e-8) recall(g, f);
+  const e = f.elder;
+  if (e) {
+    e.age += dt;
+    e.fire = Math.max(0, e.fire - dt);
+    e.d = f.d;
+    const k = 1 - Math.exp(-dt * 10);
+    place(e, e.x + (f.x - f.d * 96 - e.x) * k, e.y + (f.y - e.y) * k);
+    if ((e.life -= dt) <= 0) f.elder = null;
+  }
+  f.rays = f.rays.filter((r) => {
+    if ((r.delay -= dt) > 0) return true;
+    r.x += dt * 1060 * r.d;
+    if (
+      near(o, r, 35, 61) &&
+      g.hurt(
+        f,
+        o,
+        r.damage,
+        { high: true, skill: true, stun: 0.29, push: 20, vz: r.n === 3 ? 360 : 0 },
+        r.source,
+      )
+    )
+      return false;
+    return (r.life -= dt) > 0;
+  });
+  const y = f.young;
+  if (!y) return;
+  y.age += dt;
+  if (!y.back) {
+    y.x = clamp(y.x + y.d * 610 * dt, field.left, field.right);
+    if (Math.abs(y.x - y.start) >= 600 || y.x === field.left || y.x === field.right) y.turn ??= 0.18;
+  } else {
+    const x = f.x - y.x,
+      b = f.y - y.y,
+      l = Math.hypot(x, b);
+    y.d = Math.sign(x) || y.d;
+    const step = Math.min(1, (dt * 755) / (l || 1));
+    y.x += x * step;
+    y.y += b * step;
+    if (l < 18) f.young = null;
+  }
+  if (!y.touched && near(o, y, 68, 68))
+    y.touched = g.hurt(
+      f,
+      o,
+      y.back ? 750 : 550,
+      { skill: true, high: true, push: 72, stun: 0.48, vz: y.back ? 490 : 0 },
+      y,
+    );
+  if (y.turn != null && (y.turn -= dt) <= 0) {
+    y.back = true;
+    y.touched = false;
+    delete y.turn;
+  }
+}
+module.exports = { save, recall, summon, assist, damaged, normal };

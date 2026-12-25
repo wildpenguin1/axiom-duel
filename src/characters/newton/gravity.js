@@ -118,7 +118,8 @@ function gravityHit(game, f, o, near, hit) {
     case 'spin':
       if (near(a.auto ? spin.autoRange : spin.range, spin.depth, true)) {
         const canGrab = !resists(o, { grab: true });
-        if (hit(spin.damage, { grab: true, high: true, push: 0 }) && canGrab && !o.forced) {
+        const before = o.recalled;
+        if (hit(spin.damage, { grab: true, high: true, push: 0 }) && canGrab && o.recalled === before && !o.forced) {
           o.held = 'spin';
           o.vz = 0;
         }

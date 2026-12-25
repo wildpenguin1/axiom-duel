@@ -1,0 +1,187 @@
+'use strict';
+const { draw, figure } = require('./motion.js');
+const effects = require('./effects.js');
+const { dial } = effects;
+function icon(f, i, r) {
+  const col = f.space ? '#63eaff' : '#fad77e';
+  c.save();
+  c.scale(r / 55, r / 55);
+  rect(-56, -56, 112, 112, grad(-55, 55, f.space ? '#185494' : '#925022', '#10152e'));
+  if (i === 0 || i === 4) {
+    figure(i ? 10 : 3, -5, 81, 1, 1, 0.59);
+  } else if (i === 3) {
+    if (f.space) c.drawImage(images.relSpace, 942, 28, 595, 595, -56, -55, 112, 110);
+    else c.drawImage(images.relFinish, 345, 0, 554, 525, -56, -55, 112, 110);
+  } else if (f.space) {
+    for (let j = -1; j <= 1; j += 2) {
+      for (let k = 0; k < 4; k++)
+        ring(
+          j * (i === 2 ? 24 : 6),
+          0,
+          11 + k * 3,
+          26 + k * 4,
+          col,
+          2,
+          null,
+          j * (i === 2 ? 0.21 : 0.73) + k * 0.14,
+        );
+    }
+    star(0, 0, 12);
+  } else if (i === 2 && !f.domain) dial(0, 0, 43, 0.64, col, '#302434');
+  else {
+    dial(0, 0, 46, 0.14, col);
+    if (!f.domain || i === 1) figure(16, -47, 102, 1, 1, 0.73);
+    if (!f.domain || i === 2) figure(21, 21, 114, -1, 1, 0.77);
+  }
+  c.restore();
+}
+function finish(art, t, id) {
+  const space = art === 4,
+    img = images.relFinish,
+    col = space ? '#8deaff' : gold;
+  const p = progress(t, 0, 0.48),
+    w = 1280 * (1 + 0.04 * p);
+  rect(0, 0, 1280, 720, ink);
+  c.save();
+  c.globalAlpha = p;
+  if (space) c.drawImage(images.relSpace, 640 - w / 2, 0, w, (w * 9) / 16);
+  else c.drawImage(img, 0, 0, 1254, 624, 640 - w / 2, 0, w, w * 0.5);
+  rect(0, 344, 1280, 376, grad(345, 650, '#05132b00', '#040b1b'));
+  txt(
+    space ? '广 义 相 对 论   /   光 线 偏 折' : '狭 义 相 对 论   /   时 间 膨 胀',
+    640,
+    487,
+    26,
+    col,
+    'center',
+    true,
+  );
+  c.globalAlpha = progress(t, 0.38, 0.5);
+  txt(
+    space
+      ? '局部测得的真空光速不变，光路却会随时空弯曲。'
+      : '真空光速不变。重逢时，两只钟却未必走过相同的时间。',
+    640,
+    553,
+    32,
+    white,
+    'center',
+    true,
+  );
+  c.restore();
+  if (t >= 3.45) {
+    txt('P' + (id + 1) + '  胜利', 135, 652, 32, paper);
+    btn('重看奥义', 715, 648, 174, 55, replayFinish);
+    btn('再来一局', 915, 648, 174, 55, () => start(game.train), true);
+    btn('返回首页', 1115, 648, 174, 55, () => (scene = 'menu'));
+  }
+}
+function practice(space, ult) {
+  start(true, true);
+  game.bot = false;
+  const [p, b] = game.f;
+  p.space = space;
+  p.mp = 4;
+  b.x = 802;
+  p.x = 558;
+  if (ult) b.hp = 1500;
+}
+function status() {
+  const f = game.f.find((x) => x.domain),
+    p = game.f[0];
+  if (f) {
+    const d = f.domain;
+    rect(440, 165, 400, 36, '#07132fdd');
+    txt(
+      (d.space ? '时空曲率' : '时间膨胀') +
+        '    ' +
+        d.left.toFixed(1) +
+        ' s' +
+        (d.space ? '' : '     待结算 ' + d.bank),
+      640,
+      182,
+      19,
+      d.space ? blue : gold,
+    );
+    rect(440, 200, (400 * d.left) / (d.space ? 6 : 4), 3, d.space ? blue : gold);
+  }
+  if (p.gates && p.space && !p.domain) {
+    rect(961, 368, 161, 27, '#07132fca');
+    txt(
+      '桥口 ' + p.gates.length + '   穿越 ' + (p.travelCD ? p.travelCD.toFixed(1) : '就绪'),
+      1040,
+      381,
+      16,
+      white,
+    );
+  }
+}
+module.exports = {
+  ...effects,
+  draw,
+  icon,
+  finish,
+  status,
+  fullName: '阿尔伯特 · 爱因斯坦',
+  latin: 'A L B E R T    E I N S T E I N',
+  discipline: '相 对 论',
+  portraits: [{ key: 'relativity', x: 0.49, y: 0.255, background: 1 }],
+  duel: [0.5, 0.28, 1.03],
+  gallery: [0.47, 0.28, 0.99],
+  tile: ['#965720', 1.4],
+  tabs: ['狭义相对论', '广义相对论'],
+  preview: (i) => ({ space: !!i }),
+  names: (f) =>
+    f.space
+      ? f.domain
+        ? ['掌击', '度规', '测地线', '曲率']
+        : ['掌击', '收缩', '桥', '曲率']
+      : [
+          '连拳',
+          f.domain ? '青年' : f.young ? '老年' : f.elder ? '青年' : '双生',
+          f.watch ? '回溯' : f.domain ? '老年' : '固有时',
+          '钟慢',
+        ],
+  guide: [
+    [
+      '以相对论为灵感的虚构招式。初始为时间形态，奥义结束后进入空间形态。',
+      ['相对运动', '五段', '近身连击，第三段上挑。老年在场时每段都有远程支援。'],
+      ['双生子效应', '硬体 / 9 秒', '点按青年直冲折返，长按老年悬浮协攻。已有一人则召另一人。'],
+      ['固有时 · 回溯', '5 秒记录 / 18 秒冷却', '再按、到期或致命伤回到存档，恢复血量与冷却，豆取较高值。'],
+      ['时间膨胀', '4 豆 / 4 秒', '时停后统一结算。就绪技能自动放，冷却结束可手动补青年或老年。'],
+    ],
+    [
+      '被动 · 度规：命中减速。领域中增强。领域结束后回到本体并切回时间形态。',
+      ['相对运动', '五段', '近身连击。击飞入桥可在另一端短暂抓住敌人。'],
+      ['长度收缩', '硬体 / 8 秒', '近处抓至身前，远处只拉近。领域「度规折叠」长按拉向本体并抓住。'],
+      [
+        '爱因斯坦–罗森桥',
+        '放置 1 秒 / 穿越 8 秒',
+        '点按放门，双向通行。长按从旧到新带人出击。领域「测地线斩」原地抓取。',
+      ],
+      ['时空曲率', '4 豆 / 6 秒', '本体固定且免伤，控制隐形虚影出击。攻击短暂显形，全场减速。'],
+    ],
+  ],
+  training: [
+    ['双生回溯', () => practice(false, false)],
+    ['虫洞练习', () => practice(true, false)],
+    ['空间终结', () => practice(true, true)],
+  ],
+  avoid: [
+    '对手展开时停',
+    () => {
+      start(true, true);
+      const b = game.f[1];
+      b.mp = 4;
+      game.start(b, 'ult');
+    },
+  ],
+  sound(k) {
+    if (['still', 'warp', 'travel', 'releaseTime'].includes(k)) {
+      tone(k === 'warp' ? 146 : 293, 0.55, 0.19);
+      tone(587, 0.38, 0.11);
+      noiseBurst(0.4, 1250, 0.22);
+    }
+  },
+  muteUntil: 0.6,
+};

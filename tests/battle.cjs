@@ -30,7 +30,7 @@ test('meteor can escape only part of six pulses',()=>{
  p.g=true;p.mp=4;b.mp=1;g.start(p,'ult');run(1);assert(g.start(b,'dodge'));assert.equal(b.mp,0);run(1.2);assert.equal(b.hp,12500);run(3);assert.equal(b.hp,11000)
 });
 test('ground long near triggers one sling, wall bounce, 4A',()=>{
- p.x=1380;b.x=1490;p.g=true;p.hold=true;g.start(p,'two');run(.68);assert.equal(b.held,'spin');assert.equal(p.mp,3);run(.98);assert(b.vx<0);assert(p.air);assert(!g.start(p,'two'));g.start(p,'atk');assert.equal(p.a.n,4)
+ p.x=1380;b.x=1490;p.g=true;p.hold=true;g.start(p,'two');run(p.character.longPress+.3);assert.equal(b.held,'spin');assert.equal(p.mp,3);run(.98);assert(b.vx<0);assert(p.air);assert(!g.start(p,'two'));g.start(p,'atk');assert.equal(p.a.n,4)
 });
 test('long far triggers flight, drop inherits shared cooldown',()=>{
  p.g=true;p.hold=true;b.x=950;g.start(p,'two');run(.85);assert(p.air);assert.equal(p.mp,2);assert(g.start(p,'one'));run(.7);assert(!p.air);assert(!g.start(p,'one'))

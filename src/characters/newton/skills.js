@@ -71,11 +71,12 @@ function attack(game, f, o, dt) {
   const hit = (d, opt = {}) =>
     game.hurt(f, o, d, { skill: k !== 'atk' && !['rush', 'meteor'].includes(k), ...opt });
   if (k === 'charge') {
-    if (f.hold && t < len) return;
+    const long = f.g && f.twoLong;
+    if (f.hold && !long && (f.g ? t + 1e-8 < len : t < len)) return;
     f.cd[1] = cooldowns(f)[1];
     if (!f.g)
       game.act(f, 'smash', smash.duration, smash.start, { power: clamp((t - 0.04) / (len - 0.04), 0, 1) });
-    else if (t < len) game.act(f, 'lift', lift.duration, lift.start);
+    else if (!long && t + 1e-8 < len) game.act(f, 'lift', lift.duration, lift.start);
     else {
       up(game, f);
       if (near(spin.trigger, spin.triggerDepth, true))

@@ -60,7 +60,7 @@ function pose(f) {
     return [fall, f.recoil < 0.06 ? 2 : i];
   }
   if (f.held || f.stun || !f.hp) {
-    if (f.held === 'void') return [fall, 1];
+    if (f.held === 'void' || f.held === 'metric') return [fall, 1];
     if (f.held) return [fall, [0, 1, 2, 1][game.f[1 - f.id].a.n % 4]];
     return sample(fall, f.combo % 2 ? [1, 0, 2, 0, 15] : [2, 3, 0, 1, 15], 1 - f.stun / 0.55);
   }

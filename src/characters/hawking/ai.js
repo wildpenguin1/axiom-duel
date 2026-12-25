@@ -1,11 +1,29 @@
 'use strict';
-const { separation } = require('./blackhole.js');
-const { horizon, ultimate } = require('./config.js');
+const { separation, fieldsOverlap } = require('./blackhole.js');
+const { horizon, ultimate, pulse, blast } = require('./config.js');
 const { botDecision, abilityRoll } = require('../../core/difficulty.js');
-const { abs, field, moveSpeed, protectedNow, resists } = require('../../core/rules.js');
+const { abs, field, moveSpeed, moveScale, protectedNow, resists } = require('../../core/rules.js');
 function planHorizon(g, f, o, dt) {
+  if (f.a?.k === 'atk' && f.a.hit && f.a.t >= f.a.confirm + 0.06 && f.a.checked !== true) {
+    f.a.checked = true;
+    const ahead = (o.x - f.x) * f.d;
+    if (
+      f.mp >= ultimate.cost &&
+      o.stun &&
+      !o.down &&
+      !o.held &&
+      !protectedNow(o) &&
+      ahead >= 0 &&
+      ahead < pulse.range[3] + 55 &&
+      abs(o.y - f.y) < ultimate.depth &&
+      (o.cd[2] || o.mp < 1 || o.hp <= ultimate.damage) &&
+      abilityRoll(g.level.confirm) &&
+      g.botAction(f, 'ult')
+    )
+      return;
+  }
   if (f.a?.k === 'seed') {
-    f.oneHeld = f.a.t < (f.longCast ? 0.41 : 0);
+    f.oneHeld = f.a.t < (f.longCast ? horizon.hold : 0);
     return;
   }
   f.oneHeld = false;
@@ -44,6 +62,11 @@ function planHorizon(g, f, o, dt) {
       go('ult');
     return;
   }
+  if (o.domain?.space) {
+    // Retreat from the visible centre, without reading the hidden projection.
+    walk(r < 590 ? -d : 0, o.y + side * 90);
+    return;
+  }
   if (o.down || protectedNow(o)) {
     walk(r < 250 ? -d : 0, o.y + side * 80);
     return;
@@ -74,9 +97,11 @@ function planHorizon(g, f, o, dt) {
     return;
   }
   // Aim for the barycentre. A moving opponent can sidestep before the collision.
-  const predict = g.level.lead * (o.moving ? 0.2 : 0);
+  const predict = g.level.lead * (o.moving ? moveScale(o) * horizon.controlStart : 0);
   const expected = { x: o.x + o.dx * moveSpeed.x * predict, y: o.y + o.dy * moveSpeed.y * predict };
-  if (hs.length === 2 && !hs[0].forced && f.stock && separation(hs[0], expected) < 123 && !protectedNow(o)) {
+  const inBlast = (h, radius) => Math.hypot(h.x - expected.x, 1.38 * (h.y - expected.y)) < radius;
+  const merging = hs.length === 2 && (hs[0].forced || fieldsOverlap(...hs));
+  if (hs.length === 2 && !merging && f.stock && inBlast(hs[0], 123)) {
     seed(false);
     return;
   }
@@ -84,7 +109,14 @@ function planHorizon(g, f, o, dt) {
     const [a, b] = hs,
       sum = b ? a.m + b.m : a.m;
     const center = b ? { x: (a.x * a.m + b.x * b.m) / sum, y: (a.y * a.m + b.y * b.m) / sum } : a;
-    if (separation(center, expected) < (b ? 165 : 133) && !a.forced) {
+    if (
+      inBlast(
+        center,
+        b ? blast.mergeRange + Math.min(1, sum) * blast.extraRange - 10 : blast.evaporateRange - 10,
+      ) &&
+      !a.forced &&
+      (!merging || (separation(a, b) > 175 && !o.stun))
+    ) {
       go('two');
       return;
     }
@@ -101,6 +133,8 @@ function planHorizon(g, f, o, dt) {
       return;
     }
   }
+  // Stay on the launch lane and follow up a collapse before spending a new charge.
+  if (o.juggled && o.stun && lane < pulse.depth && r < pulse.range[0] && go('atk')) return;
   if (f.stock && (!hs.length || (hs.length === 1 && separation(hs[0], f) < 130)) && r < 178 && lane < 90) {
     seed(false);
     return;
@@ -108,9 +142,9 @@ function planHorizon(g, f, o, dt) {
   if (
     f.stock &&
     hs.length < 2 &&
-    r > 350 &&
-    r < 590 &&
-    lane < 94 &&
+    abs((expected.x - f.x) * d - horizon.reach) < 128 &&
+    abs(expected.y - f.y) < 78 &&
+    (!hs.length || separation(hs[0], expected) > 200 || !!f.cd[1]) &&
     (d > 0 ? field.right - f.x : f.x - field.left) > 420
   ) {
     seed(true);
@@ -131,8 +165,13 @@ function planHorizon(g, f, o, dt) {
     seed(false);
     return;
   }
-  if (lane < 46 && r < 233 && !resists(o, {})) {
+  if (lane < 46 && r < 233 && !resists(o, {}) && (!o.air || f.seq >= 2)) {
     go('atk');
+    return;
+  }
+  // Without charges, circle into pulse range instead of waiting in the dead zone.
+  if (o.air && r < 300 && !o.stun) {
+    walk(r < 206 ? -d : 0, o.y + side * 112);
     return;
   }
   if (r < 138 && f.x - d * 118 > field.left && f.x - d * 118 < field.right) walk(-d, o.y + side * 95);

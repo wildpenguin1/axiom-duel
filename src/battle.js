@@ -129,7 +129,10 @@ class Battle {
     return true;
   }
   start(f, key) {
-    if (this.end || !f.hp || f.rising || f.forced || f.down) return false;
+    if (this.end || !f.hp || (this.frozenBy && f !== this.frozenBy)) return false;
+    const special = f.character.command?.(this, f, key);
+    if (special != null) return special;
+    if (f.rising || f.forced || f.down) return false;
     const o = this.f[1 - f.id],
       a = f.a;
     if (key === 'dodge') {
@@ -194,6 +197,7 @@ class Battle {
     if (dir.x) f.d = Math.sign(dir.x);
   }
   input(f, key) {
+    if (this.frozenBy && f !== this.frozenBy) return;
     if (this.start(f, key)) {
       f.queue = 0;
       return;
@@ -227,7 +231,7 @@ class Battle {
     if (this.perfect(o) || protectedNow(o)) return false;
     const counter =
       a?.k === 'atk' && !opts.skill && !opts.ult && !opts.grab && windup(o) && armorOf(o) !== Armor.DIAMOND;
-    if (counter) {
+    if (counter && !opts.quiet) {
       if (!this.free) o.character.onCounter?.(o);
       f.mp = Math.min(4, f.mp + 1);
       f.cd.fill(0);
@@ -254,12 +258,15 @@ class Battle {
     o.damage += amount;
     o.grace = opts.comboWindow ?? 1.25;
     o.flash = 0.14;
+    f.character.onDamage?.(this, f, o, opts);
+    if (o.character.onDamaged?.(this, o, f, opts)) return true;
     // The grab already guarantees the KO. Let its closing blow cue the finisher.
     if (!o.hp) {
       if (f.character.delayKO?.(a, opts)) a.lethal = true;
-      else this.win(f, opts.ult);
+      else this.win(f, opts.ult || f.character.finishHit?.(f));
     }
     this.emit('hit', o, amount);
+    if (opts.quiet) return true;
     this.stop = amount >= 400 ? 0.076 : amount >= 145 ? 0.052 : 0.029;
     // Contact, damage and meter are resolved even when the defender keeps acting.
     if (armored) {
@@ -330,11 +337,12 @@ class Battle {
     const launched = this.start(f, key);
     // Leave room for the opponent to act after a committed move on lower tiers.
     if (launched && key !== 'dodge' && this.level.reset) {
-      f.restUntil = this.t + f.a.len + this.level.reset * (key === 'atk' ? 0.38 : 1);
+      f.restUntil = this.t + (f.a?.len || 0) + this.level.reset * (key === 'atk' ? 0.38 : 1);
     }
     return launched;
   }
   ai(f, o, dt) {
+    if (o.character.hazard?.(this, f, o)) return;
     return f.character.ai(this, f, o, dt);
   }
   tick(dt) {
@@ -348,12 +356,19 @@ class Battle {
       this.stop -= dt;
       return;
     }
+    if (this.frozenBy) {
+      const owner = this.frozenBy;
+      owner.character.freezeTick(this, owner, dt);
+      return;
+    }
     // Preserve hit stop, exclusive cutscenes, fields, clock, projectiles and fighter order.
     const cast = this.f.find((f) => f.character.isExclusive?.(f));
     if (cast) {
       cast.character.exclusive(this, cast, dt);
       return;
     }
+    for (const role of characters) role.worldTick?.(this, dt);
+    if (this.end) return;
     for (const f of this.f) {
       f.character.beforeClock?.(this, f, dt);
       if (this.end) return;
@@ -371,6 +386,7 @@ class Battle {
     for (const f of this.f) {
       const o = this.f[1 - f.id];
       if (this.bot && f.id && !f.down && !f.rising) this.ai(f, o, dt);
+      if (this.frozenBy) return;
       for (let j = 0; j < 3; j++) f.cd[j] = this.free && j < 2 ? 0 : Math.max(0, f.cd[j] - dt);
       f.character.cooldown?.(this, f);
       for (let name of ['armorFlash', 'flash', 'stun', 'safe', 'wake', 'grace', 'chain', 'queue', 'chase'])
@@ -378,6 +394,7 @@ class Battle {
       f.recoil += dt;
       if (!f.safe) f.escapeSafe = false;
       if (f.held || !f.hp) continue;
+      if (f.character.controlTick?.(this, f, o, dt)) continue;
       if (f.down) {
         f.down = Math.max(0, f.down - dt);
         if (!f.down) {
@@ -454,12 +471,13 @@ class Battle {
         }
       }
       this.attack(f, o, dt);
-      if (f.character.isExclusive?.(f)) return;
+      if (this.frozenBy || f.character.isExclusive?.(f)) return;
       f.x = clamp(f.x, field.left, field.right);
       f.y = clamp(f.y, field.top, field.bottom);
       if (this.end) return;
     }
     const [p, b] = this.f;
+    if (this.f.some((f) => f.character.untouchable?.(f))) return;
     if (!p.held && !b.held && abs(p.y - b.y) < 41 && abs(p.z - b.z) < 72 && abs(p.x - b.x) < 89) {
       let n = ((89 - abs(p.x - b.x)) * (p.x > b.x ? 1 : -1)) / 2;
       p.x = clamp(p.x + n, field.left, field.right);

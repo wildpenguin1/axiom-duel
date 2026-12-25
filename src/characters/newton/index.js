@@ -43,6 +43,7 @@ module.exports = {
     meteor: Armor.DIAMOND,
     shift: Armor.DIAMOND,
   },
+  longPress: gravity.hold,
   ...skills,
   ai: require('./ai.js'),
   up,
