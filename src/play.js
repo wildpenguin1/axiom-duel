@@ -890,7 +890,8 @@ function loop(now) {
   music.silence(muteScene);
   music.update();
   if (scene === 'menu' && bus && sound && !bus.gain.value) bus.gain.value = 0.88;
-  if (scene === 'menu') opening();
+  if (picker) pickerScreen();
+  else if (scene === 'menu') opening();
   else if (scene === 'select') draftScreen();
   else if (scene === 'roster') rosterScreen();
   else if (scene === 'art') fullArt();

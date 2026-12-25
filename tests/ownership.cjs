@@ -174,7 +174,7 @@ for (const d of [-1, 1])
       assert.equal(f.wells.length, 1);
       assert.equal(f.wells[0].x, target);
       assert.equal(f.wells[0].y, 530);
-      assert.equal(f.stock, 1);
+      assert.equal(f.stock, 2);
     }
 {
   const g = mirror(),

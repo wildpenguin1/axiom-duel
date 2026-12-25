@@ -49,6 +49,7 @@
 !/assets/compiled/ascend.webp
 !/assets/compiled/phantom.webp
 !/tests/horizon.cjs
+!/tests/hawking.cjs
 !/tests/music.cjs
 !/src/shell.html
 !/src/vfx.js
@@ -88,6 +89,7 @@
 !/tests/tactics.cjs
 !/tests/difficulty.cjs
 !/src/roster.js
+!/src/lobby.js
 !/assets/event-horizon.webp
 !/tests/vertical.cjs
 /.build/

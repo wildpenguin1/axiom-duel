@@ -253,6 +253,18 @@ function blastFX(e, front) {
       ribbon(curve, Math.max(0, burst - 0.64 + u * 0.43), burst, 10 * fade, j % 2 ? color : bright, 14);
     }
   } else {
+    // A contracting front follows the inward movement during hit stop and launch.
+    if (e.t < 0.2) {
+      const fall = e.t / 0.2;
+      for (let j = 0; j < 10; j++) {
+        const inward = (s) => {
+          const theta = (j * tau) / 10 + sign * s * 0.68;
+          const d = R * (1 - s) * (0.84 + 0.16 * hash(j + 61));
+          return [d * Math.cos(theta), d * 0.7 * Math.sin(theta)];
+        };
+        ribbon(inward, Math.max(0, fall - 0.24), fall, 3.6 * (1 - fall), bright, 8);
+      }
+    }
     shockFront(e, u, R, merge);
     const peak = 1 - progress(u, 0.1, 0.32);
     glow(0, 0, R * 0.97, color, peak, 0.15);
@@ -294,7 +306,7 @@ function cosmicEvents(k, f, v) {
     tone(80, 0.59, 0.27);
     return;
   }
-  const life = { evaporation: 0.78, merger: 0.94, birth: 0.33, vanish: 0.28, pulse: 0.27 }[k];
+  const life = { evaporation: 0.78, merger: 0.94, birth: 0.33, wellPull: 0.22, pulse: 0.27 }[k];
   if (life)
     fx.push({
       k,
@@ -346,12 +358,27 @@ function drawCosmicEffects() {
       blastFX(e, true);
       continue;
     }
-    if (!['pulse', 'birth', 'vanish'].includes(k)) continue;
+    if (k === 'wellPull') {
+      const color = teams[e.id].glow;
+      c.save();
+      c.translate(x, y - 76);
+      c.rotate(v);
+      c.globalAlpha *= 1 - u * u;
+      for (let i = -2; i <= 2; i++) {
+        const trail = (s) => [145 * s - 76, i * (23 - 13 * s) + 6 * Math.sin(pi * s)];
+        ribbon(trail, Math.max(0, u - 0.34), Math.min(1, u + 0.22), 4, color, 12);
+        ribbon(trail, Math.max(0, u - 0.25), Math.min(1, u + 0.18), 1.6, white, 12);
+      }
+      c.restore();
+      continue;
+    }
+    if (!['pulse', 'birth'].includes(k)) continue;
     c.save();
     c.globalAlpha = 1 - progress(u, 0.42, 0.58);
     if (k === 'pulse') {
-      pulseArt(x, y, d, e.n, v, 1, u);
-    } else if (k === 'birth' || k === 'vanish') {
+      const source = e.n > 2 ? game.f[e.id] : e;
+      pulseArt(source.x, source.y, d, e.n, v, 1, u);
+    } else if (k === 'birth') {
       ring(x, y - 82, (1 - u) * 97, (1 - u) * 94, teams[e.id].glow, 2 + u * 4);
     }
     c.restore();
@@ -409,8 +436,8 @@ function horizonIcon(f, i, r) {
 function stockBadge(f, r) {
   c.save();
   c.translate(0, -r + 2);
-  for (let i = 0; i < 2; i++) {
-    const x = i * 22 - 11;
+  for (let i = 0; i < horizon.capacity; i++) {
+    const x = (i - (horizon.capacity - 1) / 2) * 22;
     ring(x, 0, 9, 9, white, 1.5, i < f.stock ? gold : ink);
     if (i === f.stock && f.cd[0])
       ring(x, 0, 8, 8, blue, 3, null, -pi / 2, (1 - f.cd[0] / horizon.stock) * tau);

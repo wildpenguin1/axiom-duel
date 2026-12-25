@@ -3,18 +3,18 @@ const { horizon, pulse, ultimate } = require('./config.js');
 const { forwardPoint, addWell, detonate } = require('./blackhole.js');
 const { abs, field, precision, resists, protectedNow, Armor } = require('../../core/rules.js');
 function recharge(f) {
-  f.stock = 2;
+  f.stock = horizon.capacity;
   f.cd[0] = 0;
 }
 function cooldown(g, f) {
-  if (f.stock < 2 && !f.cd[0]) {
+  if (f.stock < horizon.capacity && !f.cd[0]) {
     if (g.free) recharge(f);
-    else if (++f.stock < 2) f.cd[0] = horizon.stock;
+    else if (++f.stock < horizon.capacity) f.cd[0] = horizon.stock;
   }
 }
 function castHorizon(g, f, key) {
   if (key === 'one' && f.stock) {
-    if (f.stock === 2) f.cd[0] = horizon.stock;
+    if (f.stock === horizon.capacity) f.cd[0] = horizon.stock;
     f.stock--;
     g.act(f, 'seed', horizon.seedDuration, horizon.seedStart, { released: false, point: forwardPoint(f) });
   } else if (key === 'two' && !f.cd[1]) {
@@ -24,10 +24,27 @@ function castHorizon(g, f, key) {
     const n = f.chain && f.seq < 4 ? f.seq + 1 : 1;
     f.seq = n;
     f.chain = 0;
+    f.pulseHit = false;
     g.act(f, 'atk', pulse.duration[n - 1], pulse.start[n - 1], { n });
   } else if (key === 'ult' && f.mp >= ultimate.cost) {
     f.mp -= ultimate.cost;
-    g.act(f, 'horizon', ultimate.duration, ultimate.start, { travel: 0 });
+    const o = g.f[1 - f.id];
+    const ahead = (o.x - f.x) * f.d;
+    const follow =
+      (f.a?.k === 'atk' ? f.a.hit : !f.a && f.chain > 0 && f.pulseHit) &&
+      o.grace > 0 &&
+      (o.stun > 0 || o.juggled) &&
+      !o.down &&
+      !o.held &&
+      !protectedNow(o) &&
+      ahead >= -25 &&
+      ahead <= pulse.range[3] + 65 &&
+      abs(o.y - f.y) <= ultimate.depth;
+    const start = follow ? ultimate.comboStart : ultimate.start;
+    // Bridge only the confirmed normal's remaining hit reaction. The bolt still
+    // has to connect, and substitution clears stun and grants its usual immunity.
+    if (follow) o.stun = Math.max(o.stun, start + (Math.max(0, ahead) + 48) / ultimate.speed);
+    g.act(f, 'horizon', ultimate.duration, start, { travel: 0, follow });
   } else return false;
   return true;
 }
@@ -105,7 +122,10 @@ function stepHorizon(g, f, o, dt) {
     }
   }
   if (a.t >= a.len) {
-    if (k === 'atk') f.chain = 0.52;
+    if (k === 'atk') {
+      f.chain = 0.52;
+      f.pulseHit = a.hit;
+    }
     f.a = null;
   }
 }

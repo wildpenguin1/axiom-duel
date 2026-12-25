@@ -13,18 +13,18 @@ function setup(){
  f.hp=200;assert(!change(f));f.dx=1;step(.5);f.dx=0;
  assert(Math.abs(f.x-691.1)<.01);
  use('one',true);use('one');
- assert.equal(f.stock,0);assert(!g.start(f,'one'));
+ assert.equal(f.stock,1);
  const [a,b]=f.wells;
  assert(a.x-b.x>2*influence(1));const x=a.x;step(3);
  assert.equal(a.x,x);assert(a.m<b.m&&a.m<.65);
- step(3);assert.equal(f.stock,1);step(7);assert.equal(f.stock,2)
+ step(3);assert.equal(f.stock,2);step(7);assert.equal(f.stock,3)
 }
 {
  const {f,g,step,log,use}=setup();f.x=1580;use('one',true);
- assert.equal(f.wells.length,1);assert.equal(f.wells[0].x,1738);assert.equal(f.stock,1);assert(!log.includes('blocked'));
+ assert.equal(f.wells.length,1);assert.equal(f.wells[0].x,1738);assert.equal(f.stock,2);assert(!log.includes('blocked'));
  f.x=300;const first=addWell(g,f);addWell(g,f,800);addWell(g,f,1450);
  assert(!f.wells.includes(first));assert.equal(f.wells.length,2);step(.2);
- assert(!log.includes('evaporation'))
+ assert.equal(log.filter(k=>k==='evaporation').length,2)
 }
 {
  const {f,g,o,step}=setup();o.x=758;const h=addWell(g,f,644);
@@ -79,12 +79,12 @@ console.log('Horizon checks passed');
  const {f,g,o,step}=setup();f.stock=0;f.cd[0]=6;f.cd[1]=5;
  o.x=f.x+125;assert(g.start(o,'two'));o.hold=true;
  assert(g.start(f,'atk'));step(.18);
- assert.equal(f.mp,3);assert.equal(f.stock,2);assert.equal(f.cd[1],0)
+ assert.equal(f.mp,3);assert.equal(f.stock,3);assert.equal(f.cd[1],0)
 }
 {
  const {f,g,step,use}=setup();
  use('one');use('one');assert.equal(f.wells.length,1);assert.equal(f.mp,2);
- step(6);assert.equal(f.stock,1);assert(f.cd[0]>0);use('one');assert.equal(f.stock,0)
+ step(6);assert.equal(f.stock,2);assert(f.cd[0]>0);use('one');use('one');assert.equal(f.stock,0);assert(!g.start(f,'one'))
 }
 {
  const {f,g,o,step}=setup();o.x=700;f.mp=4;g.start(f,'ult');step(4);
@@ -103,7 +103,7 @@ console.log('Horizon checks passed');
 {
  const {g,f,o,step}=setup();
  o.x=711;g.free=true;f.x=1680;f.oneHeld=true;g.start(f,'one');step(.5);
- assert.equal(f.stock,2);assert.equal(f.wells.length,1);assert.equal(f.wells[0].x,1738)
+ assert.equal(f.stock,3);assert.equal(f.wells.length,1);assert.equal(f.wells[0].x,1738)
 }
 console.log('Blast dodge, counter, spent stock, whiff, nonlethal cutscene and training passed');
 

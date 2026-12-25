@@ -222,7 +222,7 @@ function levitate(f) {
     seatedHawking();
     return;
   }
-  const lift = out(progress(t, 0.03, 0.32)) * (1 - drop * drop * (3 - 2 * drop));
+  const lift = out(progress(t, 0.03, Math.min(0.32, a.at * 0.55))) * (1 - drop * drop * (3 - 2 * drop));
   const i =
     drop > 0
       ? [13, 12, 7, 6, 5, 4, 3, 2, 1, 0][Math.min(9, Math.floor(drop * 10))]
@@ -455,7 +455,7 @@ function armPass(f) {
   if (a?.k === 'atk' && !a.done && a.n > 2)
     paint(f.x, f.y, f.d, a.n, pulseRange(f, a.n), clamp(a.t / a.at, 0, 1), 0);
   for (const e of fx)
-    if (e.k === 'pulse' && e.id === f.id && e.n > 2) paint(e.x, e.y, e.d, e.n, e.v, 1, e.t / e.life);
+    if (e.k === 'pulse' && e.id === f.id && e.n > 2) paint(f.x, f.y, e.d, e.n, e.v, 1, e.t / e.life);
 }
 function pulseRange(f, n) {
   const o = game.f[1 - f.id],

@@ -34,12 +34,12 @@ const g = new Battle(true, undefined, ['newton', 'hawking']);
 const [n, h] = g.f;
 assert.equal(n.wells, undefined);
 assert.deepEqual(h.wells, []);
-assert.equal(h.stock, 2);
+assert.equal(h.stock, 3);
 assert(g.start(n, 'one'));
 assert.equal(n.cd[0], classic.dash.cd);
 assert(g.start(h, 'one'));
 assert.equal(h.cd[0], horizon.stock);
-assert.equal(h.stock, 1);
+assert.equal(h.stock, 2);
 assert.equal(n.a.k, 'dash');
 assert.equal(h.a.k, 'seed');
 

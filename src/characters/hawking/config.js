@@ -3,6 +3,7 @@
 module.exports = {
   speed: 0.78,
   pulse: {
+    moveScale: 0.6,
     damage: [110, 118, 142, 204],
     range: [244, 258, 280, 317],
     depth: 49,
@@ -12,9 +13,10 @@ module.exports = {
     stun: 0.55,
   },
   horizon: {
+    capacity: 3,
     stock: 7,
     control: 10,
-    life: 10,
+    life: 7,
     reach: 480,
     hold: 0.38,
     smallMass: 0.62,
@@ -34,11 +36,15 @@ module.exports = {
     attraction: 2700,
     forcedSpeed: 820,
     forcedScale: 1.75,
+    sweepMargin: 22,
+    tugLimit: 40,
+    tugDuration: 0.1,
   },
   blast: {
     merge: 2000,
     bonus: 400,
     evaporate: 2000,
+    collapse: 0.12,
     mergeRange: 126,
     extraRange: 56,
     evaporateRange: 153,
@@ -51,6 +57,7 @@ module.exports = {
     cost: 4,
     duration: 1.88,
     start: 0.64,
+    comboStart: 0.34,
     range: 790,
     speed: 1240,
     depth: 64,

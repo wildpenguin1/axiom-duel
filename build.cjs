@@ -66,7 +66,7 @@ const html = read('src/shell.html')
       'const music=createScore(' +
       JSON.stringify(score) +
       ');\n' +
-      ['music', 'play', 'finish', 'feedback', 'vfx', 'roster']
+      ['music', 'play', 'finish', 'feedback', 'vfx', 'roster', 'lobby']
         .map((f) => read('src/' + f + '.js'))
         .join('\n'),
   );

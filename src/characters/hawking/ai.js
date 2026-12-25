@@ -1,6 +1,6 @@
 'use strict';
 const { separation } = require('./blackhole.js');
-const { ultimate } = require('./config.js');
+const { horizon, ultimate } = require('./config.js');
 const { botDecision, abilityRoll } = require('../../core/difficulty.js');
 const { abs, field, moveSpeed, protectedNow, resists } = require('../../core/rules.js');
 function planHorizon(g, f, o, dt) {
@@ -31,6 +31,7 @@ function planHorizon(g, f, o, dt) {
     return;
   }
   if (f.a) {
+    if (f.a.k === 'atk') walk(r < 136 ? -d : r > 218 ? d : 0, o.y);
     if (
       f.a.k === 'atk' &&
       f.a.hit &&
@@ -75,6 +76,10 @@ function planHorizon(g, f, o, dt) {
   // Aim for the barycentre. A moving opponent can sidestep before the collision.
   const predict = g.level.lead * (o.moving ? 0.2 : 0);
   const expected = { x: o.x + o.dx * moveSpeed.x * predict, y: o.y + o.dy * moveSpeed.y * predict };
+  if (hs.length === 2 && !hs[0].forced && f.stock && separation(hs[0], expected) < 123 && !protectedNow(o)) {
+    seed(false);
+    return;
+  }
   if (hs.length && !f.cd[1]) {
     const [a, b] = hs,
       sum = b ? a.m + b.m : a.m;
@@ -115,7 +120,14 @@ function planHorizon(g, f, o, dt) {
     go('two');
     return;
   }
-  if (f.stock === 2 && hs.length === 2 && r < 145 && lane < 68 && hs.every((h) => separation(h, o) > 340)) {
+  if (
+    f.stock === horizon.capacity &&
+    hs.length === 2 &&
+    !hs[0].forced &&
+    r < 145 &&
+    lane < 68 &&
+    hs.every((h) => separation(h, o) > 340)
+  ) {
     seed(false);
     return;
   }

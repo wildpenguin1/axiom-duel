@@ -9,19 +9,23 @@ let selectedLevel = 1,
   returnTo = 'menu';
 function openDraft(train) {
   clearInput();
-  draft = { train, pair: choices.slice(), level: selectedLevel };
+  draft = { train, pair: [heroes[featured], choices[1]], level: selectedLevel };
   scene = 'select';
 }
 function acceptDraft() {
   choices.splice(0, 2, ...draft.pair);
   selectedLevel = draft.level;
+  featured = heroes.indexOf(choices[0]);
   start(draft.train);
 }
 function openRoster() {
-  returnTo = scene;
-  profile = heroes.indexOf((scene === 'select' ? draft.pair : choices)[0]);
-  chapter = 0;
-  scene = 'roster';
+  const selected = scene === 'select' ? heroes.indexOf(draft.pair[0]) : featured;
+  openPicker('角色列表', selected, (i) => {
+    returnTo = scene;
+    profile = i;
+    chapter = 0;
+    scene = 'roster';
+  });
 }
 function menuBack() {
   if (scene === 'fight') {
@@ -31,11 +35,16 @@ function menuBack() {
   scene = scene === 'art' ? 'roster' : scene === 'roster' ? returnTo : 'menu';
 }
 function lobbyKey(k) {
+  if (picker) {
+    pickerKey(k);
+    return;
+  }
   if (k === 'escape') {
     menuBack();
     return;
   }
   if (scene === 'menu') {
+    if (k === 'arrowleft' || k === 'arrowright') rotateFeature(k === 'arrowleft' ? -1 : 1);
     if (k === 'enter' || k === 't') openDraft(k === 't');
     if (k === 'c') openRoster();
   } else if (scene === 'select') {
@@ -48,6 +57,7 @@ function lobbyKey(k) {
     if (k === 'c') openRoster();
     if (k === 'enter') acceptDraft();
   } else if (scene === 'roster') {
+    if (k === 'c') browseProfile();
     if (+k >= 1 && +k <= heroes.length) {
       profile = +k - 1;
       chapter = 0;
@@ -107,125 +117,6 @@ function duelArt(pair) {
   rect(0, 0, 1280, 720, grad(192, 556, '#07112600', '#060e20'));
   rect(0, 0, 1280, 140, grad(0, 131, '#061024cc', '#06102400'));
 }
-function opening() {
-  duelArt([heroes[0], heroes[1] || heroes[0]]);
-  for (const side of [-1, 1]) {
-    const x = 640 + side * 445;
-    const view = views[side < 0 ? 0 : 1] || views[0];
-    txt(view.fullName, x, 422, 27, white, 'center', true);
-    txt(view.discipline, x, 465, 18, gold, 'center', true);
-  }
-  c.save();
-  c.shadowColor = '#030918';
-  c.shadowBlur = 14;
-  c.shadowOffsetY = 6;
-  c.drawImage(images.wordmark, 336, 306, 608, 200);
-  c.restore();
-  for (const side of [-1, 1]) {
-    const x = 640 + side * 159;
-    path(
-      [
-        [x, 537],
-        [x + side * 118, 537],
-      ],
-      null,
-      '#f6cd8277',
-    );
-    star(x, 537, 4);
-  }
-  txt('A X I O M     D U E L', 640, 537, 20, gold, 'center', true);
-  musicButton(1169, 51);
-  btn('角色列表', 349, 618, 238, 62, openRoster, false, 24);
-  btn('人机对战   ›', 640, 618, 284, 72, () => openDraft(false), true, 28);
-  btn('自由训练', 931, 618, 238, 62, () => openDraft(true), false, 24);
-  txt(
-    '横屏触控    /    WASD 移动    J 普攻    K、L 技能    U 奥义    I 闪避    Esc 暂停',
-    640,
-    691,
-    16,
-    '#c2d1e4',
-  );
-}
-function heroTile(i, x, y, active, fn) {
-  const color = active ? gold : '#8594b1';
-  c.save();
-  c.translate(x, y);
-  path(
-    [
-      [-85, -37],
-      [99, -37],
-      [85, 37],
-      [-99, 37],
-    ],
-    active ? '#302539' : '#101d35',
-    color,
-    active ? 3 : 1,
-  );
-  c.clip();
-  c.save();
-  path(
-    [
-      [-94, -37],
-      [4, -37],
-      [-10, 37],
-      [-99, 37],
-    ],
-    views[i].tile[0],
-  );
-  c.clip();
-  portrait(i, false, -97, -37, 94, 74, 0.51, 0.47, views[i].tile[1]);
-  c.restore();
-  path(
-    [
-      [4, -37],
-      [-10, 37],
-    ],
-    null,
-    color,
-    2,
-  );
-  txt(heroNames[i], 41, 1, 24, active ? gold : white, 'center', true);
-  c.restore();
-  hot.push({ x, y, w: 192, h: 78, fn });
-}
-// Keep the original two-card placement. A larger cast gets a scrolling pair.
-function heroStrip(x, y, index, select) {
-  const start = heroes.length <= 2 ? 0 : Math.min(index, heroes.length - 2);
-  heroes.slice(start, start + 2).forEach((id, i) => {
-    const slot = start + i;
-    if (heroes.length > 2) {
-      // Fit arrow targets without overlapping either tile.
-      const cx = x - 98 + i * 196;
-      c.save();
-      c.translate(cx, y);
-      c.scale(0.91, 1);
-      heroTile(slot, 0, 0, index === slot, () => {
-        select(slot);
-        tone(521);
-      });
-      c.restore();
-      Object.assign(hot.at(-1), { x: cx, y, w: 175 });
-    } else
-      heroTile(slot, x - 108 + i * 216, y, index === slot, () => {
-        select(slot);
-        tone(521);
-      });
-  });
-  if (heroes.length > 2)
-    for (const d of [-1, 1]) {
-      const cx = x + 215 * d;
-      btn(
-        d < 0 ? '‹' : '›',
-        cx,
-        y,
-        34,
-        64,
-        () => select((index + d + heroes.length) % heroes.length),
-        false,
-        30,
-      );
-    }
-}
 function draftScreen() {
   const { pair, train, level } = draft;
   duelArt(pair);
@@ -241,9 +132,13 @@ function draftScreen() {
     c.shadowBlur = 9;
     c.shadowOffsetY = 2;
     txt(side ? 'AI   /   对手' : 'P1   /   玩家', x, 337, 20, side ? '#ffc485' : '#9ce9ff');
-    txt(heroNames[idx], x, 390, 56, white, 'center', true);
+    fitName(heroNames[idx], x, 390, 410, 56);
     c.restore();
-    heroStrip(x, 476, idx, (i) => (pair[side] = heroes[i]));
+    chooseButton(x, 476, side ? '选择对手' : '选择玩家', () =>
+      openPicker(side ? '选择对手' : '选择玩家', idx, (i) => {
+        pair[side] = heroes[i];
+      }),
+    );
   }
   c.save();
   c.translate(640, 323);
@@ -323,12 +218,9 @@ function rosterScreen() {
   btn('‹   返回', 103, 48, 145, 48, menuBack);
   btn('查看立绘', 368, 48, 167, 48, () => (scene = 'art'));
   hot.push({ x: 246, y: 303, w: 465, h: 415, fn: () => (scene = 'art') });
-  txt(view.fullName, 246, 499, 45, white, 'center', true);
+  fitName(view.fullName, 246, 499, 428, 45);
   txt(view.latin, 246, 551, 19, gold, 'center', true);
-  heroStrip(241, 638, profile, (i) => {
-    profile = i;
-    chapter = 0;
-  });
+  chooseButton(241, 638, '切换角色', browseProfile);
   txt('技能', 564, 58, 30, paper, 'left', true);
   if (view.tabs.length === 1) txt(view.tabs[0], 1210, 58, 27, gold, 'right', true);
   else

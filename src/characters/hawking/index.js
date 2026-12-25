@@ -1,13 +1,14 @@
 'use strict';
 const { Armor } = require('../../core/rules.js');
-const { speed, horizon, ultimate } = require('./config.js');
+const { speed, pulse, horizon, ultimate } = require('./config.js');
 const { updateWells, addWell, influence } = require('./blackhole.js');
 module.exports = {
-  createState: () => ({ hawking: true, stock: 2, wells: [] }),
+  createState: () => ({ hawking: true, stock: horizon.capacity, wells: [], implosion: null }),
   id: 'hawking',
   name: '霍金',
   form: () => '黑洞物理',
-  speed: () => speed,
+  canMove: (f) => f.a?.k === 'atk',
+  speed: (f) => speed * (f.a?.k === 'atk' ? pulse.moveScale : 1),
   jitter: 0.01,
   skills: ['seed', 'radiate'],
   charging: (a) => a.k === 'seed' && !a.released,
@@ -19,9 +20,10 @@ module.exports = {
   cooldowns: () => [horizon.stock, horizon.control],
   art: () => 2,
   unbreakableHold: 'void',
+  suspendLanding: (a) => a?.k === 'horizon' && a.follow && !a.missed,
   isExclusive: (f) => f.a?.k === 'silence',
   beforeClock(g, f, dt) {
-    if (f.wells.length) updateWells(g, f, dt);
+    if (f.wells.length || f.implosion) updateWells(g, f, dt);
   },
   ...require('./skills.js'),
   ai: require('./ai.js'),
