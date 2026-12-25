@@ -106,3 +106,25 @@ console.log('Horizon checks passed');
  assert.equal(f.stock,2);assert(!f.wells.length)
 }
 console.log('Blast dodge, counter, spent stock, whiff, nonlethal cutscene and training passed');
+
+// Ordinary actions share the same seated frame, including knockback and recovery.
+{
+ const vm=require('node:vm'),fs=require('node:fs'),drawn=[];
+ const noop=()=>{},ctx=vm.createContext({
+  c:{save:noop,restore:noop,translate:noop,scale:noop,rotate:noop,drawImage:(...p)=>drawn.push(p)},
+  game:{t:.2},images:{seat:'seat',ascend:'ascend'},ring:noop,glow:noop,path:noop,current:noop,
+  hash:()=>.4,progress:(t,a,b)=>Math.max(0,Math.min(1,(t-a)/b)),out:x=>x,
+  abs:Math.abs,tau:Math.PI*2,pi:Math.PI,gold:'',white:'',ink:'',red:'',
+  horizon:{hold:.38,reach:480},clamp:(a,b,c)=>Math.min(c,Math.max(a,b)),field:{left:62,right:1738}
+ });
+ vm.runInContext(fs.readFileSync(require.resolve('../src/hawking.js'),'utf8'),ctx);
+ const {f}=setup();
+ for(const k of ['idle','moving','atk','seed','radiate','dodge','escape','stun','down','rising','wake']){
+  drawn.length=0;
+  const a={k,n:3,t:.05,at:.14,len:.35,ox:f.x,oy:f.y};
+  ctx.drawHawking({...f,a,[k]:1});
+  assert(drawn.length>0,k);
+  for(const args of drawn)assert.deepEqual(args,['seat',-116,-212,219.1,219.1],k)
+ }
+}
+console.log('Fixed chair outside the ultimate passed');

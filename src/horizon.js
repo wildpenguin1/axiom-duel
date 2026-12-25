@@ -1,4 +1,4 @@
-// Static biography plate and controls. The in-arena marker is a mechanical orrery.
+// Character selection, gravity fields and finisher.
 const choices=['newton','newton'];
 function cycleRole(i){
  const next=choices[i]==='newton'?'hawking':'newton';
@@ -18,7 +18,7 @@ function choosePanel(){
   txt('K    点按原地布置，长按向前投放，最多储存两发',614,437,22,white,'left');
   txt('L    无黑洞时生成，一颗时引爆，两颗时强制融合',607,476,22,white,'left');
   txt('U    事件视界  ·  命中后撕裂时空，落空有破绽',601,515,22,gold,'left');
-  txt('黑洞装置   /   技能测试',242,545,23,white,'center',true)
+  txt('黑 洞 物 理   /   事 件 视 界',242,545,23,white,'center',true)
  }
  btn('P1   '+(left?'霍金':'牛顿')+'   ⇄',144,51,216,48,()=>cycleRole(0),left,21);
  btn('对手   '+(right?'霍金':'牛顿')+'   ⇄',392,51,222,48,()=>cycleRole(1),right,21);
@@ -41,47 +41,6 @@ function shadowDisk(x,y,r,t,tilt=-.22){
   c.strokeStyle=i%3?'#d4e8ffd9':'#fff';c.lineWidth=Math.max(1,r*.022);c.stroke()
  }
  path([[-w,0],[0,-r*.056],[w,0],[0,r*.056]],'#ffffff');
- c.restore()
-}
-function observatory(f){
- const x=f.x,y=f.y-f.z,t=game.t,k=f.a?.k,side=f.id?'#ff916c':'#64ecff';
- const u=f.a?f.a.t/f.a.len:0,cast=k==='horizon';
- const up=cast?Math.sin(pi*clamp(u*1.37,0,1))*55:0;
- const lower=f.down?1:f.rising?f.rising/.4:0;
- ring(x,f.y,68,12,side,2,'#0b0c2966');
- c.save();c.translate(x,y);c.scale(f.d,1);
- if(f.rising||f.wake||f.escapeSafe||k==='dodge')c.globalAlpha=.45+.09*Math.sin(t*17);
- const bob=-108+Math.sin(t*3)*5+lower*59-up;
- if(f.moving||k==='dodge'){
-  for(let i=0;i<8;i++){
-   const q=(t*2+hash(i))%1;
-   path([[-32-108*q,bob-42+i*12],[-28,bob-42+i*12]],null,'#b8eeff8c',2*(1-q))
-  }
- }
- c.translate(0,bob);c.rotate((f.stun?-.26*Math.sin(12*f.recoil):0)+(f.juggled?t*3:lower*1.5));
- const spin=t*.7+f.walk*.56;
- for(let i=0;i<3;i++){
-  c.save();c.rotate(spin+i*pi/3);
-  const h=26+18*Math.sin(t*2+i*2);
-  ring(0,0,78,h,'#050e2e',10);ring(0,0,78,h,'#bf8844',7);ring(0,-1,78,h,'#ffeda9',2.2);
-  for(let j=0;j<2;j++)ring((j?1:-1)*78,0,6,6,'#241730',2,side);
-  c.restore()
- }
- ring(0,0,48,48,'#fdf3ba',3,'#0c1f44');
- for(let i=0;i<24;i++){
-  const q=i*tau/24-spin;
-  path([[38*Math.cos(q),38*Math.sin(q)],[46*Math.cos(q),46*Math.sin(q)]],null,side,i%3?1:3)
- }
- glow(0,0,50,side,.8);
- path([[0,-33],[23,0],[0,33],[-23,0]],'#142657',white,2);
- path([[0,-23],[12,0],[0,22],[-12,0]],f.flash?white:side);
- path([[71,-10],[94,0],[71,10]],side,ink,2);
- if(k==='seed'&&!f.a.released){
-  const p=clamp(f.a.t/horizon.hold,0,1);
-  ring(0,0,96,96,gold,5,null,-pi/2,p*tau);
-  const to=clamp(f.x+f.d*horizon.reach,field.left,field.right);
-  ring(abs(to-f.x),-bob,60,14,abs(to-f.x)>416?white:red,3)
- }
  c.restore()
 }
 function drawField(){
@@ -112,23 +71,22 @@ function cosmicEvents(k,f,v){
   noiseBurst(.66,4900,.5);noiseBurst(.68,433,.58);tone(80,.59,.27);return
  }
  const life={evaporation:.53,merger:.72,birth:.33,vanish:.28,pulse:.27,blocked:.85}[k];
- if(life)fx.push({k,x:f.x,y:f.y,v,d:f.d,t:0,life,id:f.id});
+ if(life)fx.push({k,x:f.x,y:f.y,v:k==='pulse'?pulseRange(f,f.seq):v,n:f.seq,d:f.d,t:0,life,id:f.id});
  if(k==='merger'||k==='evaporation'){
   shake=Math.max(shake,12);noiseBurst(.5,1200,.52,.018);tone(88,.48,.28);breakGround(f.x,f.y,.83)
  }
- if(k==='pulse'){tone(230+f.seq*57,.19,.16);noiseBurst(.18,1690,.18)}
+ if(k==='pulse'){
+  if(f.seq<=2){tone(210+f.seq*97,.2,.14);noiseBurst(.16,2050,.13)}
+  else{tone(f.seq===3?144:92,.31,.22);noiseBurst(.3,920,.33,.014)}
+ }
  if(k==='birth'||k==='radiate'||k==='release'){tone(118,.38,.26);noiseBurst(.38,2160,.32,.11)}
 }
 function drawCosmicEffects(){
- for(const f of game.f)if(f.a?.k==='horizon'){
-  const a=f.a;
-  if(!a.done){
-   const p=progress(a.t,.23,a.at-.23);
-   for(const d of [-1,1])shadowDisk(f.x+d*117*(1-p*p),f.y-179-46*Math.sin(pi*p),29*out(a.t/a.at),game.t*2,.25*d)
-  }else if(!a.missed){
-   const x=a.x+a.d*a.travel;
-   glow(x,a.y-125,173,'#696dff',.64,.27);
-   shadowDisk(x,a.y-125,43,game.t*2)
+ for(const f of game.f){
+  if(f.a?.k==='horizon')voidBolt(f);
+  if(f.hawking&&f.a?.k==='atk'&&!f.a.done){
+   const n=f.a.n;
+   pulseArt(f.x,f.y,f.d,n,pulseRange(f,n),clamp(f.a.t/f.a.at,0,1),0)
   }
  }
  for(const e of fx){
@@ -137,14 +95,7 @@ function drawCosmicEffects(){
   if(!['merger','evaporation','pulse','birth','vanish'].includes(k))continue;
   c.save();c.globalAlpha=1-progress(u,.42,.58);
   if(k==='pulse'){
-   c.translate(x,y-110);c.scale(d,1);
-   const m=out(u)*v;
-   for(let j=0;j<5;j++){
-    const line=s=>[m*s,Math.sin(pi*s+j*.56+game.t*8)*22*(1-s)+j*8-15];
-    current(line,.05,1,6,j%2?'#6872ff':'#32e9ff')
-   }
-   ring(m,0,11+u*6,28+u*28,white,4,null,.19,-pi+.01+tau);
-   shadowDisk(m,0,10,game.t)
+   pulseArt(x,y,d,e.n,v,1,u)
   }else if(k==='birth'||k==='vanish'){
    ring(x,y-82,(1-u)*97,(1-u)*94,'#d5fcff',2+u*4)
   }else{
@@ -165,8 +116,8 @@ function horizonIcon(f,i,r){
  rect(-56,-56,112,112,grad(-56,56,'#223561','#080d26'));
  for(let n=0;n<20;n++)ring(110*hash(n)-55,110*hash(45+n)-55,1,1,null,1,white);
  if(i===0){
-  for(let j=0;j<4;j++)current(t=>[-53+95*t,16*Math.cos(pi*t+j*.53)-10],0,1,7,'#6489ff');
-  shadowDisk(21,-15,9,time)
+  phantomSprite(2,0,-3,108);
+  shadowDisk(4,-23,12,time)
  }else if(i===1){
   for(let d of [-1,1])shadowDisk(15*d,-8+12*d,12,time)
  }else if(i===2){

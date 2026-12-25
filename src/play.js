@@ -188,7 +188,8 @@ function followPlayer(p,b,rush,met){
  const normal=1.275-.245*opening-.105*progress(p.z,92,102);
  // Leave space below the flying player for the far edge of the deeper arena.
  const framed=p.air?Math.max(.955,585/(field.bottom-p.y+p.z+249)):normal;
- const target=met?1.04:special?1.38:Math.min(normal,framed);
+ const ascending=game.f.find(f=>f.a?.k==='horizon'&&abs(f.x-p.x)<580);
+ const target=ascending?1.06:met?1.04:special?1.38:Math.min(normal,framed);
  zoom=ease(zoom,target,4.2);
  const edge=640/zoom-151;
  const focus=special?(p.x+b.x)/2:(p.x+look*174)*(1-opening)+field.width*.5*opening;
@@ -199,7 +200,7 @@ function followPlayer(p,b,rush,met){
  // Keep the controlled fighter inside the frame after a fast throw or cross-up.
  cam=clamp(cam,p.x-496/zoom,p.x+496/zoom);
  cam=clamp(cam,edge,field.width-edge);
- const top=445+(p.y-p.z-249-445)*zoom;
+ const top=445+(Math.min(p.y-p.z-249,ascending?ascending.y-391:Infinity)-445)*zoom;
  const rise=clamp(119-top,-22,176);
  panY=ease(panY,rise,9);
 }
@@ -220,7 +221,9 @@ function arena(){
  c.drawImage(images.arena,-205,405-width*.337,width,width*9/16);
  if(met){c.save();c.setTransform(1,0,0,1,0,0);meteor(met.a);c.restore()}
  if(rush)rect(-300,-300,field.width+600,1400,'#0509229a');
+ if(game.f.some(f=>f.a?.k==='horizon'&&!f.a.missed))rect(-300,-300,field.width+600,1400,'#0408316b');
  sceneFX(false);drawField();drawDebris(false);
+ for(const f of game.f)armPass(f);
  for(let f of [...game.f].sort((a,b)=>a.y-b.y))drawF(f);
  drawDebris(true);
  sceneFX(true);drawCores();drawCosmicEffects();c.restore();

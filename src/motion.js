@@ -76,7 +76,7 @@ const pivots={
  arcana:[.56,.55,.34,.33,.5,.35,.4,.44,.41,.44,.42,.42,.51,.51,.51,.47]
 };
 function drawF(f){
- if(f.hawking)return observatory(f);
+ if(f.hawking)return drawHawking(f);
  const [sheet,i]=pose(f),[sx,sy,w,h]=bounds[sheet][i],s=scales[sheet];
  const a=f.a,k=a?.k,t=a?.t||0,x=f.x,y=f.y-f.z,b=f.id?red:blue;
  const pivot=pivots[sheet]?.[i]??.5;
