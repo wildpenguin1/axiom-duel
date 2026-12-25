@@ -5,9 +5,11 @@ const hash=n=>{let x=Math.sin(n*172.48+3.8)*48892;return x-Math.floor(x)};
 const plates=[];
 function replayFinish(){
  clearInput();hot=[];scene='finishing';freeze=0;shake=flash=0;fx=[];
+ if(game.end.art===2)return;
  tone(game.end.art?124:72,.58,.3)
 }
 function finishSound(from,to,g){
+ if(g===2){if(from<2.12&&to>=2.12)cosmicEvents('shatter');return}
  const cues=g?[[.36,622,.95],[.49,932,1],[.64,1244,.95],[1.14,115,.45],[1.87,831,1],[2.22,1244,1]]:
  [[.2,98,.25],[.52,72,.66],[.54,142,.25],[1.02,92,.42],[1.24,145,.16],[1.76,86,.45]];
  for(const [at,hz,len] of cues)if(from<at&&to>=at)tone(hz,len,g?.09:.2)
@@ -119,6 +121,7 @@ function fallenApple(t){
  ring(-27,-20,7,14,null,1,'#fff3ccbb',.62);c.restore()
 }
 function finishCard(g,t,id){
+ if(g===2)return singularFinish(t,id);
  if(t<.27){
  arena();hot=[];
  const x=(game.f[1-id].x-cam)*zoom+640,y=396;

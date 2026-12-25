@@ -51,6 +51,7 @@ function musicButton(x,y){
  },false,18)
 }
 function event(k,f,v){
+ cosmicEvents(k,f,v);
  combatFeedback(k,f,v);
  if(k==='impact'||k==='meteor'||k==='perfect'||k==='counter'||k==='hit'&&v>370)music.accent();
  if(k==='fracture')return;
@@ -112,6 +113,7 @@ function opening(){
  star(x,547,4)
  }
  txt('牛顿    /    I S A A C   N E W T O N',640,547,17,gold,'center',true);
+ choosePanel();
  musicButton(1169,51);
  btn('人机对战   ›',504,624,252,65,()=>start(false),true,26);btn('自由训练',776,624,252,65,()=>start(true),false,25);
  txt('横屏触控    /    WASD 移动    J 普攻    K、L 技能    U 奥义    I 闪避    Esc 暂停',640,694,16,'#c2d1e4')
@@ -140,7 +142,7 @@ function hud(f){
  for(let i=0;i<4;i++){let x=43+34*i;path([[x,82],[x+12,94],[x,106],[x-12,94]],i<f.mp?gold:ink,paper,1.5)}
  c.restore();
  let x=f.id?1238:42,align=f.id?'right':'left';
- txt((f.id?'P2':'P1')+'    牛顿   /   '+form(f),x,37,21,white,align);
+ txt((f.id?'P2':'P1')+(f.hawking?'    霍金   /   ':'    牛顿   /   ')+form(f),x,37,21,white,align);
  txt(f.hp+'   /   '+maxHp,f.id?773:507,37,18,paper,f.id?'left':'right');
  armorBadge(f);
  const name=f.a?.k==='escape'&&f.a.t>=f.a.at?'脱身收招 '+(f.a.len-f.a.t).toFixed(1):f.escapeSafe&&!f.a?'脱身保护 '+f.safe.toFixed(1):f.rising?'起身':f.wake?'无敌 '+f.wake.toFixed(1):f.down?'倒地':labels[f.a?.k];
@@ -152,13 +154,15 @@ function controller(){
  ring(joy.x,joy.y,94,94,'#fff8db',2,'#08173368');ring(joy.x,joy.y,77,77,'#fff9',1);
  ring(joy.x+f.dx*55,joy.y+f.dy*55,39,39,gold,3,'#122442cc');
  let names=['普攻',f.g?f.air?'坠落':'压制':'突进',f.g?f.air?'弹弓':'失重':'猛砸',change(f)?'变身':f.g?'陨石':'奥义',f.stun||f.held?'脱身':'闪避'];
+ if(f.hawking)names=['脉冲','黑洞',['生成','蒸发','融合'][f.wells.length],'视界',names[4]];
  controls.forEach(([key,x,y,r,k],i)=>{
- const cd=f.cd[[3,0,1,3,2][i]]||0,ult=i===3,ready=ult&&f.mp>=(change(f)?2:4);
+ const cd=f.hawking&&i===1&&f.stock?0:f.cd[[3,0,1,3,2][i]]||0,ult=i===3,ready=ult&&f.mp>=(change(f)?2:4);
  const age=time-(pressAt.get(key)??-1),pulse=clamp(1-age/.24,0,1);
  const held=keys.has(k.toLowerCase())||Array.from(pointers.values()).some(v=>v.key===key);
  const press=Math.max(held?.65:0,pulse*pulse);
  c.save();c.translate(x,y);c.scale(1-.13*press,1-.13*press);
  skillButton(f,i,0,0,r,k,names[i],cd,ready);
+ if(f.hawking&&i===1)stockBadge(f,r);
  if(press)ring(0,0,r-2,r-2,white,4,'rgba(255,224,150,'+(.29*press)+')');
  c.restore();
  if(pulse){
@@ -216,10 +220,12 @@ function arena(){
  c.drawImage(images.arena,-205,405-width*.337,width,width*9/16);
  if(met){c.save();c.setTransform(1,0,0,1,0,0);meteor(met.a);c.restore()}
  if(rush)rect(-300,-300,field.width+600,1400,'#0509229a');
- sceneFX(false);drawDebris(false);
+ sceneFX(false);drawField();drawDebris(false);
  for(let f of [...game.f].sort((a,b)=>a.y-b.y))drawF(f);
  drawDebris(true);
- sceneFX(true);c.restore();
+ sceneFX(true);drawCores();drawCosmicEffects();c.restore();
+ const cut=game.f.find(f=>f.a?.k==='silence');
+ if(cut){fractureScreen(cut.a.t);btn('Ⅱ',640,55,70,37,pause,false,17);return}
  skillNotices();
  if(flash>0)rect(0,0,1280,720,'#ffffffe0');
  offscreen(b);hud(p);hud(b);
@@ -261,6 +267,12 @@ function panel(){
  ['经典终结练习',()=>preset('classic')],['变身练习',()=>preset('shift')],['陨石终结练习',()=>preset('gravity')],
  [game.bot?'对手 · 人机':'对手 · 木桩',()=>{game.bot=!game.bot;o.practiceArmor=Armor.NONE;o.mind=null;o.dx=o.dy=o.hold=o.think=0}],
  [game.free?'技能 · 无冷却':'技能 · 正常冷却',()=>game.free=!game.free],['练习躲陨石',()=>preset('escape')]];
+ if(p.hawking)options.splice(3,3,['蒸发练习',()=>horizonTraining('oneWell')],['双星融合',()=>horizonTraining('twoWells')],['视界终结',()=>horizonTraining('ultWell')]);
+ if(o.hawking){
+  options[8]=['闪避事件视界',()=>horizonTraining('avoidWell')];
+  options[4]=['闪避蒸发',()=>horizonTraining('avoidBlast')];
+  options[5]=['闪避融合',()=>horizonTraining('avoidMerge')]
+ }
  options.forEach(([s,fn],i)=>btn(s,403+i%3*237,218+Math.floor(i/3)*72,225,57,fn,false,20))
  if(!game.bot){
  const modes=Object.values(Armor);
@@ -276,7 +288,8 @@ function panel(){
  txt('摇杆选方向后闪避，或直接上下滑动闪避键',640,351,21,gold);
  }
  if(!train||game.bot)txt('普攻打断技能前摇可破招　·　命中前一瞬闪避可触发完美闪避',640,431,19,paper);
- if(train){btn('破招练习',333,490,150,42,()=>preset('counter'),false,18);btn('近身绕背',498,490,156,42,()=>preset('near'),false,18);btn('完美闪避练习',925,490,194,42,()=>preset('perfect'),false,18)}
+ if(train&&!game.f[1].hawking){btn('破招练习',333,490,150,42,()=>preset('counter'),false,18);btn('近身绕背',498,490,156,42,()=>preset('near'),false,18);btn('完美闪避练习',925,490,194,42,()=>preset('perfect'),false,18)}
+ if(train&&game.f[1].hawking)txt('观察光盘收缩，提前离开爆炸范围',427,490,18,paper);
  btn(sound?'音效开启':'音效关闭',train?700:640,490,182,42,()=>{sound=!sound;if(bus)bus.gain.value=sound?.88:0},false,18);
  btn('返回首页',400,573,207,56,()=>scene='menu');btn('重新开始',640,573,207,56,()=>start(train,train));btn('继续游戏',880,573,207,56,pause,true)
 }
@@ -302,11 +315,12 @@ function result(){
  btn('再来一局',517,633,222,59,()=>start(game.train),true);btn('返回首页',763,633,222,59,()=>scene='menu')
 }
 function clearInput(){
- pressAt.clear();keys.clear();pointers.clear();if(game){let p=game.f[0];p.auto=false;p.hold=p.dx=p.dy=p.queue=0}
+ pressAt.clear();keys.clear();pointers.clear();if(game){let p=game.f[0];p.auto=p.oneHeld=false;p.hold=p.dx=p.dy=p.queue=0}
 }
 function start(train,reset=false){
  intro=train&&reset?0:3.5;debris.length=0;
- game=new Battle(train,event);scene='fight';fx=[];if(!reset)music.round();game.establish=!!intro;cam=intro?field.width/2:game.f[0].x+174;zoom=intro?1.03:1.275;look=viewHeading=1;viewTime=time;panY=-20;turnTime=0;shake=flash=freeze=0;clearInput();tone(580)
+ if(bus)bus.gain.value=sound?.88:0;
+ game=new Battle(train,event,choices);scene='fight';fx=[];if(!reset)music.round();game.establish=!!intro;cam=intro?field.width/2:game.f[0].x+174;zoom=intro?1.03:1.275;look=viewHeading=1;viewTime=time;panY=-20;turnTime=0;shake=flash=freeze=0;clearInput();tone(580)
 }
 function move(){
  let f=game.f[0],x=+keys.has('d')-keys.has('a'),y=+keys.has('s')-keys.has('w');
@@ -318,6 +332,7 @@ function action(key,on){
  if(on)pressAt.set(key,time);
  if(intro)return;
  const f=game.f[0];
+ if(key==='one')f.oneHeld=on;
  if(key==='atk')f.auto=on;if(key==='two')f.hold=on;
  if(on)game.input(f,key)
 }
@@ -356,7 +371,7 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
 };
 window.onkeydown=e=>{
  if(e.repeat)return;unlock();let k=e.key.toLowerCase();
- if(scene==='menu'){if(k==='enter'||k==='t')start(k==='t');return}
+ if(scene==='menu'){if(k==='1'||k==='2')cycleRole(+k-1);if(k==='enter'||k==='t')start(k==='t');return}
  if(scene==='end'){if(k==='enter')start(game.train);else if(k==='r'&&game.end.art>=0)replayFinish();return}
  if(scene==='finishing')return;
  if(k==='escape'||k==='p'){pause();return}
@@ -375,7 +390,7 @@ function loop(now){
  if(before>1&&intro<=1){tone(97,.52,.36);tone(755,.34,.13);noiseBurst(.36,1640,.21)}
  }
  if(!intro&&dt>0){
- if(game.end){if(game.end.art>=0)replayFinish();else{freeze+=dt;if(freeze>.4)scene='end'}}
+ if(game.end){if(game.end.art>=0){replayFinish();if(game.end.art===2)freeze=2.82}else{freeze+=dt;if(freeze>.4)scene='end'}}
  else{if(game.drill==='near'&&game.t>=1.12&&!game.sent){game.sent=true;game.start(game.f[1],'one')}
  for(let t=0;t<dt;t+=1/120)game.tick(Math.min(1/120,dt-t))}
  }
@@ -386,7 +401,10 @@ function loop(now){
  const before=freeze;freeze+=dt;finishSound(before,freeze,game.end.art);
  if(freeze>=3.45)scene='end'
  }
- music.update();
+ const muteScene=(scene==='fight'||scene==='pause')&&game.f.some(f=>f.a?.k==='silence'&&!f.a.done)||
+  scene==='finishing'&&game.end.art===2&&freeze<2.12;
+ music.silence(muteScene);music.update();
+ if(scene==='menu'&&bus&&sound&&!bus.gain.value)bus.gain.value=.88;
  if(scene==='menu')opening();else if(scene==='end'||scene==='finishing')result();else{arena();if(scene==='pause'){hot=[];panel()}}
  requestAnimationFrame(loop)
 }

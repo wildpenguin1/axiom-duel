@@ -445,7 +445,7 @@ function sceneFX(front){
  if((k==='wave'&&e.skill!=='lift'||press)&&u<.54)upheaval(cx,y,r,u*1.45,g);
  shock(cx,y,r,u,g)
  }
- }else if(front)trail(e)
+ }else if(front&&e.z!==undefined)trail(e)
  }
 }
 // Slabs hinge up at the fault, lift, then crumble as the wave passes.

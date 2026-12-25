@@ -19,6 +19,9 @@
 !/src/motion.js
 !/src/play.js
 !/src/music.js
+!/src/horizon.js
+!/assets/scholar.webp
+!/tests/horizon.cjs
 !/tests/music.cjs
 !/src/shell.html
 !/src/vfx.js

@@ -1,22 +1,22 @@
 'use strict';
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v)), abs=Math.abs;
-const form=f=>f.g?'万有引力':'经典力学';
+const form=f=>f.hawking?'黑洞物理':f.g?'万有引力':'经典力学';
 const field={width:1800,left:62,right:1738,top:430,bottom:650};
 const maxHp=13000,dodgeCD=10,protection=.75;
 const airShot={range:360,depth:30,speed:1500};
-const change=f=>!f.g&&f.hp<maxHp/2;
+const change=f=>!f.hawking&&!f.g&&f.hp<maxHp/2;
 const moveSpeed={x:490,y:280};
 const escapeRecovery=f=>f.a?.k==='escape'&&f.a.t>=f.a.at;
-const moveScale=f=>(escapeRecovery(f)?.7:f.air?.85:1)/Math.max(1,Math.hypot(f.dx,f.dy));
+const moveScale=f=>(f.hawking?.78:1)*(escapeRecovery(f)?.7:f.air?.85:1)/Math.max(1,Math.hypot(f.dx,f.dy));
 const protectedNow=f=>f.safe>0||f.wake>0||f.rising>0||f.forced;
 const weight=f=>f.damage>=3500?2.28:f.damage>=2500?1.48:f.damage>=1500?1.18:1;
-const skills=['dash','smash','press','drop','lift','spin'];
+const skills=['dash','smash','press','drop','lift','spin','seed','radiate'];
 // Armor belongs to the current move; chaining into a new move replaces it immediately.
 const Armor=Object.freeze({NONE:'',HARD:'硬体',SUPER:'霸体',DIAMOND:'金刚体'});
 const moveArmor=Object.freeze({
  ...Object.fromEntries([...skills,'charge','rise'].map(k=>[k,Armor.HARD])),
  dash:Armor.SUPER,
- grab:Armor.DIAMOND,rush:Armor.DIAMOND,meteor:Armor.DIAMOND,shift:Armor.DIAMOND
+ horizon:Armor.DIAMOND,silence:Armor.DIAMOND,grab:Armor.DIAMOND,rush:Armor.DIAMOND,meteor:Armor.DIAMOND,shift:Armor.DIAMOND
 });
 function armorOf(f){
  if(f.a)return f.a.armor;
@@ -31,7 +31,7 @@ function resists(f,attack){
  }
 }
 const perfectWindow=.10;
-const windup=a=>!!a&&!a.done&&!a.hit&&(a.k==='charge'||skills.includes(a.k)&&a.t<a.at);
+const windup=a=>!!a&&!a.done&&!a.hit&&(a.k==='charge'||a.k==='seed'&&!a.released||skills.includes(a.k)&&a.t<a.at);
 const precision=f=>f.a?.k==='dodge'&&f.a.eligible&&!f.a.perfect&&f.a.t<=perfectWindow+1e-8&&!f.wake&&!f.forced;
 const orient=f=>{if(abs(f.dx)>Math.max(.18,.42*abs(f.dy)))f.d=Math.sign(f.dx)};
 function dodgeVector(x,y,d){
@@ -41,16 +41,187 @@ function dodgeVector(x,y,d){
  return {x:Math.sign(x)*Math.SQRT1_2,y:Math.sign(y)*Math.SQRT1_2}
 }
 const interruptible=a=>a.k==='atk'||skills.includes(a.k);
-const labels={dash:'惯性冲撞',charge:'蓄力',smash:'动量爆发',press:'重力压制',drop:'重力坠落',lift:'失重',rise:'升空',spin:'引力弹弓',shift:'苹果落下之时',grab:'擒抱',rush:'绝对作用力',meteor:'天体坠落',escape:'脱身',dodge:'闪避'};
+const labels={seed:'黑洞生成',radiate:'霍金辐射',horizon:'事件视界',silence:'无声奇点',dash:'惯性冲撞',charge:'蓄力',smash:'动量爆发',press:'重力压制',drop:'重力坠落',lift:'失重',rise:'升空',spin:'引力弹弓',shift:'苹果落下之时',grab:'擒抱',rush:'绝对作用力',meteor:'天体坠落',escape:'脱身',dodge:'闪避'};
 const titles=['力能改变物体的状态，这在你身上得到了很好的印证','你看，苹果已经落下了'];
-function fighter(id){
- return {id,x:id?1300:500,y:530,z:0,d:id?-1:1,g:false,air:0,hp:maxHp,mp:2,cd:[0,0,0],a:null,practiceArmor:Armor.NONE,armorFlash:0,walk:0,moving:false,
+// One field per caster. Mass is expressed in units of a fresh first-skill well.
+const horizon={stock:7,control:10,life:10,reach:480,hold:.38};
+const influence=m=>46+162*m;
+const core=m=>8+23*Math.sqrt(Math.max(0,m));
+const separation=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function recharge(f){
+ if(f.hawking){f.stock=2;f.cd[0]=0}
+}
+function castHorizon(g,f,key){
+ if(key==='one'&&f.stock){
+  if(f.stock===2)f.cd[0]=horizon.stock;
+  f.stock--;
+  g.act(f,'seed',.69,.15,{released:false});
+ }else if(key==='two'&&!f.cd[1]){
+  f.cd[1]=horizon.control;
+  g.act(f,'radiate',.52,.19)
+ }else if(key==='atk'){
+  const n=f.chain&&f.seq<4?f.seq+1:1;
+  f.seq=n;f.chain=0;
+  g.act(f,'atk',[.31,.32,.36,.49][n-1],[.10,.12,.14,.18][n-1],{n})
+ }else if(key==='ult'&&f.mp===4){
+  f.mp=0;g.act(f,'horizon',1.88,.64,{travel:0})
+ }else return false;
+ return true
+}
+function addWell(g,f,x=f.x,m=1){
+ if(f.wells.length===2){g.emit('vanish',f.wells.shift());f.wells[0].forced=false}
+ const h={x,y:f.y,m,age:0,id:f.id};
+ f.wells.push(h);g.emit('birth',h);return h
+}
+function detonate(g,f,h,merge=false){
+ const o=g.f[1-f.id],r=merge?126+h.m*56:153;
+ g.emit(merge?'merger':'evaporation',h,r);
+ const inside=p=>Math.hypot(p.x-h.x,(p.y-h.y)*1.38)<=r;
+ if(inside(o)||precision(o)&&inside({x:o.a.ox,y:o.a.oy})){
+  // Attribute this blast independently of a concurrent normal, throw or skill.
+  const blast={k:'blast',t:0};
+  g.hurt(f,o,merge?Math.round(620+320*h.m):690,
+   {skill:true,high:true,sweep:true,vz:556,push:0,stun:.72},blast)
+ }
+}
+function updateWells(g,f,dt){
+ const hs=f.wells,o=g.f[1-f.id];
+ for(const h of [...hs]){
+  h.age+=dt;
+  // Forced convergence commits both masses until the collision.
+  if(!h.forced)h.m-=dt/horizon.life;
+  if(h.m<=1e-8){
+   hs.splice(hs.indexOf(h),1);detonate(g,f,h);
+   if(g.end)return
+  }
+ }
+ if(hs.length===2){
+  const [a,b]=hs,r=separation(a,b),sum=a.m+b.m;
+  if(a.forced||r<=Math.min(influence(a.m),influence(b.m))){
+   const contact=core(a.m)+core(b.m);
+   const speed=(a.forced?820+1.75*r:0)+sum*(68+2700/(r+12));
+   const k=Math.min(1,speed*dt/Math.max(.001,r)),x=(b.x-a.x)*k,y=(b.y-a.y)*k;
+   a.x+=x*b.m/sum;a.y+=y*b.m/sum;b.x-=x*a.m/sum;b.y-=y*a.m/sum;
+   if(r*(1-k)<=contact){
+    const h={x:(a.x*a.m+b.x*b.m)/sum,y:(a.y*a.m+b.y*b.m)/sum,m:Math.min(1,sum),age:0,id:f.id};
+    hs.splice(0,2,h);detonate(g,f,h,true);
+    if(g.end)return
+   }
+  }
+ }
+ if(o.held||o.down||o.rising||o.sling||protectedNow(o)||armorOf(o)===Armor.DIAMOND)return;
+ let x=0,y=0;
+ for(const h of hs){
+  const r=separation(h,o),range=influence(h.m);
+  if(r>=range||!r)continue;
+  const a=Math.min(1/dt,146*h.m*Math.sqrt(1-r/range)/r);
+  x+=(h.x-o.x)*a;y+=(h.y-o.y)*a
+ }
+ // Even two overlapping fields allow walking out along the slower vertical axis.
+ const scale=dt/Math.max(1,Math.hypot(x,y)/166);
+ o.x=clamp(o.x+x*scale,field.left,field.right);o.y=clamp(o.y+y*scale,field.top,field.bottom)
+}
+function stepHorizon(g,f,o,dt){
+ const a=f.a,k=a.k;
+ a.t+=dt;
+ if(k==='seed'&&!a.released){
+  const forward=a.t>=horizon.hold;
+  if(f.oneHeld&&!forward)return;
+  a.released=true;
+  a.x=forward?clamp(f.x+f.d*horizon.reach,field.left,field.right):f.x;
+  if(forward&&abs(a.x-f.x)<=2*influence(1)){
+   f.stock=Math.min(2,f.stock+1);if(f.stock===2)f.cd[0]=0;
+   g.emit('blocked',f);f.a=null;return
+  }
+  a.at=Math.max(.15,a.t+.045);a.len=a.at+.21
+ }
+
+ if(!a.done&&a.t>=a.at){
+  a.done=true;
+  if(k==='seed')addWell(g,f,a.x);
+  if(k==='radiate'){
+   if(!f.wells.length)addWell(g,f,f.x,.62);
+   else if(f.wells.length===1)detonate(g,f,f.wells.pop());
+   else for(const h of f.wells)h.forced=true
+  }
+  if(k==='atk'){
+   const n=a.n,range=[244,258,280,317][n-1];
+   g.emit('pulse',f,range);
+   const inside=(x,y)=>(x-f.x)*f.d>=-25&&(x-f.x)*f.d<=range&&abs(y-f.y)<=49;
+   if(inside(o.x,o.y)||precision(o)&&inside(o.a.ox,o.a.oy))
+    g.hurt(f,o,[110,118,142,204][n-1],{high:n>=3,vz:n===3?440:n===4?540:0,push:n===4?201:39,stun:.55})
+  }
+  if(k==='horizon'){a.x=f.x;a.y=f.y;a.d=f.d;g.emit('release',f)}
+ }
+ if(k==='horizon'&&a.done&&!a.missed){
+  const old=a.travel;
+  a.travel=Math.min(790,old+dt*1240);
+  const inside=(x,y)=>abs(y-a.y)<=64&&(x-a.x)*a.d>=old-47&&(x-a.x)*a.d<=a.travel+32;
+  if(inside(o.x,o.y)||precision(o)&&inside(o.a.ox,o.a.oy)){
+   if(!o.down&&!o.held&&!resists(o,{grab:true})&&!g.perfect(o)&&!protectedNow(o)){
+    o.held='void';o.a=null;o.queue=o.chain=o.air=o.vx=o.vz=o.hang=o.bounce=0;o.sling=null;
+    g.act(f,'silence',2.82,2.12);g.emit('silenceStart',f);return
+   }
+   a.missed=true
+  }
+  if(a.travel>=790||(a.x+a.d*a.travel<field.left-32||a.x+a.d*a.travel>field.right+32))a.missed=true;
+  if(a.missed){a.armor=Armor.NONE;g.emit('miss',f)}
+ }
+ if(a.t>=a.len){if(k==='atk')f.chain=.52;f.a=null}
+}
+function stepSilence(g,f,dt){
+ const a=f.a,o=g.f[1-f.id];
+ a.t+=dt;
+ if(a.t>=a.at&&!a.done){
+  a.done=true;g.emit('shatter',f)
+ }
+ if(a.t>=a.len){
+  o.held=false;o.z=0;o.juggled=false;
+  g.hurt(f,o,3100,{ult:true,high:true,vz:610,push:365,stun:.8},a);
+  f.a=null
+ }
+}
+function planHorizon(g,f,o,dt){
+ if(f.a?.k==='seed'){f.oneHeld=f.a.t<(f.longCast?.41:0);return}
+ f.oneHeld=false;
+ f.think-=dt;if(f.think>0)return;
+ f.think=.105+Math.random()*.095;
+ const dx=o.x-f.x,r=abs(dx),lane=abs(f.y-o.y),d=Math.sign(dx)||f.d,hs=f.wells;
+ const walk=(dir,y)=>{f.dx=dir;f.dy=abs(y-f.y)>11?Math.sign(y-f.y):0};
+ const go=k=>g.start(f,k);
+ const seed=long=>{f.oneHeld=f.longCast=long;return go('one')};
+ const side=o.y<540?1:-1;
+ walk(0,f.y);
+ if(f.stun||f.held){if(f.held||f.combo>=3||f.damage>500||f.hp<1400)go('dodge');return}
+ if(f.a){
+  if(f.a.k==='atk'&&f.a.hit&&f.a.n>=3&&o.juggled&&f.mp===4&&r<285&&lane<52)go('ult');
+  return
+ }
+ if(o.down||protectedNow(o)){walk(r<250?-d:0,o.y+side*80);return}
+ if(o.a?.k==='dash'&&lane<61&&r<360||o.a?.k==='charge'&&r<520&&lane<78){
+  walk(0,o.y+side*155);if(!f.cd[2])go('dodge');return
+ }
+ if(f.mp===4&&lane<54&&r<690&&!resists(o,{grab:true})&&(o.stun||o.a?.done||o.cd[2]&&r<315||r<241&&!o.moving)){go('ult');return}
+ if(hs.length&&!f.cd[1]){
+  const [a,b]=hs,sum=b?a.m+b.m:a.m;
+  const center=b?{x:(a.x*a.m+b.x*b.m)/sum,y:(a.y*a.m+b.y*b.m)/sum}:a;
+  if(separation(center,o)<(b?165:133)){go('two');return}
+ }
+ if(f.stock&&(!hs.length||hs.length===1&&separation(hs[0],f)<130)&&r<178&&lane<90){seed(false);return}
+ if(f.stock&&hs.length<2&&r>350&&r<590&&lane<94&&(d>0?field.right-f.x:f.x-field.left)>420){seed(true);return}
+ if(!hs.length&&!f.cd[1]&&r<140){go('two');return}
+ if(lane<46&&r<233&&!resists(o,{})){go('atk');return}
+ if(r<138&&f.x-d*118>field.left&&f.x-d*118<field.right)walk(-d,o.y+side*95);
+ else walk(r>211?d:0,o.y)
+}
+function fighter(id,character){
+ return {id,hawking:character==='hawking',stock:2,wells:[],oneHeld:false,x:id?1300:500,y:530,z:0,d:id?-1:1,g:false,air:0,hp:maxHp,mp:2,cd:[0,0,0],a:null,practiceArmor:Armor.NONE,armorFlash:0,walk:0,moving:false,
  stun:0,down:0,rising:0,wake:0,bounce:0,hang:0,forced:false,juggled:false,chase:0,ascent:0,recoil:0,
  vx:0,vz:0,safe:0,escapeSafe:false,held:false,combo:0,damage:0,grace:0,sling:null,seq:0,chain:0,flash:0,dx:0,dy:0,auto:false,hold:0,q:'',queue:0,think:0};
 }
 class Battle{
- constructor(train=false,fx=()=>{}){
- this.slow=0;this.shots=[];this.waves=[];this.f=[fighter(0),fighter(1)];this.train=train;this.bot=!train;this.free=false;this.fx=fx;this.time=90;this.t=0;this.stop=0;this.end=null;
+ constructor(train=false,fx=()=>{},roster=[]){
+ this.slow=0;this.shots=[];this.waves=[];this.f=[fighter(0,roster[0]),fighter(1,roster[1])];this.train=train;this.bot=!train;this.free=false;this.fx=fx;this.time=90;this.t=0;this.stop=0;this.end=null;
  }
  emit(k,f,v=0){this.fx(k,f,v)}
  act(f,k,len,at=0,data={}){
@@ -73,7 +244,7 @@ class Battle{
  return true
  }
  start(f,key){
- if(this.end||!f.hp||f.rising||f.forced||f.down)return false;
+ if(this.end||f.held==='void'||!f.hp||f.rising||f.forced||f.down)return false;
  const o=this.f[1-f.id],a=f.a;
  if(key==='dodge'){
  if(f.cd[2]>0||f.held==='rush'||a||f.down>0)return false;
@@ -95,12 +266,13 @@ class Battle{
  if(a&&!(a.k==='rise'&&key==='atk')){
  // Only another skill can cut a confirmed hit's recovery. Complete grabs first.
  if(!interruptible(a)||!a.hit||a.t<(a.confirm??a.at)+.055||o.held||!['one','two','ult'].includes(key)||key==='ult'&&change(f))return false;
- if(key==='one'&&f.cd[0]||key==='two'&&f.cd[1]||key==='ult'&&f.mp<4)return false;
+ if(key==='one'&&(f.hawking?!f.stock:f.cd[0])||key==='two'&&f.cd[1]||key==='ult'&&f.mp<4)return false;
  if(a.k==='spin')this.up(f);
  if(a.k==='atk'&&a.n===6)f.air=f.z=0
  }
  if(this.bot&&f.id)f.d=Math.sign(o.x-f.x)||f.d;
  else orient(f);
+ if(f.hawking)return castHorizon(this,f,key);
  if(key==='ult'){
  if(change(f)){
  if(f.mp<2)return false;
@@ -148,7 +320,7 @@ class Battle{
  if(!f.air){f.ascent=0;this.emit('takeoff',f)}
  f.air=1.5;f.seq=3;f.vz=0
  }
- win(f,ult=false){if(!this.end)this.end={id:f?.id??-1,art:ult?+f.g:-1}}
+ win(f,ult=false){if(!this.end)this.end={id:f?.id??-1,art:ult?(f.hawking?2:+f.g):-1}}
  perfect(o){
  if(!precision(o))return false;
  o.a.perfect=true;o.a.crossed=this.behind(o,o.a.ox,o.a.oy);o.wake=protection;o.mp=Math.min(4,o.mp+1);
@@ -161,7 +333,7 @@ class Battle{
  const counter=a?.k==='atk'&&!opts.skill&&!opts.ult&&!opts.grab&&windup(o.a)&&armorOf(o)!==Armor.DIAMOND;
  if(counter){
   if(o.a.k==='charge'&&!this.free)o.cd[1]=o.g?13:12;
-  f.mp=Math.min(4,f.mp+1);f.cd.fill(0);
+  f.mp=Math.min(4,f.mp+1);f.cd.fill(0);recharge(f);
   this.emit('counter',f)
  }
  const armored=!counter&&resists(o,opts);
@@ -254,6 +426,7 @@ class Battle{
  }
  attack(f,o,dt){
  const a=f.a;if(!a)return;
+ if(f.hawking&&!['escape','dodge'].includes(a.k))return stepHorizon(this,f,o,dt);
  a.t+=dt;const {k,t,len,n}=a,dx=(o.x-f.x)*f.d,dy=abs(f.y-o.y);
  // The short dodge window also tests the original footprint, even if the slide has left reach.
  const near=(w,h,all=false)=>{
@@ -358,6 +531,15 @@ class Battle{
  }
  }
  ai(f,o,dt){
+ if(f.hawking)return planHorizon(this,f,o,dt);
+ // Decide once per visible charge, without reacting to a cast behind the bot.
+ if(o.hawking&&o.a?.k==='horizon'&&o.a.t>.23&&f.seenCast!==o.a){
+  f.seenCast=o.a;f.slipAt=(o.x-f.x)*f.d>0&&Math.random()<.7?.32+Math.random()*.32:Infinity
+ }
+ if(!f.a&&!f.stun&&!f.held&&o.hawking&&o.a?.k==='horizon'&&o.a.t>f.slipAt&&o.a.t<1.31&&abs(f.y-o.y)<80){
+  f.dx=0;f.dy=o.y<540?1:-1;
+  if(o.a.done&&!f.cd[2]&&abs(f.x-o.x)<o.a.travel+150)this.start(f,'dodge');return
+ }
  // Commit to a short footwork plan. Decisions read visible actions, never buffered inputs.
  const mind=f.mind??={until:0,plan:'',side:1};
  const dx=o.x-f.x,dy=o.y-f.y,r=abs(dx),lane=abs(dy),toward=Math.sign(dx)||f.d;
@@ -452,7 +634,7 @@ class Battle{
  if(f.a){walk(r<168?-toward:r>300?toward:0,o.y);return}
  if(change(f)&&f.mp>=2){go('ult');return}
  // Avoid trading into invulnerability or a live ultimate, and don't spend on a knockdown.
- if(protectedFoe||armor===Armor.DIAMOND){
+ if(protectedFoe||armor===Armor.DIAMOND&&move!=='horizon'){
   if(move==='meteor'&&f.g&&f.mp===4&&!protectedFoe){go('ult');return}
   withdraw(f.g?490:380);plan('reset',.16);return
  }
@@ -542,6 +724,9 @@ class Battle{
  if(this.end)return;
  if(this.slow>0){const wallTime=dt;dt*=.29+.71*(1-this.slow/.43)**3;this.slow=Math.max(0,this.slow-wallTime)}
  if(this.stop>0){this.stop-=dt;return}
+ const cast=this.f.find(f=>f.a?.k==='silence');
+ if(cast){stepSilence(this,cast,dt);return}
+ for(const f of this.f)if(f.wells.length){updateWells(this,f,dt);if(this.end)return}
  this.t+=dt;if(!this.train&&!this.f.some(f=>f.a?.lethal)&&(this.time-=dt)<=0){let [p,b]=this.f;this.win(p.hp===b.hp?null:p.hp>b.hp?p:b);return}
  if(this.shots.length){
   for(const s of this.shots){this.advanceShot(s,dt);if(this.end)return}
@@ -555,6 +740,10 @@ class Battle{
  const o=this.f[1-f.id];
  if(this.bot&&f.id&&!f.down&&!f.rising)this.ai(f,o,dt);
  for(let j=0;j<3;j++)f.cd[j]=this.free&&j<2?0:Math.max(0,f.cd[j]-dt);
+ if(f.hawking&&f.stock<2&&!f.cd[0]){
+  if(this.free)recharge(f);
+  else if(++f.stock<2)f.cd[0]=horizon.stock
+ }
  for(let name of ['armorFlash','flash','stun','safe','wake','grace','chain','queue','chase'])f[name]=Math.max(0,f[name]-dt);
  f.recoil+=dt;
  if(!f.safe)f.escapeSafe=false;
@@ -613,6 +802,7 @@ class Battle{
  }
  }
  this.attack(f,o,dt);
+ if(f.a?.k==='silence')return;
  f.x=clamp(f.x,field.left,field.right);f.y=clamp(f.y,field.top,field.bottom);
  if(this.end)return;
  }
@@ -622,4 +812,4 @@ class Battle{
  }
  }
 }
-if(typeof module!=='undefined')module.exports={Battle,field,maxHp,dodgeCD,protection,airShot,change,Armor,armorOf,resists};
+if(typeof module!=='undefined')module.exports={Battle,horizon,influence,addWell,field,maxHp,dodgeCD,protection,airShot,change,Armor,armorOf,resists};

@@ -18,6 +18,7 @@ function pose(f){
  return [fall,f.recoil<.06?2:i]
  }
  if(f.held||f.stun||!f.hp){
+ if(f.held==='void')return [fall,1];
  if(f.held)return [fall,[0,1,2,1][game.f[1-f.id].a.n%4]];
  return sample(fall,f.combo%2?[1,0,2,0,15]:[2,3,0,1,15],1-f.stun/.55)
  }
@@ -75,6 +76,7 @@ const pivots={
  arcana:[.56,.55,.34,.33,.5,.35,.4,.44,.41,.44,.42,.42,.51,.51,.51,.47]
 };
 function drawF(f){
+ if(f.hawking)return observatory(f);
  const [sheet,i]=pose(f),[sx,sy,w,h]=bounds[sheet][i],s=scales[sheet];
  const a=f.a,k=a?.k,t=a?.t||0,x=f.x,y=f.y-f.z,b=f.id?red:blue;
  const pivot=pivots[sheet]?.[i]??.5;
@@ -126,12 +128,13 @@ function skillButton(f,i,x,y,r,key,label,cd,ready){
  if(ready){c.shadowBlur=15+7*Math.sin(time*7);c.shadowColor='#ff9300'}
  ring(0,0,r,r,edge,2,'#0a1431');c.shadowBlur=0;
  c.save();ring(0,0,r-2,r-2);c.clip();
- c.drawImage(images[sheet],sx,sy,w,h,-r,-r,2*r,2*r);
+ if(f.hawking)horizonIcon(f,i,r);
+ else c.drawImage(images[sheet],sx,sy,w,h,-r,-r,2*r,2*r);
  if(cd||a&&!ready)rect(-r,-r,r*2,r*2,cd?'#061332c9':'#0a112559');
  rect(-r,r*.38,2*r,r*.62,grad(r*.38,r*.94,'#06132700','#010820'));
  c.restore();
  if(cd){
- ring(0,0,r-3,r-3,'#78ddff',5,null,-pi/2,Math.min(1,cd/[1,f.g?10:8,f.g?13:12,1,dodgeCD][i])*tau);
+ ring(0,0,r-3,r-3,'#78ddff',5,null,-pi/2,Math.min(1,cd/[1,f.hawking?horizon.stock:f.g?10:8,f.hawking?horizon.control:f.g?13:12,1,dodgeCD][i])*tau);
  txt(cd.toFixed(1),0,-3,28)
  }
  if(ready)ring(0,0,r+5,r+5,'#fff4a4',3,null,time*4,pi*1.25);

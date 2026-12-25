@@ -19,7 +19,7 @@ function createRotation(tracks,random=Math.random){
 function createScore(files){
  const next=createRotation(Object.keys(files).filter(id=>id!=='home'));
  const failed=new Set();
- let enabled=true,track='home',current,loading,level=-1,bus,duck,hidden=false;
+ let quiet=false,enabled=true,track='home',current,loading,level=-1,bus,duck,hidden=false;
  try{enabled=localStorage.getItem('axiom-music')!=='off'}catch{}
  function fade(node,target,seconds){
   const gain=node.gain,t=audio.currentTime;
@@ -62,7 +62,7 @@ function createScore(files){
    bus.connect(duck);duck.connect(audio.destination)
   }
   if(enabled&&!failed.has(track)&&current?.id!==track&&loading!==track)play(track);
-  const target=hidden||document.hidden||!enabled?0:
+  const target=quiet||hidden||document.hidden||!enabled?0:
     scene==='menu'?.48:scene==='pause'?.12:scene==='finishing'?.085:
     scene==='end'?.17:intro>1?.23:.34;
   if(level!==target){
@@ -80,6 +80,7 @@ function createScore(files){
   },
   round(){track=next()||'home';sync()},
   update(){if(scene==='menu')track='home';sync()},
+  silence(value){quiet=value;sync()},
   background(value){hidden=value;sync()},
   accent(){
    if(!duck||!enabled||!sound)return;
