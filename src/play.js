@@ -32,9 +32,27 @@ function tone(hz=160,dur=.16,loud=.08){
  gain.gain.setValueAtTime(.00001,t);gain.gain.exponentialRampToValueAtTime(loud*(high?.36:1),t+(high?.039:.003));
  gain.gain.exponentialRampToValueAtTime(.0001,t+dur);osc.connect(gain);gain.connect(mixer());osc.start(t);osc.stop(t+dur)
 }
-function unlock(){try{if(!audio)audio=new AudioContext();if(audio.state==='suspended')audio.resume()}catch{}}
+function unlock(){
+ try{
+  if(!audio)audio=new AudioContext();
+  if(audio.state==='suspended'||audio.state==='interrupted')audio.resume().catch(()=>{});
+  music.update()
+ }catch{}
+}
+document.addEventListener('visibilitychange',()=>{
+ music.background(document.hidden);
+ if(!document.hidden&&audio)unlock()
+});
+function musicButton(x,y){
+ if(!music.available)return;
+ const blocked=!audio||audio.state!=='running';
+ btn(!music.enabled?'音乐关闭':blocked?'点按播放音乐':'音乐开启',x,y,166,46,()=>{
+  if(!blocked||!music.enabled)music.toggle()
+ },false,18)
+}
 function event(k,f,v){
  combatFeedback(k,f,v);
+ if(k==='impact'||k==='meteor'||k==='perfect'||k==='counter'||k==='hit'&&v>370)music.accent();
  if(k==='fracture')return;
  if(k==='hit'||k==='impact'){
  shake=Math.max(shake,k==='impact'?13:v>370?8:3);
@@ -94,6 +112,7 @@ function opening(){
  star(x,547,4)
  }
  txt('牛顿    /    I S A A C   N E W T O N',640,547,17,gold,'center',true);
+ musicButton(1169,51);
  btn('人机对战   ›',504,624,252,65,()=>start(false),true,26);btn('自由训练',776,624,252,65,()=>start(true),false,25);
  txt('横屏触控    /    WASD 移动    J 普攻    K、L 技能    U 奥义    I 闪避    Esc 暂停',640,694,16,'#c2d1e4')
 }
@@ -233,6 +252,7 @@ function panel(){
  rect(0,0,1280,720,'#061027bc');
  const train=game.train;
  rect(208,73,864,576,'#0a1930f7');c.strokeStyle=gold;c.lineWidth=1;c.strokeRect(217,82,846,558);
+ musicButton(949,135);
  txt(train?'训练设置':'对战暂停',640,136,36,paper,'center',true);
  if(train){
  const p=game.f[0],o=game.f[1];
@@ -286,7 +306,7 @@ function clearInput(){
 }
 function start(train,reset=false){
  intro=train&&reset?0:3.5;debris.length=0;
- game=new Battle(train,event);scene='fight';fx=[];game.establish=!!intro;cam=intro?field.width/2:game.f[0].x+174;zoom=intro?1.03:1.275;look=viewHeading=1;viewTime=time;panY=-20;turnTime=0;shake=flash=freeze=0;clearInput();tone(580)
+ game=new Battle(train,event);scene='fight';fx=[];if(!reset)music.round();game.establish=!!intro;cam=intro?field.width/2:game.f[0].x+174;zoom=intro?1.03:1.275;look=viewHeading=1;viewTime=time;panY=-20;turnTime=0;shake=flash=freeze=0;clearInput();tone(580)
 }
 function move(){
  let f=game.f[0],x=+keys.has('d')-keys.has('a'),y=+keys.has('s')-keys.has('w');
@@ -366,8 +386,9 @@ function loop(now){
  const before=freeze;freeze+=dt;finishSound(before,freeze,game.end.art);
  if(freeze>=3.45)scene='end'
  }
+ music.update();
  if(scene==='menu')opening();else if(scene==='end'||scene==='finishing')result();else{arena();if(scene==='pause'){hot=[];panel()}}
  requestAnimationFrame(loop)
 }
 rect(0,0,1280,720,ink);txt('牛顿   /   载入中',640,360,32,gold);
-Promise.all(Object.keys(art).map(k=>new Promise((ok,fail)=>{let img=images[k]=new Image();img.onload=ok;img.onerror=fail;img.src=art[k]}))).then(()=>requestAnimationFrame(loop));
+Promise.all(Object.keys(art).map(k=>new Promise((ok,fail)=>{let img=images[k]=new Image();img.onload=ok;img.onerror=fail;img.src=art[k]}))).then(()=>{if(music.available)unlock();requestAnimationFrame(loop)});

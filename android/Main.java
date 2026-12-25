@@ -13,6 +13,8 @@ public final class Main extends Activity {
         game.setOverScrollMode(View.OVER_SCROLL_NEVER);
         WebSettings settings=game.getSettings();
         settings.setJavaScriptEnabled(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setDomStorageEnabled(true);
         settings.setBlockNetworkLoads(true);
         settings.setAllowContentAccess(false);
         settings.setAllowFileAccess(false);
@@ -31,9 +33,9 @@ public final class Main extends Activity {
         game.evaluateJavascript("if(typeof scene==='string' && scene==='fight')pause();else if(typeof scene==='string')scene='menu';",null);
     }
     @Override public void onPause(){
-        game.evaluateJavascript("if(typeof scene==='string' && scene==='fight')pause()",null);
+        game.evaluateJavascript("if(typeof music!=='undefined')music.background(true);if(typeof scene==='string' && scene==='fight')pause()",null);
         game.onPause();super.onPause();
     }
-    @Override public void onResume(){super.onResume();game.onResume();}
+    @Override public void onResume(){super.onResume();game.onResume();game.evaluateJavascript("if(typeof music!=='undefined')music.background(false)",null);}
     @Override public void onDestroy(){game.destroy();super.onDestroy();}
 }

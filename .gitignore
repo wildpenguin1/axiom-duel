@@ -6,6 +6,11 @@
 !/LICENSE
 !/DISCLAIMER.md
 !/assets/LICENSE.md
+!/assets/music/loops.json
+!/assets/music/home.mp3
+!/assets/music/fight1.mp3
+!/assets/music/fight2.mp3
+!/assets/music/fight3.mp3
 !/build.cjs
 !/src/battle.js
 !/src/feedback.js
@@ -13,6 +18,8 @@
 !/src/meteor.js
 !/src/motion.js
 !/src/play.js
+!/src/music.js
+!/tests/music.cjs
 !/src/shell.html
 !/src/vfx.js
 !/android/AndroidManifest.xml
