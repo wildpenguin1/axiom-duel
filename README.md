@@ -1,16 +1,15 @@
-# 公理之外 0.4.2
+# 公理之外 0.5.0
 
-- 双方开局各有两点奥义。猛砸会沿地面掀起地震波，蓄力可延长攻击距离。
-- 调整脱身后的移动和保护时间，人机会根据对手能否脱身决定是否追击。
+- 加入破招和完美闪避，新增对应的训练练习。调整角色朝向、镜头跟随和人机反击策略。
 
 ## 源码来源
 
-从留存的原版 APK 中提取游戏页面，分离脚本和素材。文件划分为本次整理结果，未恢复当年的完整安卓工程。重新构建的页面与原包内 assets/index.html 逐字节一致。
+使用留存的网页游戏源码及素材。为方便离线重建，本次整理补入 0.6.0 的 Android 外壳，并按版本设置清单。安卓部分不代表当年的原始工程。
 
 ## 运行
 
-在此目录运行 node build.cjs，再用浏览器打开 play/index.html。无需 npm 依赖。
+在此目录运行 node build.cjs，再用浏览器打开 play/index.html。无需 npm 依赖。安卓调试包可用 android/build.ps1 构建，需要 Node.js、JDK 17、Android SDK Platform 35 和 Build Tools 35。
 
-构建页面 SHA-256 为 1cda31171de3d4ba9f16b773adc9774cefad6f66c8c40ee50e7f7cb20f02175b。
+构建页面 SHA-256 为 eeb7d152cb6af48ba5a29ed8df7062ed3075882ca510929d76b3f856f8165801。
 
 [代码许可](LICENSE) · [素材许可](assets/LICENSE.md) · [免责声明](DISCLAIMER.md)
