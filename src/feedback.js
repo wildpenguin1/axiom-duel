@@ -1,7 +1,7 @@
 // World-space impacts. Height, ground plane and screen shake are independent.
 const debris=[];
 let grit;
-function noiseBurst(seconds,frequency,level){
+function noiseBurst(seconds,frequency,level,rise=.001){
  if(!sound||!audio)return;
  if(!grit){
  grit=audio.createBuffer(1,audio.sampleRate,audio.sampleRate);
@@ -9,10 +9,12 @@ function noiseBurst(seconds,frequency,level){
  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1
  }
  const n=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain(),t=audio.currentTime;
- n.buffer=grit;f.type='bandpass';f.frequency.setValueAtTime(frequency,t);
+ n.buffer=grit;n.loop=true;f.type='bandpass';f.frequency.setValueAtTime(frequency,t);
  f.frequency.exponentialRampToValueAtTime(frequency*.23,t+seconds);f.Q.value=.72;
- g.gain.setValueAtTime(level,t);g.gain.exponentialRampToValueAtTime(.0001,t+seconds);
- n.connect(f);f.connect(g);g.connect(audio.destination);n.start(t,Math.random()*.3,seconds)
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(level,t+rise);
+ g.gain.exponentialRampToValueAtTime(level*.2,t+rise+.33*(seconds-rise));
+ g.gain.exponentialRampToValueAtTime(.0001,t+seconds);
+ n.connect(f);f.connect(g);g.connect(mixer());n.start(t,Math.random()*.3,seconds)
 }
 function particle(k,x,y,z,vx,vz,r,life,front,extra={}){
  if(debris.length>=320)debris.shift();
@@ -27,7 +29,7 @@ function breakGround(x,y,p,drift=0,z=0){
  }
  for(let i=0;i<Math.ceil(14*p);i++){
  const sign=drift||(i%2?1:-1);
- particle('dust',x+sign*rand()*38,y+rand()*24-10,z+rand()*15,sign*(80+rand()*324)*p,10+rand()*58,(26+rand()*40)*p,.43+rand()*.41,i%4===0)
+ particle('dust',x+sign*rand()*38,y+rand()*24-10,z+rand()*15,sign*(80+rand()*324)*p,10+rand()*58,(20+rand()*32)*p,.43+rand()*.41,i%4===0)
  }
  for(let i=0;i<Math.ceil(25*p);i++){
  const sign=drift||(i%2?1:-1);
@@ -40,19 +42,17 @@ function combatFeedback(k,f,v){
  const src=game.f[1-f.id],heavy=v>=380;
  const dir=x>=src.x?1:-1;
  const h=z+(f.down?58:f.z>20?85:136);
- particle('burst',x,y,h,0,0,heavy?134:87,.21,true,{dir});
  for(let i=0;i<(heavy?22:10);i++){
  const a=(Math.random()-.5)*4.1,s=(250+Math.random()*750)*(heavy?1:.7);
  particle('spark',x,y,h,dir*s*Math.cos(a),s*Math.sin(a),2+Math.random()*2,.14+.18*Math.random(),true)
  }
  if(heavy&&z<32&&!['smash','drop','meteor'].includes(src.a?.k))breakGround(x,y,.55,dir);
  if(!z&&src.a?.k==='atk'&&src.seq<4)breakGround(x,y,.28,dir);
- noiseBurst(heavy?.25:.13,heavy?730:1640,heavy?.57:.33)
+ noiseBurst(heavy?.34:.12,(heavy?480:640+f.combo%4*340)*(.78+Math.random()*.5),heavy?.67:.32+Math.random()*.23)
  }else if(k==='swing'){
- particle('arc',x,y,z+125,0,0,v===4||v===5?129:95,.21,true,{dir:d,n:v});
- noiseBurst(.18,1020,.16)
+ noiseBurst(.21,1270,.16,.025)
  }else if(k==='skid'||k==='dash'){
- breakGround(x-32*d,y,k==='dash'?.62:.38,-d);if(k==='dash')noiseBurst(.37,1120,.37)
+ breakGround(x-32*d,y,k==='dash'?.62:.38,-d);if(k==='dash')noiseBurst(.42,1020,.43,.086)
  }else if(k==='wave'&&f.a?.k==='lift'){
  for(let i=0;i<29;i++)particle('float',x+(Math.random()-.5)*850,y+Math.random()*80-40,0,0,0,5+Math.random()*8,.59+Math.random()*.38,true)
  }else if(k==='pressWave'){
@@ -61,10 +61,13 @@ function combatFeedback(k,f,v){
  const power=k==='land'?.78:k==='wave'?clamp(v/225,.95,1.32):k==='wall'?1:1.18;
  breakGround(x,y,power,k==='wall'?(x>640?-1:1):0,k==='wall'?z+88:0);
  shake=Math.max(shake,11*power);
- tone(104,.37,.31);noiseBurst(.43,490,.72);noiseBurst(.32,3620,.21)
+ const meteor=k==='impact'&&game.f[1-f.id].a?.k==='meteor';
+ tone(meteor?76:104,meteor?.7:.37,.24);
+ noiseBurst(meteor?1.15:.55,340+Math.random()*170,meteor?.92:.66);
+ noiseBurst(.26,2370,.16,.058)
  }else if(k==='guard'){
  particle('protect',x,y,165,0,0,0,.8,true)
- }else if(k==='recover')tone(630,.22,.05)
+ }
 }
 function stepDebris(dt){
  for(let i=debris.length-1;i>=0;i--){
@@ -97,7 +100,7 @@ function drawDebris(front){
  }
  case 'dust':{
  const s=(.27+u*1.17)*r;
- c.globalAlpha=(front?.58:.81)*(1-u**1.5);
+ c.globalAlpha=(front?.44:.67)*(1-u**1.5);
  ring(0,0,s*1.25,s*.50,null,0,'#a37a5f');
  ring(-s*.3,-s*.28,s*.91,s*.59,null,0,'#debd93');
  ring(s*.36,-s*.31,s*.68,s*.70,null,0,'#efd1a8');
@@ -109,35 +112,10 @@ function drawDebris(front){
  c.rotate(Math.atan2(-p.vz,p.vx));const l=r*11*(1-u);
  path([[0,0],[-l*.29,-r],[-l,0],[-l*.28,r]],'#fff4a0','#ec7521',1);break
  }
- case 'arc':{
- c.scale(p.dir,1);c.rotate(p.n===4?-.86:p.n===5?.84:(p.n%2?.11:-.26));
- c.translate(36,0);const s=out(u);c.globalAlpha=1-u;
- c.beginPath();c.moveTo(-50,-r*.69);c.quadraticCurveTo(r*1.9*s,-r*.44,r*.81,r*.61);
- c.quadraticCurveTo(r*1.3*s,-r*.2,-50,-r*.69);c.fillStyle='#fffce0';c.fill();break
- }
- case 'burst':{
- c.scale(p.dir,1);c.rotate(p.a*.048);
- for(let j=0;j<11;j++){
- c.rotate(tau/11);const l=r*(.5+out(u)*.89)*(.43+.64*hash(j));
- path([[5,0],[l*.29,-8*(1-u)],[l,0],[l*.33,6*(1-u)]],j%2?'#ff852b':'#fffbd4')
- }
- break
- }
  case 'protect':txt('连击保护',0,-u*60,26,'#671f12');break
  }
  c.restore()
  }
-}
-function wakeShield(f){
- const p=f.rising?1:f.wake/1.5;
- c.save();c.translate(f.x,f.y-f.z);
- ring(0,-108,102,143,'#b5ffffad',2,'#67e6ff26');
- ring(0,0,90,19,'#25cfea',6,null,pi,Math.max(.001,p*tau));
- for(let i=0;i<7;i++){
- const a=i*tau/7+time*4;
- star(Math.sin(a)*81,-122+Math.cos(a)*102,4)
- }
- c.restore()
 }
 function openingCue(t){
  if(t<1)return;

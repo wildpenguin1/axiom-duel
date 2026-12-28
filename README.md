@@ -1,6 +1,6 @@
-# 公理之外 0.3.1
+# 公理之外 0.4.0
 
-- 游戏定名《公理之外》，加入标题字标和游戏图标。
+- 重做牛顿的地面与空中动作。经典奥义在探身期间持续检测抓取，飞行普攻可以中途转向。
 
 ## 源码来源
 
@@ -10,6 +10,6 @@
 
 在此目录运行 node build.cjs，再用浏览器打开 play/index.html。无需 npm 依赖。
 
-构建页面 SHA-256 为 59c1e64d44fab554470e000caa0bf0a356d1b61dd22eb95dd75670f0823d684c。
+构建页面 SHA-256 为 3712a065f0568eb52a59a5abe0eb2f77a7e093a23b303b7c249df5abd509a5ab。
 
 [代码许可](LICENSE) · [素材许可](assets/LICENSE.md) · [免责声明](DISCLAIMER.md)
