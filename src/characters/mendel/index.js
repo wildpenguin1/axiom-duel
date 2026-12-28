@@ -32,6 +32,7 @@ function attack(g, f, o, dt) {
 }
 module.exports = {
   id: 'mendel',
+  unbreakableHold: 'vine',
   name: '孟德尔',
   form: (f) => garden.names[f.traits],
   speed: () => 1,

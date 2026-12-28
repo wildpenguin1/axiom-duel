@@ -37,7 +37,7 @@ function advance(g, f, o, a) {
   const point = { x: o.x, y: o.y - o.z - 107, t: a.t };
   const bound = o.held === 'vine' && !!f.bind;
   // Only our own vines allow follow-ups. The tendril owns the pull and
-  // elevation until release; keep normal damage, protection and escape rules.
+  // elevation until release; keep normal damage, protection and hold rules.
   const reaction = bound
     ? { lock: true, pin: true, push: 0, vz: 0, stun: 0 }
     : { push: a.n === 4 ? 260 : 25, vz: a.n === 4 ? 440 : a.n === 3 ? 325 : 0, stun: 0.46 };

@@ -114,11 +114,19 @@ for (let k = 0; k < 4; k++) {
   f.mp = 4;
   g.start(f, 'ult');
   run(1.3);
+  const mp = o.mp;
+  for (const t of [0, 0.7, 1.9]) {
+    run(t);
+    assert.equal(o.held, 'vine');
+    assert(!g.start(o, 'dodge'));
+    assert.equal(o.cd[2], 0);
+    assert.equal(o.mp, mp);
+    assert(f.bind);
+  }
+  for (let j = 0; j < 120 && o.held; j++) run(1 / 120);
+  assert(!o.held && !f.bind);
   assert(g.start(o, 'dodge'));
-  assert(!o.held);
-  assert(!f.bind);
-  run(1.05);
-  assert(!o.held);
+  assert.equal(o.mp, mp - 1);
 }
 {
   const { g, f, o, run } = make();
@@ -186,13 +194,21 @@ for (const side of [-1, 1]) {
 // Damage through a real vine remains possible until it expires. Punches must
 // not move the victim, steal the bind, or grant a second skill point.
 for (const kind of [1, 3]) {
-  const caught = () => {
-    const s = make();
+  const caught = (id) => {
+    const s = make(id);
     s.f.plants = [seed(s.f, kind)];
     for (let j = 0; j < 300 && !s.o.held; j++) s.run(1 / 120);
     assert.equal(s.o.held, 'vine');
     return s;
   };
+  for (const role of characters) {
+    const { g, o, f } = caught(role.id);
+    const mp = o.mp;
+    assert(!g.start(o, 'dodge'), role.id);
+    assert(o.held === 'vine' && f.bind);
+    assert.equal(o.mp, mp);
+    assert.equal(o.cd[2], 0);
+  }
   {
     const { f, o, g, run } = caught();
     const hp = o.hp, mp = f.mp;
@@ -203,11 +219,16 @@ for (const kind of [1, 3]) {
     assert.equal(f.mp, mp);
     assert.equal(o.held, 'vine');
     assert(!o.vx && !o.vz && !o.juggled);
-    assert(g.start(o, 'dodge'));
+    f.auto = false;
+    const meter = o.mp;
+    assert(!g.start(o, 'dodge'));
+    assert.equal(o.mp, meter);
+    assert.equal(o.cd[2], 0);
+    assert(o.held === 'vine' && f.bind);
+    for (let j = 0; j < 120 && o.held; j++) run(1 / 120);
     assert(!o.held && !f.bind);
-    const after = o.hp;
-    run(0.33);
-    assert.equal(o.hp, after);
+    assert(g.start(o, 'dodge'));
+    assert.equal(o.mp, meter - 1);
   }
   {
     const { f, o, g, run } = caught();
