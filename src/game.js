@@ -130,7 +130,7 @@ class Battle{
  perfect(o){
  if(!precision(o))return false;
  o.a.perfect=true;o.a.crossed=this.behind(o,o.a.ox,o.a.oy);o.wake=1.5;o.mp=Math.min(4,o.mp+1);
- for(let j=0;j<o.cd.length;j++)o.cd[j]*=.5;
+ o.cd[0]*=.5;o.cd[1]*=.5;o.cd[2]=0;
  this.slow=.43;this.emit('perfect',o);return true
  }
  hurt(f,o,dmg,opts={},a=f.a){
@@ -1765,8 +1765,8 @@ function skillNotices(){
   brushBand(-w,-22,2*w,46,'#091529ee',0);
   path([[-w-13,20],[w+33,15],[w-8,22],[-w,24]],counter?'#ff562c':'#4ee8ff');
   txt(counter?'破招':'完美闪避',0,-2,39,color,'center',true,900);
-  rect(-86,26,172,25,'#08172de6');
-  txt(counter?'奥义 +1   冷却重置':'奥义 +1   冷却减半',0,39,16,white);
+  rect(-111,26,222,25,'#08172de6');
+  txt(counter?'奥义 +1   冷却重置':'奥义 +1  技能减半  瞬移就绪',0,39,16,white);
   c.restore()
  }
 }
