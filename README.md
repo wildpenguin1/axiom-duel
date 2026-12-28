@@ -1,299 +1,300 @@
 # 公理之外
 
-横屏格斗游戏。可选牛顿、霍金、爱因斯坦、高斯和孟德尔，支持 1v1 单挑、3v3 接力、镜像对战与自由训练。
+横屏格斗游戏。牛顿、霍金、爱因斯坦、高斯和孟德尔可参加 1v1、3v3 接力、镜像对战和自由训练。安卓与 Windows 支持同版本局域网对战。
 
-## 0.14.4
+[当前版本](01%20当前版本/)　·　[历史版本](02%20历史版本/)　·　[工程文件](03%20工程文件/)　·　[测试记录](04%20测试记录/)　·　[项目资料](05%20项目资料/)
 
-- 孟德尔普通豌豆和奥义的藤蔓均视为抓取。缠绕期间可以继续追击，对手无法替身，尝试替身不会耗豆或进入冷却。
-- 安卓构建 46，Windows 版本 0.14.4.1。局域网双方请使用同一版本。
+# 0.14.4
 
-## 0.14.3
+- 孟德尔的高茎皱粒、矮茎皱粒和奥义藤蔓均按抓取处理。缠绕期间对手无法替身，孟德尔和豌豆可以继续造成伤害。
+- 缠绕期间尝试替身不消耗奥义点，也不会进入冷却。松开后恢复正常判定。
 
-- 修复孟德尔无法用普攻伤害被自己藤蔓缠住的对手的问题。缠绕期间可以追击，不会提前击飞对手。替身仍能解除缠绕。
-- 安卓构建 45，Windows 版本 0.14.3.1。局域网双方请使用同一版本。
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.14.4/AxiomDuel-0.14.4-android-46-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.14.4/AxiomDuel-0.14.4.1-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.14.4)
 
-## 0.14.2
+# 0.14.3
 
-- 双方经虫洞出门后，0.8 秒内可朝任意方向穿过门口。保护结束时仍在门内，需要先离开再进入才会传送。角色仍会受到攻击。
-- 安卓构建 44，Windows 版本 0.14.2.1。局域网双方请使用同一版本。
+- 修复孟德尔普攻命中被自己藤蔓缠住的对手却不扣血的问题。追击不会提前把目标击飞或推走。
 
-## 0.14.1
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.14.3/AxiomDuel-0.14.3-android-45-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.14.3/AxiomDuel-0.14.3.1-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.14.3)
 
-- 孟德尔四段普攻扩大近身判定，缩短起手和衔接时间。弹豆、藤扫、上挑和落掌分别使用独立动作，命中效果落在接触位置。
-- 普攻改用 24 帧新动作，行走使用 8 帧步态。圆粒满额伤害由 1200 调至 1100，皱粒由 500 调至 460，奥义每段伤害约降 8%。
-- 一技能以青色高株、橙色矮苗区分茎高，二技能以绿色圆粒、紫色皱粒区分粒形。充能期间图标保持可见，技能上方不再重复显示文字。
-- 保留三发储存、三株上限和奥义结束回满。局域网双方请同步更新到 0.14.1，安卓构建 43，Windows 版本 0.14.1.2。
+# 0.14.2
 
-## 0.14.0 孟德尔与奥义终结演出
+- 双方穿过爱因斯坦的虫洞后，0.8 秒内任意方向折返都不会再次传送。保护结束时仍在门内，需要先离开再进入。期间照常受到攻击。
 
-- Windows 文件版本 0.14.0.1，安卓构建号 41。联机双方均需更新至 0.14.0。
-- 孟德尔点按一技能切换高茎和矮茎，点按二技能切换圆粒和皱粒。切换不消耗种子，冷却中也可操作。两键互滑在脚下播种，键盘按 K + L，Xbox 按 Y + B，PlayStation 按三角 + 圆圈。两键共享 3 发，每 6 秒恢复 1 发。场上最多 3 株，每株命中最多回 1 点奥义。
-- 高茎远程单发，可对空。矮茎近程持续攻击，只打地面。圆粒 3 秒成熟，伤害高。皱粒 1.2 秒成熟，带抓取。幼苗有 300 点生命，成熟后不可破坏。
-- 4 点奥义发动「自由组合定律」。当前性状视作显性，16 株按 9∶3∶3∶1 分布，已有植株额外参战。施法持续 5 秒，孟德尔有金刚体，仍会受伤。结束时回满种子，按同一比例独立抽取两株普通幼苗。
-- 七张奥义终结图沿用原构图，新增胶片颗粒和短促的镜头震动与曝光变化。中文主字幕下方配角色所属国家的语言，历史国家按游戏设定沿用对应现代国家的语言。无明确对应国家或语言失传时用英语。牛顿、霍金采用英语，爱因斯坦、高斯和孟德尔采用德语。
-- 从暂停菜单重新开始时重新抽取随机位，固定席位不变。随机仍等概率，允许抽回原角色。训练中的快速重置保留当前对手。
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.14.2/AxiomDuel-0.14.2-android-44-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.14.2/AxiomDuel-0.14.2.1-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.14.2)
 
-## 0.13.5 联机换人与输入修复
+# 0.14.1
 
-- Windows 和安卓都需要更新到 0.13.5。Windows 文件版本为 0.13.5.1，安卓构建号为 40。
-- 联机暂停和继续消息携带回合号。3v3 换人时，即使一方还在播放上一轮终结画面，也会记住对方在下一轮按下的暂停。双方都暂停时，需要双方都解除才继续。
-- 键盘和鼠标同时按同一招时，松开最后一个按键才结束。倒计时结束时仍按住的操作会在开战后响应，提前松开的操作不触发。
-- Windows 修复 XInput 快速点按可能丢失，以及鼠标轻微移动打断手柄长按的问题。
+- 孟德尔四段普攻扩大近身判定，缩短起手，命中特效落在接触位置。普攻改用 24 张动作，行走改为 8 帧步态。
+- 用青色高株、橙色矮苗、绿色圆粒和紫色皱粒区分性状。构建 43 移除技能区上方的文字栏。
+- 豌豆和奥义伤害约降低 8%，保留三发储存、场上三株和奥义结束补满。
 
-## 安卓 0.13.4 · 构建 39
+[安卓 APK 43](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.14.1/AxiomDuel-0.14.1-android-43-original.apk) · [Windows EXE 0.14.1.2](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.14.1/AxiomDuel-0.14.1.2-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.14.1)
 
-- 修复触屏跟踪中断时摇杆与技能可能被提前松开的问题。移动、长按和滑动闪避按手指分别跟踪。同一按键有多根手指按住时，最后一根松开才结束操作。
-- 保留原有受击、收招和技能冷却。联机协议仍为 0.13.4，已装同版 Windows 客户端的玩家无需更新电脑端。
+# 0.14.0
 
-## Windows 安装与操作
+- 新增孟德尔。点按切换豌豆性状，两键互滑原地播种。四种组合分别对应远近攻击、伤害和抓取，幼苗成熟前可以拆除。
+- 新增奥义「自由组合定律」。16 株豌豆按 9∶3∶3∶1 协同攻击，场上的植株额外参战。结束后补满种子，留下两株随机幼苗。
+- 翻修七张奥义终结图，保留原构图，加入双语字幕、胶片颗粒和短暂的镜头轻晃。
+- 修复暂停后重新开始没有重新抽取随机角色的问题。固定位置不变，随机位仍可能抽回原角色。
 
-双击 `公理之外.exe` 启动。适用于安装了 Microsoft Edge WebView2 Runtime 和 .NET Framework 4.8 的 64 位 Windows 10 / 11。游戏资源随包提供。首次运行在当前用户的 `%LOCALAPPDATA%\Programs\AxiomDuel` 下建立独立目录，并尝试添加开始菜单快捷方式。若单位策略禁止创建快捷方式，可继续双击原 EXE。无需管理员权限。
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.14.0/AxiomDuel-0.14.0-android-41-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.14.0/AxiomDuel-0.14.0.1-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.14.0)
 
-收到同一来源的新版 EXE 后双击即可。启动器只检查上述固定目录中本游戏的版本，较新时先在同目录复制并校验，再替换主程序。若游戏正在运行，新包会等待退出再更新并启动。保留本地设置，旧包不会降级，不在后台联网下载更新。卸载时退出游戏，删除该专用目录和开始菜单的「公理之外」快捷方式即可。
+# 0.13.5
 
-- 鼠标可以点击选项和屏幕按钮。战斗中隐藏光标，按 Esc 暂停，F11 切换全屏。
-- 手柄按任一键开始使用。左摇杆或十字键移动、选择菜单，长按技能与触屏一致。手柄断开时释放按键。键鼠和手柄按最近一次操作切换提示。驱动将 PS 手柄模拟成 Xbox 时按 Xbox 显示，未识别品牌的标准手柄按右侧按键位置显示。
-- Windows 与安卓同版本可互相建房，支持 1v1 和 3v3。两端需连接同一可信局域网，可自动发现或输入房主地址。防火墙或网络隔离可能阻止连接。
+- 修复 3v3 换人期间双方暂停状态不一致的问题。
+- 修复键鼠同时按住同一招时提前松手、手柄快速点按丢失和鼠标轻微移动打断长按的问题。
 
-| 功能 | 键盘 | Xbox | PlayStation |
-| --- | --- | --- | --- |
-| 移动 | WASD | 左摇杆 / 十字键 | 左摇杆 / 十字键 |
-| 普攻 | J | X | □ |
-| 一技能 | K | Y | △ |
-| 二技能 | L | B | ○ |
-| 奥义 | U | RB | R1 |
-| 闪避或替身 | I | A | × |
-| 确认 / 返回 | Enter / Esc | A / B | × / ○ |
-| 暂停 / 继续 | Esc | 菜单 | OPTIONS |
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.13.5/AxiomDuel-0.13.5-android-40-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.13.5/AxiomDuel-0.13.5.1-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.13.5)
 
-### Windows 构建与验证
+# 0.13.4
 
-在项目根目录运行 `./windows/build.ps1`。脚本从安卓清单和联机源码读取版本，下载并校验指定的 WebView2 SDK，使用系统 .NET Framework 编译器打包。同一游戏版本只更新 Windows 客户端时递增 `-Revision`，例如 `./windows/build.ps1 -Revision 2`。版本号的第四段仅用于 Windows 更新。
+- 推出 Windows 单文件版，支持同版本安卓联机、本地升级、键鼠操作和手柄热插拔。
+- 下调霍金的黑洞爆炸伤害。普通连段最多造成 4500 点伤害，接入奥义后整套最多造成 6000 点。
+- 修复安卓多指操作时摇杆、长按和滑动闪避可能提前松开的问题。
 
-运行 `./windows/build.ps1 -Verify` 在 `.build/win` 内独立验证更新、隐藏窗口输入与联机。验证需要 `.build/jdk-17*/bin` 下的 JDK 17。测试副本只使用本机回环地址，安卓 Java 端按脚本回应选人、输入和校验消息。实体设备仍需另测手柄驱动、网络和防火墙。
+[安卓 APK 39](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.13.4/AxiomDuel-0.13.4-android-39-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.13.4/AxiomDuel-0.13.4.1-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.13.4)
 
-## 0.13.4 霍金 · 连击保护
+# 0.13.3
 
-- 黑洞蒸发和引爆的基础伤害由 2000 调至 1500，满质量融合由 2400 调至 1800。满质量融合再引爆合计 3278。普攻与事件视界的基础伤害不变。
-- 霍金普通连段最多造成 4500 伤害，事件视界命中后该连段的总上限升至 6000。达到上限立即保护，最后一击只扣到上限。倒地未起身时补炸仍计入同一连段。
-- 局域网双方请安装 0.13.4。
+- 高斯的正态波抵达最远点或墙边后折返，可将对手带回身前。长按乘浪时可以对空。
+- 调整近战普攻判定，让攻击范围贴合作图轨迹。测量线形成与三角闭合时，地面目标会短暂僵直。
 
-## 0.13.3 高斯 · 正态波往返
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.13.3/AxiomDuel-0.13.3-android-37-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.13.3)
 
-- 近战按作图笔画与量角器外沿判定，首段擦边命中后仍能接双弧和后续普攻。远程起手距离不变。
-- 正态波在最远点或墙边折返。被击飞的对手从去程前坡越过波峰，沿回程前坡返回，可替身，霸体不会被强行拖走。一次往返共用十段伤害。短按留在原地，回程收尾前 0.24 秒可预按普攻。长按浮空乘浪返回原位，途中仍可原地放点。
-- 测量线、三角领域与短按波只对地面目标生效。线段形成与三角闭合的瞬间分别对范围内的地面目标造成 0.22 秒原地硬直，不增加伤害和数列，离开后再进入不会重复硬直。长按波可以对空。
-- 局域网双方请安装 0.13.3。
+# 0.13.2
 
-## 0.13.2 虫洞与高斯连招
+- 修复爱因斯坦替换第三扇虫洞时没有传送，以及出门后立即被送回的问题。
+- 高斯的测量点可存三发，每 3.5 秒补一发。测量线和三角领域使对手减速 30%，离开后持续半秒。
+- 高斯普攻首段增加硬体，改善近战循环和远程接奥义的衔接，重做数列配对与求和演出。
 
-- 爱因斯坦从第二扇虫洞开始，每次短按放门都立即回到前一扇门。第三扇替换最早的一扇。普通通行落在门中心，保留角色朝向。双方出门后至少 0.25 秒不能再传送，且必须离开门口后再进入，停在门上不会弹回。出门仍能被攻击，长按穿越仍按门的朝向出手。
-- 高斯「大地测量」改为每 3.5 秒补一发，最多三发。线段和三角内的敌人移速降低 30%，离开后减速再持续半秒，区域伤害立即停止。三角领域持续 8 秒。
-- 高斯近战与远程普攻首段均为硬体，可顶住普通攻击，仍会受到伤害。近战第五段击飞后继续普攻，下一笔反向画基线，命中浮空目标时拉回近身。保留原伤害、替身和落地保护。
-- 远程普攻命中后，趁对手仍在受击时衔接「等差数列求和」，抓取距离可覆盖末段击退。单独施放的距离、数列消耗、满层禁替身和冷却不变。
-- 求和奥义以正十七边形、圆规与数列配对演出，最后显示实际累计伤害，结算不追加伤害。
-- 本版更新了对战判定，局域网双方都需要安装 0.13.2。
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.13.2/AxiomDuel-0.13.2-android-36-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.13.2)
 
-## 0.13.1 联机画面与高斯调整
+# 0.13.1
 
-- 局域网对战分开处理操作采样与战斗推进。网络抖动时保留少量已收到的操作，减少画面停顿后突然快进。双方需更新到同一版本。
-- 移除角色间的自动推挤，可以从对手身边或身前穿过。保留招式的抓取、击退和替身换位。
-- 测量线、三角领域、普攻末段的持续扣血与短按正态波的后续伤害保留音效和数字，不打断动作、不震屏。
-- 高斯「大地测量」单发充能从 8 秒缩短到 4 秒。三角领域存在时继续充能，领域消失后才能再次放点。
+- 调整联机操作采样和战斗推进，减少网络抖动时的画面停顿。
+- 移除角色间的自动推挤，解决纵向交错时人物突然换位的问题。
+- 缩短测量点充能时间，高斯的持续伤害保留数字与音效，取消反复受击和震屏。
 
-## 高斯 · 尺规作图
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.13.1/AxiomDuel-0.13.1-android-35-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.13.1)
 
-- 高斯每次有效命中积累 1 层整数数列，最高 100 层。25 层移速提高 10%，50 层普攻末段附加持续伤害，75 层解锁远程作图。五段普攻依次作基线、双弧、半圆、中垂线和正十七边形。替身不消耗数列，冷却 15 秒，普通闪避仍为 10 秒。
-- K「大地测量」只能原地放点。存三发，每 3.5 秒补一发。命中区域减速 30%，不叠加。两点连线每秒打 5 次，每次 20。三点成域每秒打 6 次，每次 25。领域持续 8 秒，期间禁止放点，到期清空。
-- L「正态分布」短按发波，长按 0.12 秒浮空乘浪，有霸体，可被对空抓取。两种波命中均可击飞并往返带人，收尾后可接普攻。命中最多 10 段，每段 80。乘浪期间也能在当前位置放点。
-- U「等差数列求和」至少 1 层可用，逐项实时伤害，求和本身不再扣血。替身后只汇总已命中的前缀。落空保留原层数的一半，向下取整。普通释放冷却 20 秒，满层释放冷却 10 秒，命中禁替身，总伤害 5050。再次攒满不会缩短已有冷却。
-- 接力每 25 层换 1 豆，留场保留精确层数，奥义终结额外获得 25 层。训练设置可练习测量、远程普攻、满层终结和求和替身。局域网双方请安装同一版本。
-- 高斯的数值集中在 `src/characters/gauss/config.js`，作图判定与绘制共用 `construction.js` 的轨迹。测量场、正态波、奥义、动作和人机决策分别维护。
+# 0.13.0
 
-## 0.12.0 安卓局域网对战
+- 新增高斯。命中积累数列，达到不同层数后提升移速、追加持续伤害或开启远程普攻。
+- 新增测量连线、三角领域和正态波。奥义「等差数列求和」逐项扣血，最后汇总实际伤害。
 
-1. 两台设备安装同版游戏，连接同一 Wi-Fi，或让一台连接另一台的热点。打开首页「局域网对战」。
-2. 房主创建 1v1 或 3v3 房间。另一台点「查找房间」选择对应地址，或手动输入房主显示的局域网 IPv4 地址。房主核对后点「允许加入」。
-3. 各自点卡片选人或保留随机位，点「准备开战」。双方都准备后才交换首发，后备只在换人时传递。3v3 队内角色不重复。房主为 P1，加入方为 P2，自己的血条标「我」。
-4. 双方均可暂停，双方解除后才继续。掉线后返回联机大厅重新建房，不计胜负，不支持断线续局。
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.13.0/AxiomDuel-0.13.0-android-34-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.13.0)
 
-安卓和 Windows 原生层使用本地 IPv4 广播发现（UDP 39421）及点对点传输（TCP 39420，关闭 Nagle）。无需登录和外网服务器。仅在可信网络使用，不提供加密和防篡改保障。设备启用访客网络、终端隔离或禁止本地网络访问时可能无法连接。手动输入可绕开广播限制，不能绕开终端隔离。
+# 0.12.0
 
-每秒交换 60 组操作，按房主、客机的固定顺序执行，每组推进两个 1/120 秒战斗步。对方操作迟到时等待并限制积压，每秒比较关键战斗状态。延迟提示包含两端处理时间。两端本地模拟完整战斗，镜头、怀表、空间虚影和技能反馈按本机视角显示。
+- 新增安卓局域网 1v1 和 3v3，支持自动发现房间与手动输入地址。双方独立选人，后备角色换人时才揭晓。
+- 修复霍金奥义动画和终结图播放期间背景音乐中断的问题。
 
-霍金「无声奇点」演出和奥义图保持战斗配乐连续播放，保留原碎裂音效。爱因斯坦时停和后台静音规则不变。
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.12.0/AxiomDuel-0.12.0-android-33-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.12.0)
 
-## 0.11.4 角色立绘与奥义图
+# 0.11.4
 
-- 牛顿的经典力学、万有引力分别使用独立立绘和终结画面。爱因斯坦的立绘改为车站与怀表场景，霍金的立绘改为剑桥庭院与引力透镜场景。
-- 牛顿和霍金的奥义图采用全幅插画，招式名与台词置于下方。保留原有终结音效、回放与接力换场时序。
+- 重绘牛顿两种形态、爱因斯坦和霍金的角色立绘。
+- 更新牛顿的两张奥义图和霍金的终结图，保留霍金指尖凝聚黑洞的动作。
 
-## 0.11.3 技能手感与接力调整
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.11.4/AxiomDuel-0.11.4-android-32-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.11.4)
 
-- 长按分支在 0.12 秒触发。牛顿经典形态的动量爆发蓄满需要 1 秒。
-- 霍金黑洞每 5 秒恢复一发，辐射最多存两发，每 7 秒恢复一发。第二次释放不重置正在进行的补充。
-- 爱因斯坦常态二技能增加己方按键提示和音效，留表后显示回溯倒计时。
-- 天体坠落每次冲击覆盖牛顿左右各 900 个单位和整个纵深。可替身，无敌结束后仍可能被后续冲击命中。
-- 接力胜者保留爱因斯坦形态，牛顿变身仍重置。奥义终结的胜方下一轮额外获得一豆，最多四豆。
+# 0.11.3
 
-## 0.11.2 虫洞与自由训练
+- 缩短长按触发时间，霍金二技能改为储存两发，增强爱因斯坦回溯和放置虫洞的操作反馈。
+- 调整牛顿陨石覆盖范围并允许替身。接力时爱因斯坦保留形态，奥义终结额外奖励一点奥义。
+- 随机位置在开战前隐藏角色身份。
 
-- 双门连通后，敌我从任意方向走入门口都能传送，出门保护与落点规则见 0.13.2。
-- 自由训练的木桩和人机对手血量打空后立即回满，保留连击与伤害统计。专门的终结练习仍可击杀。
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.11.3/AxiomDuel-0.11.3-android-31-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.11.3)
 
-## 0.11.1 人机战术与双生子
+# 0.11.2
 
-- 人机从对手已经走过的轨迹估计速度，看到闪避或替身后估计反击机会。难度影响判断、追击、预判和失误，不增加血量、伤害或奥义点。
-- 接力对局中，人机会考虑剩余阵容、留豆和残血收尾。三名角色保留各自的连招与防守逻辑。
-- 爱因斯坦常态时间一技能短按召唤青年。去程未命中就跑到板边，回程追随本体。任一段首次命中后停步连打三拳，末段挑飞，整次最多获得一豆。替身可以躲掉后续拳。时停领域仍高速往返。
-- 回溯后提供 0.1 秒落点保护，主动攻击解除。若记录时已有更长保护，沿用较长时间。
+- 修复虫洞从不同方向进入时的传送判定。自由训练的对手生命归零后自动回满。
 
-## 0.11.0 接力与击杀演出
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.11.2/AxiomDuel-0.11.2-android-30-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.11.2)
 
-- 首页按 3 进入接力。玩家可安排两队顺序，每队三位不同角色。点头像换人，选中同队已有角色会交换位置。手选的位置自动固定，点下方按钮可解锁。按 R 或点「全部随机」将双方所有位置改为随机，也可以单独设置一队或一个位置。随机位置显示黑色剪影，开战时抽取，角色出场时揭晓。
-- 3v3 不限时，胜者继续出场。生命低于 1300 时补到 1300。双方各自保留奥义点，败方下一位满血登场，胜方爱因斯坦保留形态，冷却、状态及场上物件重置。先击败对方三人获胜。
-- 单挑可分别随机双方角色。普通击杀和奥义击杀都有慢动作落地、近景和胜利姿势。奥义击杀每轮都会暂停战斗播放奥义图，返回击杀帧后再落地。接力中途自动转场，最后一轮才显示结算按钮。
+# 0.11.1
 
-## 开源许可与免责声明
+- 为牛顿、霍金和爱因斯坦分别调整人机战术，接力时考虑剩余阵容和奥义储备。
+- 青年爱因斯坦命中后停步连打并挑飞对手。回溯落点新增 0.1 秒保护。
 
-**官方版本永久免费，项目方永不商业化。** 第三方可按下列许可商用，并自行承担其发行、运营与售后责任。
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.11.1/AxiomDuel-0.11.1-android-29-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.11.1)
 
-| 内容 | 许可 | 再发布时的主要要求 |
-| --- | --- | --- |
-| 程序代码、构建脚本、测试和配套技术文档 | [MIT](LICENSE) | 在软件副本或实质性部分中保留版权与许可声明 |
-| 原创插画、角色图集、技能图标、游戏台词等 | [CC BY 4.0](assets/LICENSE.md) | 注明作者、来源、许可与修改情况，保留相关声明 |
+# 0.11.0
 
-同时分发代码和素材时，请分别遵守两种许可。项目按现状提供，在法律允许的最大范围内不提供担保、不承担责任。详见[开源与免责声明](DISCLAIMER.md)及[素材署名示例](assets/LICENSE.md#如何署名)。
+- 新增 3v3 接力，可固定出场顺序或让部分位置随机。换人继承奥义点，残血胜者获得少量恢复。
+- 击杀后镜头拉近，败方慢动作落地，胜者摆出胜利姿势。接力中的每一轮都能触发奥义终结图。
 
-## 0.10.0 爱因斯坦与长按响应
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.11.0/AxiomDuel-0.11.0-android-28-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.11.0)
 
-爱因斯坦从时间形态开始，每次消耗 4 豆发动领域，结束时强制切换另一形态。物理名词是招式创作灵感，回溯、时停与穿越为游戏虚构效果。两套终结台词为原创。
+# 0.10.3
 
-| 操作 | 时间 | 空间 |
-| --- | --- | --- |
-| J | 中年近战五段，老年在场时同步远程支援 | 攻击命中短暂减速，重复命中刷新 |
-| K | 点按青年冲出后返回，长按老年跟随 6 秒。已有一位时只召另一位 | 前方近处抓到身前，远处轻拉 |
-| L | 暗中留表 5 秒，再按、到期或致命伤时回溯。恢复生命、位置、K、闪避和自身效果，豆取前后较大值 | 点按放最多两扇有朝向的永久门，第三扇替换最早一扇。双门敌我可用，击飞入门在出口短暂抓取，飞行物不传送 |
-| 长按 L | 与点按相同 | 至少一门时霸体遁入，从旧到新逐门攻击。露头可被抓出，只关闭当前门。布门 1 秒、穿越 8 秒分别计时 |
-| U | 时停 4 秒，K、L 共用常态对应冷却。就绪自动召唤青年、老年，后续转好可手动补放。每位最多回 1 豆，结束统一结算 | 6 秒内移动虚影，本体固定免伤。K 沿连线折叠，长按拉向本体并抓取，L 瞬发斩击原地禁锢。对手仅在攻击时看见虚影 |
+- 调整虫洞与人物的前后遮挡。放置第二扇虫洞时立即传送。
+- 修正爱因斯坦时停期间滑行和走路动作不自然的问题。
 
-时停不覆盖对方已有的无敌保护。开领域会清除自己的怀表与普通分身，常驻虫洞保留。自由训练的暂停面板可直接练习对应形态。
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.10.3/AxiomDuel-0.10.3-android-27-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.10.3)
 
-- 长按分支统一为 0.12 秒，牛顿经典砸地仍按蓄力时长计算。
-- 人机会根据可见的敌方黑洞和融合轨迹尝试避开爆炸。霍金优化预判引爆、落点和普攻接事件视界的判断。
+# 0.10.2
 
-## 0.9.0 首页、选人与霍金
+- 调整爱因斯坦的站姿与施法动作，重做回溯标记、虫洞漩涡、时停褪色和空间曲网效果。
 
-- 首页用左右箭头切换出战角色，点击名字查看技能。角色列表、角色详情和赛前选人共用分页选择器，每页最多 10 人。玩家和对手可分别选择，也可同角色对战。
-- 选择器支持点击卡片、方向键移动、Page Up / Page Down 翻页、回车确认、Esc 返回。数字键 1 到 9 和 0 快选本页第 1 到第 10 位。
-- 霍金可以移动普攻，一技能增加到三发。所有黑洞爆炸命中均会将对手吸向爆心。普攻命中接奥义时，发射前摇从 0.64 秒缩短到 0.34 秒。空放、替身、无敌和连击保护仍按原规则处理。
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.10.2/AxiomDuel-0.10.2-android-26-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.10.2)
 
-## 0.8.4 霍金黑洞自然融合
+# 0.10.1
 
-- 同一名霍金的两个引力圈一接触，黑洞就开始缓慢靠近。两颗满质量黑洞在同一横线上相距 416 即可触发。长按一技能前投 480 后原地补一颗，场地足够时仍可分开放置。
-- 自由训练中选择「双星融合」即可观察自然靠近和爆炸，也可按二技能加速。
+- 更新爱因斯坦两张奥义图的台词，让光速、时间膨胀和光线偏折呼应战斗结果。
 
-## 0.8.3 霍金黑洞伤害
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.10.1/AxiomDuel-0.10.1-android-25-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.10.1)
 
-- 自然蒸发和二技能引爆的基础伤害从 1400 提高到 2000。融合伤害为 2000 加上 400 乘以合并后质量，半质量为 2200，满质量为 2400。
-- 满质量自然融合起手，再用二技能引爆剩余黑洞。两次连续命中共造成 4370 伤害（2400 + 1970），约占满血的 33.6%。第二次爆炸按连击规则衰减，连段累计伤害超过 4500 后触发保护。
+# 0.10.0
 
-## 0.8.2 霍金黑洞伤害
+- 新增爱因斯坦。时间形态可召唤青年与老年分身、记录状态并回溯，空间形态可扭曲距离、设置虫洞。
+- 加入时间与空间领域。时停结束时统一结算伤害，空间领域内可操控隐形投影，领域结束后切换形态。
+- 缩短长按响应时间，改善人机躲避黑洞和预判引爆的表现。
 
-- 自然蒸发和二技能引爆的基础伤害从 690 提高到 1400。
-- 融合伤害随合并后的质量提高，基础伤害为 1400 加上 600 乘以质量，满质量从 940 提高到 2000。
-- 两颗黑洞自然融合后，用二技能引爆留下的黑洞。两次爆炸连续命中且没有其他攻击时，满质量起手共造成 3379 伤害，约占满血的 26%。
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.10.0/AxiomDuel-0.10.0-android-24-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.10.0)
 
-## 0.8.1 战斗反馈与霍金
+# 0.9.0
 
-- 闪避有蓝色轨迹，替身有金色碎片与绕背轨迹，成功触发时显示玩家编号和按键反馈。暂停教学改为通用操作。
-- 霍金受击后始终坐在轮椅上，轮椅随冲击后倾、浮空、落地并复位。移速系数保持 0.78。
-- 黑洞融合和蒸发爆炸延长浮空。近距离可接普攻，远端命中要先移动到普攻范围。普攻接上后恢复通常的浮空规则。
+- 重做首页、角色详情和分页选人，支持从首页直接切换出战角色。
+- 霍金可以移动普攻，黑洞增加到三发，爆炸将对手拉向中心，改善普攻接奥义的衔接。
 
-## 0.8.0 角色与对战
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.9.0/AxiomDuel-0.9.0-android-23-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.9.0)
 
-- 首页「角色列表」可看完整立绘和技能。牛顿有经典力学、引力地面、引力空中三页。
-- 进入「人机对战」或「自由训练」后分别选择玩家和对手。两边可以选同一角色。暂停时可重新选人。
-- 简单、中等、困难、噩梦四档共用同一套生命、伤害和冷却规则。默认中等，噩梦沿用原版牛顿的反应节奏。难度影响预判、闪避、追击和连招间隔。训练默认木桩，可在暂停时切换为所选难度的人机。
-- 键盘按 C 查看角色，回车进入对战选人，T 进入训练选人。选人时用 1、2 切换双方角色，左右键切换难度，回车确认，Esc 返回。
-- 牛顿经典力学奥义在擒抱起手时扣 4 豆，落空或被闪避也不返还。低血量变身仍扣 2 豆。
-- 霍金以「事件视界」击败对手后出现专属奥义图，可在结算界面重播。「宇宙允许你逃跑。视界之内，不再有远方。」是游戏原创台词。
+# 0.8.4
 
-## 霍金与事件视界
+- 同一名霍金的两颗黑洞在引力圈相交时开始自然靠近并融合。
 
-霍金平时坐在电动轮椅上，只有奥义会离椅升空。移速为基础值的 78%。
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.8.4/AxiomDuel-0.8.4-android-22-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.8.4)
 
-| 操作 | 效果 |
-| --- | --- |
-| J 脉冲 | 四段均可移动，速度为霍金平时的 60%。前两段从屏幕发射微型黑洞，后两段由椅背后的引力手上托、前推，可对空。普攻特效不占场上黑洞名额 |
-| K 黑洞 | 最多储存三发，每 5 秒补一发。点按原地放置，按住 0.12 秒沿起手朝向投出 480 个场地单位。遇到边界直接放在墙边，消耗一发 |
-| L 霍金辐射 | 场上没有黑洞时原地生成较小黑洞，一颗时立即蒸发，两颗时强制靠近并融合。沿途扫到对手时向碰撞中心短拉一次，最多 40 个场地单位，牵引本身不造成伤害或硬直。可存两发，每 7 秒补一发 |
-| U 事件视界 | 消耗 4 点奥义，升空后在指尖聚合双星，向前发射。命中进入静默、破裂演出，落空可被反击 |
-| I 闪避或脱身 | 使用通用闪避与脱身规则，奥义已锁定后不可脱身 |
+# 0.8.3
 
-我方黑洞的蓝环上有两颗圆形光点，地面为实线。对方黑洞的红环上有三枚尖刃，地面为虚线。两侧光环反向旋转。双方各自最多保留两颗黑洞，放置第三颗时引爆本方最早的一颗。敌我黑洞不互吸、不融合，二技能只控制自己的黑洞，牵引和伤害仅作用于对手。黑洞牵引对手，不造成接触伤害，可通过移动挣脱。同方两颗黑洞的地面引力圈接触后，双方先慢后快地靠近，质量较小的一颗移动得更远。核心相撞时爆炸一次并合成一颗，质量不超过一技能初始值。自然靠近期间仍会蒸发。满质量自然蒸发用时 7 秒。自然蒸发、主动引爆、第三颗引爆、自然融合及强制融合的爆炸命中后，在 0.12 秒内将对手吸向爆心并浮空，正常命中增加 1 点奥义。爆炸范围外的对手不会被吸入。破招与完美闪避仍按通用规则奖励。
+- 黑洞蒸发和引爆的基础伤害提高到 2000，满质量融合伤害提高到 2400。
 
-选择霍金进入自由训练，打开训练设置可直接练习蒸发、融合和奥义终结。选择霍金为对手则可练习闪避三种攻击。
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.8.3/AxiomDuel-0.8.3-android-21-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.8.3)
 
-## 0.6.1 游戏音乐
+# 0.8.2
 
-主页播放《星轨序曲》。战斗曲《相位游走》《惯性回廊》《等时摆》每三局随机排列一次，连续两局不会重复。每局选定一首循环播放，暂停和训练重置保留当前曲目。主页和暂停菜单可单独开关音乐。浏览器限制自动播放时，点按主页即可开始播放。
+- 黑洞蒸发和引爆的基础伤害提高到 1400，融合伤害随合并后的质量增加。
 
-配乐使用苏诺之音生成的原创 AI 音乐制作。发布者确认有权将本批曲目按 CC BY 4.0 公开，允许署名后改编、分发和商用。详见[配乐来源、曲目和署名示例](assets/LICENSE.md#游戏配乐的来源和授权)。
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.8.2/AxiomDuel-0.8.2-android-20-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.8.2)
 
-音频文件两端各保留约半秒循环缓冲。游戏按 [loops.json](assets/music/loops.json) 中的起点和时长（秒）播放，复用时请按同样区间循环。
+# 0.8.1
 
-## 本地运行
+- 强化闪避和替身反馈，调整霍金坐姿受击、黑洞投放与归属判定，改善爆炸后接普攻的手感。
 
-在项目根目录运行 `node build.cjs`，用浏览器打开生成的 `play/index.html`。美术图集已包含在仓库中，构建与战斗逻辑测试无需安装 npm 依赖。
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.8.1/AxiomDuel-0.8.1-android-19-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.8.1)
 
-| 动作 | 键位 |
-| --- | --- |
-| 移动与朝向 | WASD |
-| 普攻与连续攻击 | J，按住连打 |
-| 一技能、二技能 | K、L |
-| 奥义或变身 | U |
-| 闪避或受击替身 | I，配合方向键 |
-| 暂停、训练设置 | Esc |
-| 训练重置 | R |
+# 0.8.0
 
-## 0.6.0 玩法
+- 新增角色列表、双方选人、镜像对战和四档人机难度。牛顿和霍金的技能、数值与演出拆分为独立模块。
+- 加入霍金专属奥义图，牛顿经典力学奥义改为起手时消耗奥义点。
 
-- 准备时可提前推摇杆，开局立即移动。准备时按攻击或技能键只显示按压反馈。
-- 双方各有 13000 生命、2 点奥义。经典力学形态生命低于 6500 后可消耗 2 点奥义切换到万有引力。
-- 万有引力的第 4～6 段普攻沿出手方向直线飞行。引力弹弓抓住对手后，甩出并拉回到原地 4A 的射程内。靠墙时会反弹。对手可用替身脱出。
-- 闪避和替身共用 10 秒冷却。完美闪避成功立即刷新闪避。起身、替身收招、完美闪避后的保护最多 0.75 秒，出招即解除。
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.8.0/AxiomDuel-0.8.0-android-18-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.8.0)
 
-## 角色开发
+# 0.7.1
 
-游戏的角色入口是 [角色注册表](src/characters/index.js)。牛顿和霍金分别拥有独立的技能、AI、立绘、图标、特效和训练预设。角色代码引用公共规则，角色之间不互相导入。
+- 修正霍金的轮椅坐姿，完善引力长臂普攻和离椅升空的奥义动作。
 
-| 需求 | 牛顿 | 霍金 |
-| --- | --- | --- |
-| 改伤害、范围、冷却与时机 | [config.js](src/characters/newton/config.js) | [config.js](src/characters/hawking/config.js) |
-| 改招式与形态 | [技能](src/characters/newton/skills.js)、[经典力学](src/characters/newton/classic.js)、[万有引力](src/characters/newton/gravity.js) | [技能](src/characters/hawking/skills.js)、[黑洞](src/characters/hawking/blackhole.js) |
-| 调人机策略 | [ai.js](src/characters/newton/ai.js) | [ai.js](src/characters/hawking/ai.js) |
-| 查角色信息、技能说明与训练入口 | [view.js](src/characters/newton/view.js) | [view.js](src/characters/hawking/view.js) |
-| 改奥义演出 | [ultimate.js](src/characters/newton/ultimate.js) | [ultimate.js](src/characters/hawking/ultimate.js) |
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.7.1/AxiomDuel-0.7.1-android-17-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.7.1)
 
-### 调整数值
+# 0.7.0
 
-时间单位为秒，距离使用场地坐标，伤害是连击衰减前的基础值。牛顿冲撞看 `classic.dash`，蓄力砸地看 `classic.smash`，地空共享冷却看 `gravity.oneCD` 和 `gravity.twoCD`。霍金黑洞牵引看 `fieldForce.pull` 和 `fieldForce.maxPull`，蒸发时间看 `horizon.life`，融合和蒸发伤害看 `blast`。技能页和战斗按钮从同一份配置读取冷却。
+- 新增霍金和双黑洞机制。可以放置黑洞、引爆或融合，并发动奥义「事件视界」。
 
-[公共规则](src/core/rules.js)负责抗打断、移动与破招判定。[难度](src/core/difficulty.js)定义四档决策节奏。[战斗循环](src/battle.js)管理输入、受击、保护、计时与胜负。保持每帧处理顺序，特别是停顿、独占演出、黑洞、比赛计时、飞行物与双方动作。
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.7.0/AxiomDuel-0.7.0-android-16-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.7.0)
 
-### 新增角色
+# 0.6.1
 
-1. 在 `src/characters/<id>/` 创建模块，参考 [霍金入口](src/characters/hawking/index.js) 或 [牛顿入口](src/characters/newton/index.js)。定义唯一的 `id`、名字、技能标签、抗打断、消耗和冷却。用 `createState()` 为每个出战者创建私有状态，避免镜像对局共享数组。
-2. 实现 `cast(game, f, key)`、`attack(game, f, opponent, dt)` 和 `ai(game, f, opponent, dt)`。使用 `game.act`、`game.hurt` 和 `game.botAction` 接入共用判定。可选的 `beforeClock` 按角色执行，`projectiles` 每个注册角色每帧执行一次。
-3. 在 `view.js` 实现绘制、技能图标、立绘定位、技能页、三项训练预设、对手练习与终结演出。将独立图片写入角色入口的 `images`，路径相对 `assets/`，图片键须全局唯一。图集仍由 `assets/compiled/bounds.json` 索引。
-4. 在注册表数组末尾加入 `require('./<id>/index.js')`，选人和角色列表会读取新条目。首页依注册顺序逐个切换角色。构建只支持字面量相对路径的 CommonJS 导入，需写出 `.js` 扩展名。
-5. 在 `.gitignore` 逐项放行新增游戏文件。运行 `node build.cjs` 和下方测试，验证双方互换、同角色对局、四档人机、训练和奥义回放。
+- 加入首页配乐和三首随机循环的战斗音乐。
 
-## 测试
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.6.1/AxiomDuel-0.6.1-android-15-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.6.1)
 
-在根目录运行 `node --test "tests/*.cjs"`，建议使用 Node.js 22 或更高版本。
+# 0.6.0
 
-## 安卓调试包
+- 调整开场移动、闪避保护和牛顿的空中普攻。引力弹弓拉回对手后，更容易衔接下一段攻击。
 
-在 Windows 上准备 Node.js、JDK 17、Android SDK Platform 35 和 Build Tools 35。按 `android/build.ps1` 中的相对路径将工具放在 `.build` 下，运行 `./android/build.ps1`。签名和 APK 在本地生成，均不纳入版本控制。
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.6.0/AxiomDuel-0.6.0-android-14-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.6.0)
+
+# 0.5.4
+
+- 提高基础移动速度。摇杆推满时横向每秒移动 490 单位，纵向移动 280 单位。
+
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.5.4/AxiomDuel-0.5.4-android-13-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.5.4)
+
+# 0.5.3
+
+- 加入八方向瞬移。可用摇杆配合闪避，也可直接上下滑动闪避键。
+
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.5.3/AxiomDuel-0.5.3-android-12-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.5.3)
+
+# 0.5.2
+
+- 完美闪避成功后立即刷新瞬移，两个小技能的剩余冷却减半。
+
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.5.2/AxiomDuel-0.5.2-android-11-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.5.2)
+
+# 0.5.1
+
+- 近距离脱身或完美闪避时可绕到对手背后，靠墙时调整双方落点。
+
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.5.1/AxiomDuel-0.5.1-android-10-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.5.1)
+
+# 0.5.0
+
+- 加入破招和完美闪避，新增对应的训练练习。调整角色朝向、镜头跟随和人机反击策略。
+
+[安卓 APK（重建版）](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.5.0/AxiomDuel-0.5.0-android-9-rebuilt.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.5.0)
+
+# 0.4.2
+
+- 双方开局各有两点奥义。猛砸会沿地面掀起地震波，蓄力可延长攻击距离。
+- 调整脱身后的移动和保护时间，人机会根据对手能否脱身决定是否追击。
+
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.4.2/AxiomDuel-0.4.2-android-8-original.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.4.2)
+
+# 0.4.1
+
+- 区分硬体、霸体和金刚体，调整普攻、技能与抓取对不同防御状态的打断效果。
+
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.4.1/AxiomDuel-0.4.1-android-7-original.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.4.1)
+
+# 0.4.0
+
+- 重做牛顿的地面与空中动作。经典奥义在探身期间持续检测抓取，飞行普攻可以中途转向。
+
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.4.0/AxiomDuel-0.4.0-android-6-original.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.4.0)
+
+# 0.3.1
+
+- 游戏定名《公理之外》，加入标题字标和游戏图标。
+
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.3.1/AxiomDuel-0.3.1-android-5-original.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.3.1)
+
+# 0.3
+
+- 加入开场准备、倒地起身与连击保护。调整普攻衔接、击飞和落地反弹，增加命中顿帧与碎石特效。
+
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.3/AxiomDuel-0.3-android-4-original.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.3)
+
+# 0.2.1
+
+- 调整奥义终结时印章的位置和大小，修正引力轨道的显示层次。
+
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.2.1/AxiomDuel-0.2.1-android-3-original.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.2.1)
+
+# 0.2
+
+- 强化经典力学牛顿的体型，加入两种形态的专属奥义终结画面和回放。
+
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.2/AxiomDuel-0.2-android-2-original.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.2)
+
+# 0.1
+
+- 首个可玩版本。牛顿拥有经典力学和万有引力两种形态，支持横屏触控、键盘对战与自由训练。
+
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.1/AxiomDuel-0.1-android-1-original.apk) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.1)
+
+---
+
+官方版本永久免费。程序采用 [MIT](LICENSE) 许可，原创素材按[素材许可](03%20工程文件/assets/LICENSE.md)使用。详见[免责声明](03%20工程文件/DISCLAIMER.md)。
