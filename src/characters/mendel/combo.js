@@ -1,4 +1,5 @@
 'use strict';
+const { release } = require('./garden.js');
 // frame data: total duration, release, base damage, tip distance, forward travel.
 const steps = [
   [0.31, 0.10, 205, 224, 0.070],
@@ -34,12 +35,18 @@ function advance(g, f, o, a) {
   g.strikeProps(f, inside, a.power, a);
   if (a.done || !inside(o)) return;
   const point = { x: o.x, y: o.y - o.z - 107, t: a.t };
-  if (g.hurt(f, o, a.power, {
-    push: a.n === 4 ? 260 : 25,
-    high: a.n >= 3,
-    vz: a.n === 4 ? 440 : a.n === 3 ? 325 : 0,
-    stun: 0.46,
-  })) {
+  const bound = o.held === 'vine' && !!f.bind;
+  // Only our own vines allow follow-ups. The tendril owns the pull and
+  // elevation until release; keep normal damage, protection and escape rules.
+  const reaction = bound
+    ? { lock: true, pin: true, push: 0, vz: 0, stun: 0 }
+    : { push: a.n === 4 ? 260 : 25, vz: a.n === 4 ? 440 : a.n === 3 ? 325 : 0, stun: 0.46 };
+  const z = o.z;
+  if (g.hurt(f, o, a.power, { ...reaction, high: a.n >= 3 })) {
+    if (bound && o.held === 'vine') {
+      if (!o.hp || o.forced) release(f, o);
+      else o.z = z;
+    }
     a.done = true;
     a.contact = point;
   }

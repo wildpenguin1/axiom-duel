@@ -182,6 +182,58 @@ for (const side of [-1, 1]) {
   assert.equal(f.a.contact.x, f.x + 225);
   assert.equal(o.combo, 1);
 }
+
+// Damage through a real vine remains possible until it expires. Punches must
+// not move the victim, steal the bind, or grant a second skill point.
+for (const kind of [1, 3]) {
+  const caught = () => {
+    const s = make();
+    s.f.plants = [seed(s.f, kind)];
+    for (let j = 0; j < 300 && !s.o.held; j++) s.run(1 / 120);
+    assert.equal(s.o.held, 'vine');
+    return s;
+  };
+  {
+    const { f, o, g, run } = caught();
+    const hp = o.hp, mp = f.mp;
+    f.auto = true;
+    run(0.67);
+    assert.equal(o.combo, 3);
+    assert.equal(hp - o.hp, 440);
+    assert.equal(f.mp, mp);
+    assert.equal(o.held, 'vine');
+    assert(!o.vx && !o.vz && !o.juggled);
+    assert(g.start(o, 'dodge'));
+    assert(!o.held && !f.bind);
+    const after = o.hp;
+    run(0.33);
+    assert.equal(o.hp, after);
+  }
+  {
+    const { f, o, g, run } = caught();
+    const hp = o.hp;
+    f.plants.push({ ...seed(o, 0), t: 3 });
+    run(0.52);
+    assert(o.hp < hp && o.held === 'vine');
+    assert(g.start(f, 'atk'));
+    o.hp = 1;
+    run(0.34);
+    assert.equal(g.end.id, f.id);
+    assert.equal(g.end.art, -1);
+    assert(!o.held && !f.bind);
+  }
+  {
+    const { f, o, g, run } = caught();
+    f.seq = 3;
+    f.chain = 0.5;
+    const hp = o.hp;
+    assert(g.start(f, 'atk'));
+    run(0.42);
+    assert(o.hp < hp && o.held === 'vine' && !o.vz && !o.vx);
+    run(1.05);
+    assert(!f.bind && !o.held);
+  }
+}
 console.log(
   'Mendel: traits, 16 combinations with reserves, 64000 draws, plant contact, armor, escape, KO and cooldown passed',
 );
