@@ -1,6 +1,6 @@
-# 公理之外 0.5.2
+# 公理之外 0.5.3
 
-- 完美闪避成功后立即刷新瞬移，两个小技能的剩余冷却减半。
+- 加入八方向瞬移。可用摇杆配合闪避，也可直接上下滑动闪避键。
 
 ## 源码来源
 
@@ -10,6 +10,6 @@
 
 在此目录运行 node build.cjs，再用浏览器打开 play/index.html。无需 npm 依赖。安卓调试包可用 android/build.ps1 构建，需要 Node.js、JDK 17、Android SDK Platform 35 和 Build Tools 35。
 
-构建页面 SHA-256 为 99081245b02cb6a12662eb3bb46b513bfd7c9243224402d830566caaf706059c。
+构建页面 SHA-256 为 ae830060df2ffb12adda4d0c48dfbbe6c6322185ffe592a6b0bc836a5fd84619。
 
 [代码许可](LICENSE) · [素材许可](assets/LICENSE.md) · [免责声明](DISCLAIMER.md)

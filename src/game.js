@@ -27,7 +27,13 @@ function resists(f,attack){
 const perfectWindow=.10;
 const windup=a=>!!a&&!a.done&&!a.hit&&(a.k==='charge'||skills.includes(a.k)&&a.t<a.at);
 const precision=f=>f.a?.k==='dodge'&&f.a.eligible&&!f.a.perfect&&f.a.t<=perfectWindow+1e-8&&!f.wake&&!f.forced;
-const orient=f=>{if(abs(f.dx)>.18)f.d=Math.sign(f.dx)};
+const orient=f=>{if(abs(f.dx)>Math.max(.18,.42*abs(f.dy)))f.d=Math.sign(f.dx)};
+function dodgeVector(x,y,d){
+ if(Math.hypot(x,y)<.15)return {x:-d,y:0};
+ if(abs(x)<=.42*abs(y))return {x:0,y:Math.sign(y)};
+ if(abs(y)<=.42*abs(x))return {x:Math.sign(x),y:0};
+ return {x:Math.sign(x)*Math.SQRT1_2,y:Math.sign(y)*Math.SQRT1_2}
+}
 const interruptible=a=>a.k==='atk'||skills.includes(a.k);
 const labels={dash:'惯性冲撞',charge:'蓄力',smash:'动量爆发',press:'重力压制',drop:'重力坠落',lift:'失重',rise:'升空',spin:'引力弹弓',shift:'苹果落下之时',grab:'擒抱',rush:'绝对作用力',meteor:'天体坠落',escape:'脱身',dodge:'闪避'};
 const titles=['力能改变物体的状态，这在你身上得到了很好的印证','你看，苹果已经落下了'];
@@ -71,8 +77,9 @@ class Battle{
  this.behind(f);
  f.queue=0;f.q='';this.act(f,'escape',.58,.26);f.safe=.6;f.escapeSafe=true;
  }else{
- const x=f.dx||(!f.dy?-f.d:0);if(f.dx)orient(f);
- this.act(f,'dodge',.31,0,{x,y:f.dy,ox:f.x,oy:f.y,eligible:!protectedNow(f)});f.safe=.33;
+ const dir=dodgeVector(f.dx,f.dy,f.d);
+ if(dir.x&&abs(f.dx)>.15)f.d=Math.sign(dir.x);
+ this.act(f,'dodge',.31,0,{...dir,ox:f.x,oy:f.y,eligible:!protectedNow(f)});f.safe=.33;
  }
  f.cd[2]=15;return true
  }
@@ -117,6 +124,13 @@ class Battle{
  return true
  }
  return false
+ }
+ steerDodge(f,x,y){
+ const a=f.a;
+ if(a?.k!=='dodge'||a.perfect||a.t>.15||a.steered)return;
+ const dir=dodgeVector(x,y,f.d);
+ Object.assign(a,dir,{steered:true,awaitSwipe:false});
+ if(dir.x)f.d=Math.sign(dir.x)
  }
  input(f,key){
  if(this.start(f,key)){f.queue=0;return}
@@ -211,7 +225,13 @@ class Battle{
  else {this.up(f);if(near(228,98,true))this.act(f,'spin',1.07,.13,{auto:true});else this.act(f,'rise',.26)}
  return
  }
- if(k==='dodge'&&!a.crossed){f.x+=a.x*725*dt;f.y+=a.y*388*dt}
+ if(k==='dodge'&&!a.crossed&&(!a.awaitSwipe||t>=.10)){
+ // Re-aim during the start of the slide without changing the invulnerability window.
+ const ramp=clamp(t/len,0,1),mix=clamp(dt*(1.57+.9*ramp)/Math.max(dt,len-t+dt),0,1);
+ const toX=clamp(a.ox+a.x*225,62,1218),toY=clamp(a.oy+a.y*142,461,621);
+ f.x+=clamp((toX-f.x)*mix,-1240*dt,1240*dt);
+ f.y+=clamp((toY-f.y)*mix,-810*dt,810*dt)
+ }
  if(k==='dash'&&t>=a.at&&t<.36&&!a.hit){
  if(t>=(a.trail||0)){this.emit('skid',f);a.trail=t+.06}
  f.x+=f.d*1460*dt;
@@ -783,7 +803,7 @@ function panel(){
  }else{
  txt(touch?'左侧摇杆移动　·　右侧按钮出招　·　按住普攻连续攻击':'W A S D   移动     ·     J   普攻     ·     K   一技能     ·     L   二技能',640,232,23);
  txt(touch?'闪避和受击脱身共用冷却，脱身消耗 1 点奥义':'U   奥义 / 变身     ·     I   闪避 / 脱身',640,287,22);
- txt('长按二技能蓄力，生命低于一半时用 2 点奥义变身',640,351,21,gold);
+ txt('摇杆选方向后闪避，或直接上下滑动闪避键',640,351,21,gold);
  }
  if(!train||game.bot)txt('普攻打断技能前摇可破招　·　命中前一瞬闪避可触发完美闪避',640,431,19,paper);
  if(train){btn('破招练习',333,490,150,42,()=>preset('counter'),false,18);btn('近身绕背',498,490,156,42,()=>preset('near'),false,18);btn('完美闪避练习',925,490,194,42,()=>preset('perfect'),false,18)}
@@ -837,10 +857,31 @@ canvas.onpointerdown=e=>{
  if(scene!=='fight'||intro)return;
  let key=x<382&&y>350?'joy':controls.find(([,a,b,r])=>Math.hypot(x-a,y-b)<r+9)?.[0];
  if(!key)return;
- try{canvas.setPointerCapture(e.pointerId)}catch{}pointers.set(e.pointerId,{x,y,key});move();if(key!=='joy')action(key,true)
+ const v={x,y,key},f=game.f[0],before=f.a;
+ try{canvas.setPointerCapture(e.pointerId)}catch{}pointers.set(e.pointerId,v);move();if(key!=='joy')action(key,true);
+ if(key==='dodge'&&f.a!==before&&f.a?.k==='dodge'){
+  v.slide=f.a;
+  f.a.awaitSwipe=Math.hypot(f.dx,f.dy)<.15
+ }
 };
-canvas.onpointermove=e=>{let v=pointers.get(e.pointerId);if(v?.key==='joy'){Object.assign(v,point(e));move()}};
-canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{const v=pointers.get(e.pointerId);if(!v)return;pointers.delete(e.pointerId);move();action(v.key,false)};
+function steerSwipe(v,pos){
+ const f=game.f[0];
+ if(v.slide&&f.a===v.slide&&Math.hypot(pos.x-v.x,pos.y-v.y)>22)game.steerDodge(f,pos.x-v.x,pos.y-v.y)
+}
+canvas.onpointermove=e=>{
+ const v=pointers.get(e.pointerId);if(!v||scene!=='fight')return;
+ const pos=point(e);
+ if(v.key==='joy'){Object.assign(v,pos);move()}
+ if(v.slide)steerSwipe(v,pos)
+};
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+ const v=pointers.get(e.pointerId);if(!v)return;
+ if(v.slide){
+  if(e.type==='pointerup')steerSwipe(v,point(e));
+  v.slide.awaitSwipe=false
+ }
+ pointers.delete(e.pointerId);move();action(v.key,false)
+};
 window.onkeydown=e=>{
  if(e.repeat)return;unlock();let k=e.key.toLowerCase();
  if(scene==='menu'){if(k==='enter'||k==='t')start(k==='t');return}
@@ -1204,6 +1245,7 @@ function pose(f){
  if(f.moving)return [run,Math.floor(f.walk*16)%8];
  return sample(run,[11,11,15,15],(t-a.at)/(a.len-a.at))
  }
+ if(k==='dodge'&&a.y&&!a.crossed)return sample(run,[8,0,2,3,5,6,7,11]);
  if(k==='dodge'||k==='escape')return sample(run,[8,9,10,10,9,11],k==='escape'?t/a.at:u);
  if(k==='rush'){
  if(t<.2)return sample('power',[13,14,15],t/.2);
@@ -1467,7 +1509,22 @@ function stream(f,front){
  if(!front)glow(0,-103,141,'#267ffe',.37*p)
  }
  if(k==='dash')inertia(a,front);
- if(k==='dodge'||k==='escape'&&t<a.at){
+ if(k==='dodge'&&a.y&&!a.crossed){
+ const dx=(a.ox-x)*d,dy=a.oy-y;
+ const q=Math.sin(u*pi);
+ if(!front){
+  for(let j=-5;j<=5;j++){
+   const offset=j*13;
+   const curve=s=>[offset+dx*s+Math.sin(s*pi)*j*3,-95+dy*s+Math.sign(dy)*99*(s-.5)];
+   pressureStroke(curve,0,1,1.6+3.9*q,q*(j%2?.77:.37))
+  }
+  shock(dx,dy,82,u,f.g)
+ }else{
+  const crest=s=>[Math.sin(s)*92,-32+Math.cos(s)*26*Math.sign(a.y)];
+  pressureStroke(crest,-1.47,1.47,5*q,q)
+ }
+ }
+ if(k==='dodge'&&!a.y&&!a.crossed&&(!a.awaitSwipe||t>=.10)||k==='escape'&&t<a.at){
  const q=Math.sin((k==='escape'?t/a.at:u)*pi),dir=k==='dodge'&&a.x*d<0?-1:1;
  c.scale(dir,1);
  if(!front){
