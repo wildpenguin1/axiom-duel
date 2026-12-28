@@ -1,7 +1,7 @@
 'use strict';
 const survey = {
   capacity: 2,
-  cd: 8,
+  cd: 4,
   width: 28,
   life: 8,
   lineRate: 5,
@@ -9,7 +9,21 @@ const survey = {
   areaRate: 6,
   areaDamage: 25,
 };
-const bell = { cd: 10, reach: 550, travel: 0.86, width: 65, hits: 10, damage: 80, carry: 0.72 };
+const bell = {
+  cd: 10,
+  reach: 550,
+  travel: 0.86,
+  width: 65,
+  hits: 10,
+  damage: 80,
+  carry: 0.72,
+  lead: 96,
+  lift: 326,
+  push: 330,
+  onHitSpeed: 0.18,
+  radius: 95,
+  height: 180,
+};
 const series = {
   max: 100,
   unit: 25,

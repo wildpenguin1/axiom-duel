@@ -24,4 +24,18 @@ for(const [x,y,dx,dy] of [[62,530,-1,0],[1738,530,1,0],[500,430,0,-1],[500,650,0
  const g=new Battle(true),f=g.f[0];Object.assign(f,{x,y,dx,dy});
  for(let i=0;i<60;i++)g.tick(1/60);assert.equal(f.walk,0);assert(!f.moving);checks++
 }
+const {moveScale}=require('../src/battle.js');
+const ids=require('../src/battle.js').characters.map(c=>c.id);
+for(const a of ids)for(const b of ids)for(const [dx,dy] of [[0,-1],[0,1],[1,0],[-1,0],[0,0]]){
+ const g=new Battle(true,undefined,[a,b]),[f,o]=g.f;
+ Object.assign(o,{x:800,y:540});
+ Object.assign(f,{x:o.x-dx*96,y:o.y-dy*56,dx,dy});
+ const speed=moveScale(f);
+ for(let i=1;i<=48;i++){
+  g.tick(1/120);
+  near(o.x,800);near(o.y,540);
+  near(f.x,800+dx*(490*speed*i/120-96));near(f.y,540+dy*(280*speed*i/120-56));
+ }
+ checks++
+}
 console.log(checks,'movement, stop and reversal checks passed')

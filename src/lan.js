@@ -244,7 +244,7 @@ const lan = {
       if (
         a > this.round + 1 ||
         b < 0 ||
-        b > (a === this.round ? this.frame + 12 : 10) ||
+        b > (a === this.round ? this.frame + 18 : 10) ||
         this.remote.size > 24
       )
         return this.invalid();
@@ -321,7 +321,7 @@ const lan = {
     game.bot = false;
     this.round = game.relay?.round || 1;
     this.frame = this.sent = this.clock = 0;
-    this.lookahead = 1;
+    this.stable = 0;
     this.reserve = null;
     this.local = new Map();
     this.pad = { dx: 0, dy: 0 };
@@ -371,21 +371,37 @@ const lan = {
     if (f.oneHeld && index - f.oneFrame >= 60 * f.character.longPress) f.oneLong = true;
     if (f.hold && index - f.twoFrame >= 60 * f.character.longPress) f.twoLong = true;
   },
+  // Sample at 60 Hz even if the peer's previous frame is still in transit.
+  // Keep the render clock separate: a late packet must not cause a double step next draw.
   step(dt) {
     if (game.end) return;
-    this.clock = Math.min(5, this.clock + dt * 60);
-    // Start with one extra input. Expand only during stalls and drain the queue on recovery.
-    if (this.stall && time - this.stall > 0.032) this.lookahead = Math.min(4, this.lookahead + 1);
-    else if (!this.stall && this.clock < 2) this.lookahead = Math.max(1, this.lookahead - 1);
-    while (this.clock >= 1 && !game.end) {
-      if (this.sent <= this.frame + this.lookahead) {
-        const sample = [Math.round(this.pad.dx * 127), Math.round(this.pad.dy * 127), ...this.edges];
-        this.edges = [];
-        this.local.set(this.sent, sample);
-        this.send('input', this.round, this.sent++, sample);
+    const windowSize = 9;
+    // Round to the nearest tick, carrying fractions so small vsync variations
+    // don't alternate a skipped frame and a double step on a 60 Hz display.
+    this.clock += dt * 60;
+    let due = Math.floor(this.clock + 0.5 + 1e-8);
+    this.clock -= due;
+    if (!due) return;
+    for (let i = 0; i < due && this.sent - this.frame < windowSize; i++) {
+      const sample = [Math.round(this.pad.dx * 127), Math.round(this.pad.dy * 127), ...this.edges];
+      this.edges = [];
+      this.local.set(this.sent, sample);
+      this.send('input', this.round, this.sent++, sample);
+    }
+
+    // Waits build a small jitter reserve naturally. Drain sustained surplus gradually.
+    const ready = (i) => this.local.has(i) && this.remote.has(this.round + ':' + i);
+    const spare = this.frame + due;
+    if (ready(spare)) {
+      this.stable += dt;
+      if (this.stable >= 0.8 || (ready(spare + 3) && this.stable >= 0.1)) {
+        due++;
+        this.stable = 0;
       }
+    } else this.stable = 0;
+    while (due-- > 0 && !game.end) {
       const key = this.round + ':' + this.frame;
-      if (!this.remote.has(key) || !this.local.has(this.frame)) {
+      if (!ready(this.frame)) {
         if (!this.stall) this.stall = time;
         if (time - this.stall > 12) this.leave('等待对方超时，本局未判负。');
         break;
@@ -398,7 +414,6 @@ const lan = {
       game.tick(1 / 120);
       if (!game.end) game.tick(1 / 120);
       this.frame++;
-      this.clock--;
       if (this.frame % 60 === 0 || game.end) {
         const stamp = this.round * 10000000 + this.frame,
           value = duelSignature(game);
@@ -421,7 +436,7 @@ const lan = {
   applyPause() {
     if (game.end) return;
     scene = this.localPause || this.remotePause ? 'pause' : 'fight';
-    this.clock = this.stall = 0;
+    this.clock = this.stable = this.stall = 0;
     clearInput();
   },
   pausePanel() {

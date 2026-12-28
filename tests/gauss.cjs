@@ -96,7 +96,7 @@ for (const n of [1, 2, 3, 25, 48, 75, 99, 100]) {
   assert.equal(f.stock, 0);
   assert.equal(maxHp - o.hp, 100);
   assert(!o.stun);
-  step(g, 6.8);
+  step(g, 2.7);
   f.y = 650;
   assert(g.start(f, 'one'));
   assert.deepEqual(f.nodes[2], { x: 820, y: 650 });
@@ -210,10 +210,143 @@ for (const [n, dx] of [
 {
   const { g, f, o } = setup(0, 'gauss');
   g.start(f, 'two');
-  step(g, 0.33);
+  step(g, 0.21);
+  assert(o.stun);
   assert(g.start(o, 'dodge'));
+  assert.equal(o.a.k, 'escape');
   const kept = o.hp;
   step(g, 1.8);
+  assert.equal(o.hp, kept);
+}
+{
+  const { g, f, o } = setup();
+  o.x = 1500;
+  assert(g.start(f, 'one'));
+  assert.equal(f.cd[0], 4);
+  step(g, 0.3);
+  assert(g.start(f, 'one'));
+  step(g, 3.7 - 1 / 120);
+  assert.equal(f.stock, 0);
+  g.tick(1 / 120);
+  assert.equal(f.stock, 1);
+  assert.equal(f.cd[0], 4);
+  step(g, 4);
+  assert.equal(f.stock, 2);
+  assert.equal(f.cd[0], 0);
+  assert(g.start(f, 'one'));
+  step(g, 4);
+  assert.equal(f.stock, 2);
+  assert(!g.start(f, 'one'));
+  step(g, 4);
+  assert(g.start(f, 'one'));
+}
+{
+  const { g, f, o } = setup();
+  const { bell } = require('../src/characters/gauss/config.js');
+  const baseline = moveScale(o);
+  o.practiceArmor = Armor.SUPER;
+  g.start(f, 'two');
+  step(g, 0.23);
+  const w = f.wave;
+  assert(w.touching);
+  const dx = bell.reach / bell.travel / 120;
+  function travel(rate) {
+    const x = w.x;
+    g.tick(1 / 120);
+    assert(Math.abs(w.x - x - dx * rate) < 1e-6);
+    assert.equal(moveScale(o), baseline);
+  }
+  travel(bell.onHitSpeed);
+  o.y += 80;
+  const hp = o.hp;
+  for (let j = 0; j < 14; j++) travel(1);
+  assert.equal(o.hp, hp);
+  o.y -= 80;
+  travel(1);
+  assert.equal(o.hp, hp - bell.damage);
+  travel(bell.onHitSpeed);
+}
+for (const dx of [0, 130, 465, 630]) {
+  const { g, f, o } = setup();
+  const start = (o.x = f.x + dx);
+  g.start(f, 'two');
+  for (let j = 0; j < 250; j++) {
+    g.tick(1 / 120);
+    assert.equal(o.x, start);
+    assert.equal(o.z, 0);
+    assert.equal(o.vz, 0);
+  }
+  assert.equal(f.count, 10);
+  assert.equal(o.hp, maxHp - 800);
+}
+for (const side of [0, 1])
+  for (const dx of [0, 110, 250, 465, 630, 'wall']) {
+    const g = new Battle(true, undefined, ['gauss', 'gauss']);
+    const f = g.f[side],
+      o = g.f[1 - side];
+    if (dx === 'wall') {
+      o.x = side ? 62 : 1738;
+      f.x = o.x - f.d * 450;
+    } else o.x = f.x + f.d * dx;
+    f.hold = true;
+    g.start(f, 'two');
+    for (let i = 0; i < 550 && o.combo < 16; i++) {
+      g.tick(1 / 120);
+      if (!f.auto && o.combo === 10) {
+        assert(o.vz > 0 && o.vx * f.d > 0);
+        f.auto = true;
+      }
+    }
+    assert.equal(o.combo, 16, 'ride follow-up ' + side + ' ' + dx);
+  }
+for (const id of ['newton', 'hawking', 'einstein', 'gauss']) {
+  for (const kind of ['line', 'triangle', 'series']) {
+    const { g, f, o } = setup(0, id);
+    const events = [];
+    g.fx = (k, who, amount) => events.push([k, who.id, amount]);
+    if (kind === 'series') {
+      o.seriesTicks = 2;
+      o.seriesDelay = 0.001;
+    } else {
+      f.nodes = [
+        { x: o.x - 50, y: o.y },
+        { x: o.x + 50, y: o.y },
+      ];
+      if (kind === 'triangle') {
+        f.nodes.push({ x: o.x, y: o.y + 80 });
+        f.fieldLife = 8;
+      }
+      f.fieldPulse = 0.001;
+    }
+    g.start(o, 'atk');
+    const action = o.a;
+    assert(action);
+    g.tick(1 / 120);
+    const amount = kind === 'triangle' ? 25 : 20;
+    assert.equal(o.hp, maxHp - amount);
+    assert.equal(f.count, 1);
+    assert.equal(o.a, action);
+    assert(!o.stun && !o.flash && !o.vz && !o.vx && !g.stop);
+    assert.deepEqual(
+      events.filter((x) => x[0] === 'hit' || x[0] === 'damageTick'),
+      [['damageTick', 1, amount]],
+    );
+  }
+}
+{
+  const { g, f, o } = setup();
+  const events = [];
+  g.fx = (k) => events.push(k);
+  g.start(f, 'two');
+  step(g, 0.45);
+  assert(f.count > 1 && !o.stun && !o.flash);
+  assert.equal(events.filter((k) => k === 'hit').length, 1);
+  assert.equal(events.filter((k) => k === 'damageTick').length, f.count - 1);
+  o.dy = 1;
+  step(g, 0.3);
+  assert(o.y - f.y > 65 && !f.wave.touching);
+  const kept = o.hp;
+  step(g, 0.32);
   assert.equal(o.hp, kept);
 }
 const { formula } = require('../src/characters/gauss/proof.js');

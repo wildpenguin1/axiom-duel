@@ -262,7 +262,7 @@ class Battle {
     o.combo++;
     o.damage += amount;
     o.grace = opts.comboWindow ?? 1.25;
-    o.flash = 0.14;
+    if (!opts.periodic) o.flash = 0.14;
     f.character.onDamage?.(this, f, o, opts);
     if (o.character.onDamaged?.(this, o, f, opts)) return true;
     if (!o.hp && this.train && this.refillOpponent && o === this.f[1]) o.hp = maxHp;
@@ -270,6 +270,10 @@ class Battle {
     if (!o.hp) {
       if (f.character.delayKO?.(a, opts)) a.lethal = true;
       else this.win(f, opts.ult || f.character.finishHit?.(f));
+    }
+    if (opts.periodic) {
+      this.emit('damageTick', o, amount);
+      return true;
     }
     if (!opts.term) this.emit('hit', o, amount);
     if (opts.quiet) return true;
@@ -292,7 +296,7 @@ class Battle {
     if (opts.pin) o.z = 0;
     o.bounce = opts.bounce || 0;
     o.vz = opts.vz ?? 0;
-    if (!opts.ult && o.vz >= 0 && o.z > 0 && !opts.pin) {
+    if (!opts.ult && !opts.noLift && o.vz >= 0 && o.z > 0 && !opts.pin) {
       // Float a struck airborne target without adding unlimited height.
       o.vz = Math.min(Math.max(o.vz, 315), Math.sqrt(Math.max(0, 2 * 1180 * (170 - o.z))));
       if (o.vz === 0) {
@@ -483,13 +487,6 @@ class Battle {
       f.x = clamp(f.x, field.left, field.right);
       f.y = clamp(f.y, field.top, field.bottom);
       if (this.end) return;
-    }
-    const [p, b] = this.f;
-    if (this.f.some((f) => f.character.untouchable?.(f))) return;
-    if (!p.held && !b.held && abs(p.y - b.y) < 41 && abs(p.z - b.z) < 72 && abs(p.x - b.x) < 89) {
-      let n = ((89 - abs(p.x - b.x)) * (p.x > b.x ? 1 : -1)) / 2;
-      p.x = clamp(p.x + n, field.left, field.right);
-      b.x = clamp(b.x - n, field.left, field.right);
     }
   }
 }

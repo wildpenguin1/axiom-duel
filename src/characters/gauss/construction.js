@@ -15,7 +15,7 @@ function draft(f, o, n) {
   const range = (f.count >= 75 ? 478 : 192) + (n > 1 ? 18 : 0);
   const dist = (o.x - f.x) * f.d;
   // Fix the geometry on cast. Never follow a retreating target or target a hidden projection.
-  const center = clamp(dist, 98, range - 18);
+  const center = clamp(dist, 36, range - 18);
   return { n, range, center, step: 0 };
 }
 function paths(n) {
@@ -69,7 +69,13 @@ function strike(g, f, o, a) {
     const finish = a.n === 5,
       bleed = f.count >= 50;
     if (
-      g.hurt(f, o, s.power, { push: finish ? 340 : 12, stun: 0.46, high: a.n >= 3, vz: s.lift || 0 }) &&
+      g.hurt(f, o, s.power, {
+        fromX: f.x - f.d,
+        push: finish ? 340 : 12,
+        stun: 0.46,
+        high: a.n >= 3,
+        vz: s.lift || 0,
+      }) &&
       finish &&
       bleed &&
       !o.wake

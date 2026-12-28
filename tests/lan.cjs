@@ -109,6 +109,40 @@ for (let i = 0; i < heroes.length; i++)
     const [a, b] = sides;
     assert(a.lan.frame > 120 && Math.abs(a.lan.frame - b.lan.frame) <= 2);
   }
+// FIFO transport with variable 1-3 frame delivery and small display timing errors.
+// After warmup each display update should advance one frame on both peers.
+{
+  const peers = clients([['gauss'], ['newton']]);
+  const queues = [[], []];
+  let frame = 0;
+  for (const [i, c] of peers.entries()) {
+    c.window.LocalMatch.send = (s) => {
+      const q = queues[1 - i];
+      q.push([Math.max(q.at(-1)?.[0] || 0, frame + 1 + (((frame * 7 + i) % 5) % 3)), s]);
+    };
+    c.window.LocalMatch.poll = () => {
+      let data = '';
+      while (queues[i][0]?.[0] <= frame) data += 'data ' + queues[i].shift()[1] + '\n';
+      return data;
+    };
+  }
+  for (; frame < 600; frame++) {
+    for (const c of peers) {
+      c.time = frame / 60;
+      const l = c.lan;
+      l.pump();
+      const before = l.frame;
+      if (frame === 105) l.pad.dx = 1;
+      l.step(1 / 60 + (frame % 2 ? 0.0006 : -0.0006));
+      assert(l.playing);
+      if (frame > 15) assert.equal(l.frame - before, 1);
+      assert(l.sent - l.frame <= 3);
+    }
+  }
+  const [a, b] = peers;
+  assert.equal(a.lan.frame, b.lan.frame);
+  assert.equal(a.sig(a.game), b.sig(b.game));
+}
 const [host, guest] = clients([
   ['einstein', null, 'newton'],
   ['hawking', null, null],

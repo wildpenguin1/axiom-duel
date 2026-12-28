@@ -116,12 +116,12 @@ function ground() {
   }
 }
 function curve(w) {
-  const t = Math.min(1, w.age / bell.travel);
-  if (t >= 1) return;
+  const remaining = w.touching && w.terms < bell.hits ? 0.1 : bell.travel - w.flight;
+  if (remaining <= 0) return;
   c.save();
   c.translate(w.x, w.y);
   c.scale(w.d, 1);
-  c.globalAlpha *= Math.min(1, t * 8, (1 - t) * 9);
+  c.globalAlpha *= Math.min(1, w.age / 0.1, remaining / 0.1);
   const tint = grad(-154, 0, '#fffaacdb', '#0d948f13');
   tint.addColorStop(0.3, '#49fffbc9');
   for (let j = 3; j >= 0; j--) {

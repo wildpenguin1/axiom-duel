@@ -237,7 +237,7 @@ function trail(e) {
     glow(0, -119, 95, ice, 0.53 * (1 - u), 1.4);
   }
   if (k === 'swing') viewFor(game.f[e.id]).swing?.(e, u, col);
-  if (k === 'hit') {
+  if (k === 'hit' && !e.periodic) {
     c.translate(0, -118);
     viewFor(game.f[1 - e.id]).hit?.(e, u);
     c.rotate(hash(x + v) * pi);

@@ -7,6 +7,7 @@ function distance(p, a, b) {
     t = clamp(((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1), 0, 1);
   return Math.hypot(p.x - a.x - t * x, p.y - a.y - t * y);
 }
+const pulse = { periodic: true, quiet: true, exact: true, sweep: true };
 const cross = (a, b, p) => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
 function covered(nodes, p) {
   const [a, b, c] = nodes;
@@ -33,9 +34,9 @@ function plant(g, f) {
 }
 function recharge(g, f) {
   if (g.free) f.stock = s.capacity;
-  if (f.cd[0] || f.stock >= s.capacity) return;
+  if (f.cd[0] > 1e-8 || f.stock >= s.capacity) return;
   f.stock++;
-  if (f.stock < s.capacity) f.cd[0] = s.cd;
+  f.cd[0] = f.stock < s.capacity ? s.cd : 0;
 }
 function tick(g, f, o, dt) {
   const area = f.nodes.length === 3;
@@ -43,8 +44,7 @@ function tick(g, f, o, dt) {
     f.fieldPulse -= dt;
     if (f.fieldPulse <= 1e-8) {
       f.fieldPulse += 1 / (area ? s.areaRate : s.lineRate);
-      if (covered(f.nodes, o) && o.z < 100)
-        g.hurt(f, o, area ? s.areaDamage : s.lineDamage, { quiet: true, exact: true, sweep: true }, null);
+      if (covered(f.nodes, o) && o.z < 100) g.hurt(f, o, area ? s.areaDamage : s.lineDamage, pulse, null);
     }
     if (area && (f.fieldLife -= dt) <= 1e-8) {
       f.nodes = [];
@@ -54,7 +54,7 @@ function tick(g, f, o, dt) {
   if (o.seriesTicks && (o.seriesDelay -= dt) <= 1e-8) {
     o.seriesDelay += series.period;
     o.seriesTicks--;
-    g.hurt(f, o, series.damage, { quiet: true, exact: true, sweep: true, high: true }, null);
+    g.hurt(f, o, series.damage, { ...pulse, high: true }, null);
   }
 }
 module.exports = { covered, ready, plant, recharge, tick };

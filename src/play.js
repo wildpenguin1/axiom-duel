@@ -168,12 +168,12 @@ function event(k, f, v) {
     shake = Math.max(shake, k === 'impact' ? 13 : v > 370 ? 8 : 3);
     if (v > 900) flash = 0.035;
   }
-  if (k === 'hit')
+  if (k === 'hit' || k === 'damageTick')
     tone(94 + (f.combo % 4) * 11 + Math.random() * 26, v >= 380 ? 0.36 : 0.115, v >= 380 ? 0.29 : 0.12);
   for (const view of views) view.sound?.(k);
   if (k === 'dodge' || k === 'escape') evasionSound(k === 'escape');
   const target = game.f[1 - f.id],
-    src = k === 'hit' ? target : f;
+    src = k === 'hit' || k === 'damageTick' ? target : f;
   if (k === 'counter') {
     noiseBurst(0.16, 1860, 0.25);
     tone(245, 0.18, 0.26);
@@ -190,6 +190,7 @@ function event(k, f, v) {
     counter: 0.8,
     perfect: 0.94,
     hit: 0.46,
+    damageTick: 0.32,
     swing: 0.24,
     wave: 0.88,
     impact: 0.7,
@@ -204,7 +205,8 @@ function event(k, f, v) {
   }[k];
   if (life)
     fx.push({
-      k,
+      k: k === 'damageTick' ? 'hit' : k,
+      periodic: k === 'damageTick',
       x: f.x,
       y: f.y,
       z: f.z,
