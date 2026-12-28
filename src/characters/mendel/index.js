@@ -5,13 +5,12 @@ const garden = require('./garden.js'),
 const combo = require('./combo.js');
 function command(g, f, k) {
   if (k === 'sow' && (!f.stock || f.plants.length >= garden.capacity)) {
-    f.notice = { label: f.plants.length >= garden.capacity ? '场上已有三株' : '种子恢复中', left: 0.65 };
+    f.notice = { blocked: true, left: 0.18 };
     return false;
   }
   if (k !== 'one' && k !== 'two') return;
   if (f.a?.k === 'cross') return false;
   f.traits ^= k === 'one' ? 2 : 1;
-  f.notice = { label: garden.names[f.traits], left: 0.72 };
   g.emit('trait', f);
   return true;
 }

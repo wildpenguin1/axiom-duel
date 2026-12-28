@@ -84,4 +84,3 @@ function comboFX(f, a) {
   c.restore();
 }
 module.exports = { comboFX, impact, paint, petals };
-

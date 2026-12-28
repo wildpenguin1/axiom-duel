@@ -37,17 +37,7 @@ function badge(f, r, i) {
   for (let j = 0; j < capacity; j++)
     ring(15 + j * 14, -r * 0.78, 5.6, 5.6, gold, 1.6, j < f.stock ? '#cbf970' : ink);
   if (f.cd[0]) ring(0, 0, r + 3, r + 3, '#adff8b', 3, null, -pi / 2, tau * (1 - f.cd[0] / cd));
-  if (i === 2 && f.a?.k !== 'cross') {
-    const full = f.plants.length >= capacity;
-    const warn = f.notice && (f.notice.label === '场上已有三株' || f.notice.label === '种子恢复中');
-    rect(-101, -103, 174, 32, '#081222ed');
-    txt(short ? '矮茎' : '高茎', -77, -87, 19, stem);
-    txt(wrinkled ? '皱粒' : '圆粒', -35, -87, 19, seed);
-    rect(-11, -96, 1, 18, '#ffffff50');
-    const status = full ? '已满' : f.cd[0] ? Math.ceil(f.cd[0]) + '秒' : '满储';
-    txt(f.plants.length + '/' + capacity + ' ' + status, 31, -87, 15, full ? gold : paper);
-    if (warn) txt(f.notice.label, -10, -121, 17, gold);
-  }
+  if (f.notice?.blocked) ring(0, 0, r - 2, r - 2, '#ff7658', 4);
 }
 module.exports = {
   skillCD: (_, i) => i === 1 || i === 2 ? 0 : undefined,
