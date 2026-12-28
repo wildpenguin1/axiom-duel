@@ -1,0 +1,1 @@
+const art={"body":"data:image/png;base64,@@art:body.png@@","flight":"data:image/png;base64,@@art:flight.png@@","arena":"data:image/png;base64,@@art:arena.png@@","classic":"data:image/png;base64,@@art:classic.png@@","gravity":"data:image/png;base64,@@art:gravity.png@@"};
