@@ -426,8 +426,8 @@ function lettering(g,t){
 function fallenApple(t){
  const p=progress(t,.76,1.47);
  if(!p)return;
- c.save();c.translate(587-64*p,464+153*p*p);c.rotate(.35-p*1.13);
- c.globalAlpha=out(progress(t,.76,.31));let s=.32+.75*p;c.scale(s,s);
+ c.save();c.translate(506+64*p,609+46*p*p);c.rotate(.35-p*1.13);
+ c.globalAlpha=out(progress(t,.76,.31));let s=.35+.52*p;c.scale(s,s);
  c.shadowColor='#ffbb4b';c.shadowBlur=28;
  const a=c.createRadialGradient(-20,-18,1,2,9,66);
  a.addColorStop(0,'#ff8752');a.addColorStop(.5,'#e42819');a.addColorStop(1,'#5b0311');
@@ -448,6 +448,7 @@ function finishCard(g,t,id){
  c.restore();return
  }
  backdrop(g);skyTrails(g,t);
+ if(g)ring(913,246,679,324,'#ffda8299',2,null,-.42);
  let u=out(progress(t,.27,g?.72:.37));
  c.save();
  if(!g)c.translate((1-u)*398+Math.sin(103*t)*12*(1-progress(t,.5,.31)),(u-1)*166);
@@ -459,7 +460,6 @@ function finishCard(g,t,id){
  let p=progress(t,.4,.57);
  for(let i=0;i<4;i++)ring(381,490,124+498*p+17*i,100+393*p+13*i,'rgba(255,226,141,'+(1-p)+')',i===0?14:3,null,-.5)
  }else{
- ring(913,246,679,324,'#ffda8299',2,null,-.42);
  fallenApple(t)
  }
  scatter(g,t);lettering(g,t);
