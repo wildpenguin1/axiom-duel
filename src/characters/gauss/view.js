@@ -80,8 +80,9 @@ function meter(f) {
 }
 function badge(f, r, i) {
   if (i !== 1) return;
-  for (let j = 0; j < 2; j++) ring(r * 0.65 + j * 13, -r * 0.7, 6, 6, gold, 1.4, j < f.stock ? gold : ink);
-  if (f.stock === 1 && f.cd[0])
+  for (let j = 0; j < survey.capacity; j++)
+    ring(r * 0.47 + j * 14, -r * 0.78, 6, 6, gold, 1.4, j < f.stock ? gold : ink);
+  if (f.stock > 0 && f.stock < survey.capacity && f.cd[0])
     ring(0, 0, r + 3, r + 3, '#88ffee', 2, null, -pi / 2, tau * (1 - f.cd[0] / survey.cd));
 }
 module.exports = {
@@ -101,11 +102,11 @@ module.exports = {
   guide: [
     [
       '每击叠 1 层，上限 100。25 层加速，50 层末击持续扣血，75 层远程普攻。',
-      ['尺规作图', '五段六击', '作基线、画双弧、扫半圆，沿中垂线上挑，以正十七边形收招。'],
+      ['尺规作图', '五段六击 / 首段硬体', '近战第五段击飞，续按第一段回拉。远程普攻命中可在远处接求和。'],
       [
         '大地测量',
-        '原地放置 / ' + survey.cd + ' 秒一发',
-        '存两发。两点连线，三点围成领域，持续 ' + survey.life + ' 秒后清空。领域内不可再放。',
+        '原地放置 / 3 秒半一发',
+        '存三发。线和三角内扣血并减速30%，离开延续半秒。成域' + survey.life + '秒禁放。',
       ],
       [
         '正态分布',
@@ -127,9 +128,17 @@ module.exports = {
   escapeGuide: '替身不耗数列，冷却 ' + series.escape + ' 秒。普通闪避仍为 10 秒。',
   preview: () => ({ count: 100 }),
   names: (f) => ['尺规', f.nodes.length === 3 ? '领域' : '测量', '钟形波', '求和'],
+  cooldownText: (cd, i) => (i === 1 ? Math.ceil(cd - 1e-8) : undefined),
   skillCD: (f, i) => (i === 3 ? f.sumCD : i === 1 && f.fieldLife ? f.fieldLife : undefined),
   duration: (f, i) =>
     i === 3 ? f.sumSpan : i === 1 && f.fieldLife ? survey.life : i === 4 && f.cd[2] > 10 ? series.escape : 0,
+  // Keep the distant proof clear of the attack buttons on the caster's screen.
+  camera(f, player) {
+    const a = f.a;
+    if (f !== player || a?.k !== 'sum' || a.missed || a.detached || a.range <= series.reach) return;
+    if (Math.abs(a.x - f.x) > series.reach) return { wide: true, focusX: f.x + (a.x - f.x) * 0.78 };
+  },
+  comboColor: (f) => (f.a?.k === 'sum' && f.a.landed && !f.a.detached ? '#fff6cd' : ink),
   costLabel: (f) => f.count,
   refill: (p) => ['补满数列', () => (p.count = 100)],
   training: [
@@ -146,7 +155,14 @@ module.exports = {
     }
     if (k === 'chime') tone(380 + v * 6, 0.11, 0.073);
     if (k === 'bellWave' || k === 'sum') tone(k === 'sum' ? 220 : 392, 0.42, 0.15);
+    if (k === 'pairTerms') {
+      tone(659, 0.48, 0.12);
+      tone(988, 0.43, 0.1);
+      noiseBurst(0.31, 1480, 0.12);
+    }
     if (k === 'proof') {
+      tone(65, 0.58, 0.29);
+      tone(1318, 0.66, 0.19);
       tone(130, 0.36, 0.22);
       noiseBurst(0.32, 1850, 0.22);
       shake = 9;

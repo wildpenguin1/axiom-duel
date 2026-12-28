@@ -1,5 +1,5 @@
 'use strict';
-const { clamp } = require('../../core/rules.js');
+const { clamp, protectedNow } = require('../../core/rules.js');
 const { survey: s, series } = require('./config.js');
 function distance(p, a, b) {
   const x = b.x - a.x,
@@ -40,16 +40,24 @@ function recharge(g, f) {
 }
 function tick(g, f, o, dt) {
   const area = f.nodes.length === 3;
+  let refreshing = false;
   if (f.nodes.length >= 2) {
+    const inside = o.z < 100 && covered(f.nodes, o);
     f.fieldPulse -= dt;
     if (f.fieldPulse <= 1e-8) {
       f.fieldPulse += 1 / (area ? s.areaRate : s.lineRate);
-      if (covered(f.nodes, o) && o.z < 100) g.hurt(f, o, area ? s.areaDamage : s.lineDamage, pulse, null);
+      if (inside) g.hurt(f, o, area ? s.areaDamage : s.lineDamage, pulse, null);
     }
+    refreshing = inside && !protectedNow(o);
     if (area && (f.fieldLife -= dt) <= 1e-8) {
       f.nodes = [];
       f.fieldLife = 0;
     }
+  }
+  if (refreshing) o.surveySlow = s.linger;
+  if (o.surveySlow > 0) {
+    if (!protectedNow(o)) o.strideFactor *= 1 - s.slow;
+    if (!refreshing) o.surveySlow = o.surveySlow > dt + 1e-8 ? o.surveySlow - dt : 0;
   }
   if (o.seriesTicks && (o.seriesDelay -= dt) <= 1e-8) {
     o.seriesDelay += series.period;

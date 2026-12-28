@@ -114,11 +114,11 @@ for (const oldFirst of [true, false]) {
     p.gates.map((m) => m.x),
     [380, 730],
   );
-  assert.equal(p.x, 428);
+  assert.equal(p.x, 380);
   assert.equal(p.d, 1);
-  assert(!p.gateBlock);
+  assert(p.gateBlock);
   run(1.3);
-  assert.equal(p.x, 428);
+  assert.equal(p.x, 380);
   assert.equal(p.mp, 2);
   p.x = 620;
   assert(g.start(p, 'two'));
@@ -127,25 +127,96 @@ for (const oldFirst of [true, false]) {
     p.gates.map((m) => m.x),
     [730, 620],
   );
+  assert.equal(p.x, 730);
+  run(1.2);
+  p.x = 1270;
+  assert(g.start(p, 'two'));
+  run(0.3);
+  assert.deepEqual(
+    p.gates.map((m) => m.x),
+    [620, 1270],
+  );
   assert.equal(p.x, 620);
+  assert.equal(p.mp, 2);
 }
-{
+// Deployment and normal transit work independently of the exit facing.
+for (const dir of [-1, 1]) {
+  const { g, p, o, run } = setup(true);
+  p.x = 380;
+  p.d = -dir;
+  deploy(g, p);
+  p.x = 860;
+  p.d = dir;
+  p.dx = dir;
+  deploy(g, p);
+  assert.equal(p.x, 380);
+  assert.equal(p.d, dir);
+  run(0.04);
+  p.dx = 0;
+  run(0.65);
+  assert(Math.abs(p.x - 380) < 24 && p.gateBlock);
+  p.dx = dir;
+  run(0.18);
+  assert(!p.gateBlock);
+  p.dx = -dir;
+  run(0.19);
+  assert(Math.abs(p.x - 860) < 50);
+  p.dx = 0;
+  o.x = 380 - 60 * dir;
+  o.dx = dir;
+  run(0.1);
+  assert(Math.abs(o.x - 860) < 25);
+  assert.equal(o.d, dir);
+  o.dx = 0;
+  run(1);
+  assert(Math.abs(o.x - 860) < 25);
+  assert.equal(o.mp, 2);
+  assert.equal(o.safe, 0);
+  assert(g.hurt(p, o, 100));
+}
+for (const dy of [-1, 1]) {
   const { g, p, o, run } = setup(true);
   p.x = 380;
   deploy(g, p);
-  p.x = 730;
+  p.x = 850;
   deploy(g, p);
+  o.x = 850;
+  o.y = p.y - 70 * dy;
+  o.dy = dy;
+  run(0.09);
+  assert.equal(o.x, 380);
+  o.dy = -dy;
+  run(0.2);
+  assert.equal(o.x, 380);
+  o.dy = dy;
+  run(0.55);
+  assert.equal(o.x, 380);
+  assert(!o.gateBlock);
+  o.dy = -dy;
+  run(0.35);
+  assert.equal(o.x, 850);
+}
+{
+  const { g, p, o, run } = setup(true, 'einstein');
+  o.space = true;
+  p.x = field.left;
+  deploy(g, p);
+  p.x = 860;
+  deploy(g, p);
+  o.x = field.left;
+  deploy(g, o);
+  o.x = 1200;
+  deploy(g, o);
   p.dx = -1;
-  run(0.07);
-  assert(p.x > 730);
-  p.dx = 0;
-  run(0.3);
-  assert(p.x > 730);
-  o.x = 340;
-  o.dx = 1;
-  run(0.07);
-  assert(o.x > 730);
-  assert.equal(o.mp, 2);
+  run(1.2);
+  assert.equal(p.x, field.left);
+  assert.equal(o.x, field.left);
+  p.dx = 1;
+  run(0.35);
+  assert(!p.gateBlock);
+  p.dx = -1;
+  run(0.36);
+  assert(Math.abs(p.x - 860) < 35);
 }
 for (const bot of [false, true]) {
   const { g, p, o } = setup();
@@ -185,7 +256,8 @@ function doors(g, p) {
   assert.equal(o.mp, 2);
   o.x = 800;
   o.dx = 0;
-  run(0.03);
+  run(0.3);
+  assert(!o.gateBlock);
   Object.assign(o, { x: 618, juggled: true, z: 44, vx: -200 });
   run(0.05);
   assert.equal(o.held, 'metric');

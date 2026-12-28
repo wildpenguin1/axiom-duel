@@ -2,10 +2,16 @@
 const { resists } = require('../../core/rules.js');
 const { series: s, sum } = require('./config.js');
 const ready = (f) => f.count > 0 && !f.sumCD;
+function reach(f, o) {
+  const strike = f.a?.k === 'atk' ? f.a : f.chain && f.sketch;
+  return strike?.hit && !strike.melee && o.stun && !o.forced ? s.confirmReach : s.reach;
+}
 function begin(g, f) {
   if (!ready(f)) return false;
   const n = f.count,
     full = n === s.max;
+  const o = g.f[1 - f.id];
+  const range = reach(f, o);
   f.count = 0;
   f.sumSpan = full ? s.fullCD : s.cd;
   f.sumCD = g.free ? 0 : f.sumSpan;
@@ -15,6 +21,8 @@ function begin(g, f) {
     pairAt = at + n * interval + 0.12;
   g.act(f, 'sum', pairAt + 1.08, at, {
     n,
+    range,
+    ...(range > s.reach ? { x: o.x, y: o.y } : {}),
     full,
     interval,
     pairAt,
@@ -32,7 +40,7 @@ function update(g, f, o, a) {
     const opts = { grab: true, high: true, ult: true, term: true, push: 0, pin: true };
     if (
       dx < -35 ||
-      dx > s.reach ||
+      dx > a.range ||
       Math.abs(f.y - o.y) > s.depth ||
       resists(o, opts) ||
       !g.hurt(f, o, 1, opts)
@@ -65,6 +73,10 @@ function update(g, f, o, a) {
     if (term % 6 === 0) g.emit('chime', f, term);
   }
   if (!a.detached) o.z = 38 * Math.min(1, (a.t - a.at) * 6);
+  if (!a.pairing && a.t >= a.pairAt) {
+    a.pairing = true;
+    g.emit('pairTerms', f);
+  }
   if (!a.result && a.t >= a.pairAt + 0.55) {
     a.result = true;
     g.emit('proof', f, a.total);
@@ -74,4 +86,4 @@ function update(g, f, o, a) {
     if (a.lethal) g.win(f, true);
   }
 }
-module.exports = { ready, begin, update };
+module.exports = { ready, begin, update, reach };

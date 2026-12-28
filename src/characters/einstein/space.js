@@ -16,23 +16,30 @@ function fold(g, f, o, a) {
     place(o, o.x - dx * f.d * k, o.y - dy * k);
   }
 }
+// Normal passage keeps the traveller's facing. Only the long-press attack uses the gate's facing.
 function transfer(owner, f, entrance, exit) {
-  place(f, exit.x + exit.d * 48, exit.y);
-  f.d = exit.d;
-  f.gateBlock = { owner: owner.id, dx: Math.sign(f.dx) };
+  place(f, exit.x, exit.y);
+  f.gateBlock = { remaining: 0.25 };
   mark(owner, 'portal', entrance);
   mark(owner, 'portal', exit);
 }
 function deploy(g, f) {
-  const connecting = f.gates.length === 1;
   const m = pos(f);
   if (f.gates.length === 2) f.gates.shift();
   f.gates.push(m);
-  if (connecting) {
-    transfer(f, f, m, f.gates[0]);
-    f.gateBlock.dx = 0;
-  } else if (f.gates.length === 2) f.gateBlock = { owner: f.id, dx: 0 };
+  if (f.gates.length === 2) transfer(f, f, m, f.gates[0]);
   f.cd[1] = 1;
+}
+// A timeout alone would send a stationary player straight back. Re-arm only
+// after clearing the doorway, including overlapping exits in a mirror match.
+function updateGateBlock(g, f, dt) {
+  if (!f.gateBlock) return;
+  f.gateBlock.remaining = Math.max(0, f.gateBlock.remaining - dt);
+  if (f.gateBlock.remaining > 1e-8) return;
+  const inside = g.f.some(
+    (owner) => owner.gates?.length === 2 && owner.gates.some((m) => near(f, m, 42, 64)),
+  );
+  if (!inside) f.gateBlock = null;
 }
 function interrupt(f) {
   const a = f.a;
@@ -89,15 +96,9 @@ function passage(g, owner) {
   const gates = owner.gates;
   if (gates.length !== 2 || owner.a?.k === 'travel') return;
   for (const f of g.f) {
-    if (f.domain || f.held || f.down || f.phased) continue;
+    if (f.gateBlock || f.domain || f.held || f.down || f.phased) continue;
     const thrown = f.juggled && !f.forced;
     const radius = thrown ? 39 : 24;
-    // Walking through the exit with the same input must not bounce back.
-    if (f.gateBlock?.owner === owner.id) {
-      const continuing = f.gateBlock.dx && f.gateBlock.dx === Math.sign(f.dx);
-      if (gates.some((m) => near(f, m, continuing ? 53 : radius, 58))) continue;
-      f.gateBlock = null;
-    }
     for (const m of gates) {
       if (!near(f, m, radius, 58)) continue;
       const exit = gates.find((v) => v !== m);
@@ -111,6 +112,7 @@ function passage(g, owner) {
   }
 }
 function worldTick(g, dt) {
+  for (const f of g.f) updateGateBlock(g, f, dt);
   const master = g.f.find((v) => v.domain?.space);
   for (const f of g.f) {
     if (f.locked && (f.held !== 'metric' || (f.locked.t -= dt) <= 0)) unlock(f);

@@ -1,7 +1,7 @@
 'use strict';
 // Front-facing drawing plane. X measures reach, Y is height relative to the target's chest.
 const { clamp } = require('../../core/rules.js');
-const { strikes, series } = require('./config.js');
+const { strikes, series, normal } = require('./config.js');
 const half = 48,
   radius = 90,
   altitude = Math.sqrt(radius ** 2 - half ** 2);
@@ -12,11 +12,15 @@ const A = pt(-half, 0),
   C = pt(0, -altitude),
   D = pt(0, altitude);
 function draft(f, o, n) {
-  const range = (f.count >= 75 ? 478 : 192) + (n > 1 ? 18 : 0);
+  const melee = f.count < series.unit * 3;
+  const follow = melee && f.chain && f.sketch?.hit && o.juggled && !o.forced;
+  const returning = !!(follow && n === 1 && f.sketch.n === 5);
+  const range = returning ? normal.returnReach : (melee ? normal.melee : normal.ranged) + (n > 1 ? 18 : 0);
+  const rise = follow && n <= 2 ? clamp(o.z * 0.55, 0, 72) : 0;
   const dist = (o.x - f.x) * f.d;
   // Fix the geometry on cast. Never follow a retreating target or target a hidden projection.
   const center = clamp(dist, 36, range - 18);
-  return { n, range, center, step: 0 };
+  return { n, range, center, step: 0, rise, melee, returning };
 }
 function paths(n) {
   switch (n) {
@@ -50,8 +54,8 @@ function contact(a, i, f, o) {
   if (dx < 0 || dx > a.range || Math.abs(f.y - o.y) > 65) return false;
   const x = dx - a.center;
   const pts = diagrams[a.n - 1][i];
-  const top = -92 - o.z,
-    bottom = 111 - o.z;
+  const top = -92 - o.z + a.rise,
+    bottom = 111 - o.z + a.rise;
   for (let j = 1; j < pts.length; j++) {
     const p = pts[j - 1],
       q = pts[j];
@@ -68,10 +72,16 @@ function strike(g, f, o, a) {
     if (!contact(a, i, f, o)) continue;
     const finish = a.n === 5,
       bleed = f.count >= 50;
+    // Match the normal horizontal velocity decay. The next compass stroke
+    // reaches the target after ~0.27 s, without snapping it into position.
+    const pull = a.returning && o.juggled && !o.forced;
+    const dx = (o.x - f.x) * f.d;
+    const gap = clamp(dx - 65, 42, normal.returnGap);
+    const push = pull ? -Math.max(0, dx - gap) * 6.6 : finish ? 340 : 12;
     if (
       g.hurt(f, o, s.power, {
         fromX: f.x - f.d,
-        push: finish ? 340 : 12,
+        push,
         stun: 0.46,
         high: a.n >= 3,
         vz: s.lift || 0,

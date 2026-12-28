@@ -1,8 +1,10 @@
 'use strict';
 const survey = {
-  capacity: 2,
-  cd: 4,
+  capacity: 3,
+  cd: 3.5,
   width: 28,
+  slow: 0.3,
+  linger: 0.5,
   life: 8,
   lineRate: 5,
   lineDamage: 20,
@@ -35,8 +37,10 @@ const series = {
   cd: 20,
   fullCD: 10,
   reach: 355,
+  confirmReach: 570,
   depth: 80,
 };
+const normal = { melee: 192, ranged: 478, returnReach: 284, returnGap: 108 };
 const strikes = [
   { len: 0.3, hits: [0.13], power: 205 },
   { len: 0.36, hits: [0.105, 0.22], power: 124 },
@@ -45,4 +49,4 @@ const strikes = [
   { len: 0.53, hits: [0.23], power: 475, lift: 310 },
 ];
 const sum = (n) => (n * (n + 1)) / 2;
-module.exports = { survey, bell, series, strikes, sum };
+module.exports = { survey, bell, series, normal, strikes, sum };

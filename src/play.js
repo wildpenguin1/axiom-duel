@@ -382,8 +382,16 @@ function hud(f) {
     txt(name, center, 110, 18, gold);
   }
   if (f.grace && f.combo > 1) {
-    txt(f.combo + ' HIT', f.id ? 138 : 1142, 198, 43, ink, 'center', true, 900);
-    txt('连伤  ' + f.damage, f.id ? 138 : 1142, 235, 19, ink);
+    const source = game.f[1 - f.id];
+    const color = viewFor(source).comboColor?.(source) ?? ink;
+    c.save();
+    if (color !== ink) {
+      c.shadowBlur = 8;
+      c.shadowColor = '#001133';
+    }
+    txt(f.combo + ' HIT', f.id ? 138 : 1142, 198, 43, color, 'center', true, 900);
+    txt('连伤  ' + f.damage, f.id ? 138 : 1142, 235, 19, color);
+    c.restore();
   }
 }
 function controller() {
@@ -461,7 +469,7 @@ function skillButton(f, i, x, y, r, key, label, cd, ready) {
       Math.min(1, cd / (viewFor(f).duration?.(f, i) || [1, ...f.character.cooldowns(f), 1, dodgeCD][i])) *
         tau,
     );
-    txt(cd.toFixed(1), 0, -3, 28);
+    txt(viewFor(f).cooldownText?.(cd, i) ?? cd.toFixed(1), 0, -3, 28);
   }
   if (ready) ring(0, 0, r + 5, r + 5, '#fff4a4', 3, null, time * 4, pi * 1.25);
   c.shadowColor = 'black';
@@ -484,7 +492,7 @@ let look = 1,
   viewTime = 0,
   viewHeading = 1,
   turnTime = 0;
-function followPlayer(p, b, close, wide, ascending) {
+function followPlayer(p, b, close, wide, ascending, focusX) {
   const dt = clamp(time - viewTime, 0, 0.06);
   viewTime = time;
   const ease = (a, b, k) => a + (b - a) * (1 - Math.exp(-dt * k));
@@ -503,7 +511,8 @@ function followPlayer(p, b, close, wide, ascending) {
   const target = ascending ? 1.06 : wide ? 1.04 : special ? 1.38 : Math.min(normal, framed);
   zoom = ease(zoom, target, 4.2);
   const edge = 640 / zoom - 151;
-  const focus = special ? (p.x + b.x) / 2 : (p.x + look * 174) * (1 - opening) + field.width * 0.5 * opening;
+  const focus =
+    focusX ?? (special ? (p.x + b.x) / 2 : (p.x + look * 174) * (1 - opening) + field.width * 0.5 * opening);
   const goal = clamp(focus, edge, field.width - edge);
   const error = goal - cam;
   const shift = Math.sign(error) * Math.max(0, abs(error) - 9);
@@ -547,6 +556,7 @@ function arena() {
       framing.some((a) => a?.close),
       framing.some((a) => a?.wide),
       game.f.find((f, i) => framing[i]?.ascending),
+      framing.find((a) => a?.focusX != null)?.focusX,
     );
   c.save();
   c.translate(640 + (Math.random() - 0.5) * shake * 0.68, 445 + panY + (Math.random() - 0.5) * shake * 0.52);

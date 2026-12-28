@@ -1,6 +1,7 @@
 'use strict';
 const { bell, survey, series } = require('./config.js');
 const { bellHeight } = require('./wave.js');
+const { background } = require('./proof-stage.js');
 const { render } = require('./proof.js');
 const { protractor, star } = require('./instruments.js');
 const brass = '#ffc459',
@@ -22,6 +23,16 @@ function edge(a, b, color) {
 }
 function ground() {
   for (const f of game.f) {
+    if (f.surveySlow > 0) {
+      c.save();
+      c.translate(f.x, f.y);
+      c.globalAlpha *= Math.min(1, f.surveySlow * 6);
+      for (let i = 0; i < 3; i++) {
+        const p = (game.t * 1.8 + i / 3) % 1;
+        ring(0, -p * 32, 45 + 12 * p, 10, mint, 2 * (1 - p), null, 0, tau);
+      }
+      c.restore();
+    }
     if (f.seriesTicks) {
       c.save();
       c.translate(f.x, f.y);
@@ -188,4 +199,4 @@ function foreground() {
     if (f.a?.k === 'sum') render(f, f.a);
   }
 }
-module.exports = { ground, behind, foreground };
+module.exports = { background, ground, behind, foreground };

@@ -3,6 +3,7 @@ const { botDecision, abilityRoll } = require('../../core/difficulty.js');
 const { protectedNow, resists } = require('../../core/rules.js');
 const { tactics } = require('../../core/bot.js');
 const { covered, ready } = require('./survey.js');
+const { reach } = require('./summation.js');
 const { sum, series } = require('./config.js');
 function plan(g, f, o, dt) {
   if (f.a?.k !== 'curve') f.hold = false;
@@ -24,7 +25,7 @@ function plan(g, f, o, dt) {
   const lethal = sum(f.count) >= o.hp;
   if (
     !team.save &&
-    r < series.reach - 12 &&
+    r < reach(f, o) - 12 &&
     lane < 64 &&
     (lethal ||
       f.count === 100 ||
@@ -72,7 +73,7 @@ plan.avoid = (g, f, o) => {
   const threat =
     w && !w.touched && Math.abs(w.y - f.y) < 64 && (f.x - w.x) * w.d > 0 && Math.abs(f.x - w.x) < 320
       ? w
-      : o.a?.k === 'sum' && !o.a.done && dx < series.reach && lane < series.depth
+      : o.a?.k === 'sum' && !o.a.done && dx < o.a.range && lane < series.depth
         ? o.a
         : null;
   if (threat && threat !== f.seenMath) {

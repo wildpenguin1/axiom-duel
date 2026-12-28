@@ -84,7 +84,7 @@ function show(f, a, opacity = 1) {
       );
     c.restore();
   }
-  c.translate(x, 0);
+  c.translate(x, -a.rise);
   c.lineJoin = 'round';
   c.lineCap = 'round';
   c.save();
@@ -130,7 +130,20 @@ function show(f, a, opacity = 1) {
     c.translate(0, -4);
     protractor(61);
     c.restore();
-    trace(diagrams[0][0], t, col);
+    if (a.returning) {
+      // Draw the baseline from the outer endpoint back toward the compass.
+      const tip = trace([B, A], t, jade);
+      const span = Math.max(0, x - 100);
+      const q = clamp((a.t - a.at) / 0.17, 0, 1);
+      c.globalAlpha *= 1 - q;
+      for (const side of [-1, 1]) {
+        const arc = Array.from({ length: 21 }, (_, i) => {
+          const u = i / 20;
+          return { x: tip.x + (-span - tip.x) * u, y: a.rise * u + side * 32 * Math.sin(Math.PI * u) };
+        });
+        trace(arc, Math.min(1, t * 0.5 + q), side > 0 ? jade : honey);
+      }
+    } else trace(diagrams[0][0], t, col);
   }
   if (n === 2) {
     for (let j = 0; j < 2; j++) {

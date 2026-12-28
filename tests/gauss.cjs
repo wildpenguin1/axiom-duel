@@ -93,10 +93,10 @@ for (const n of [1, 2, 3, 25, 48, 75, 99, 100]) {
   g.start(f, 'one');
   step(g, 1);
   assert.equal(f.count, 5);
-  assert.equal(f.stock, 0);
+  assert.equal(f.stock, 1);
   assert.equal(maxHp - o.hp, 100);
   assert(!o.stun);
-  step(g, 2.7);
+  step(g, 1.7);
   f.y = 650;
   assert(g.start(f, 'one'));
   assert.deepEqual(f.nodes[2], { x: 820, y: 650 });
@@ -107,7 +107,7 @@ for (const n of [1, 2, 3, 25, 48, 75, 99, 100]) {
   assert.equal(f.count, n + 6);
   g.free = true;
   step(g, 1);
-  assert.equal(f.stock, 2);
+  assert.equal(f.stock, 3);
   assert(!g.start(f, 'one'));
   step(g, 6);
   assert(!f.nodes.length);
@@ -221,23 +221,31 @@ for (const [n, dx] of [
 {
   const { g, f, o } = setup();
   o.x = 1500;
-  assert(g.start(f, 'one'));
-  assert.equal(f.cd[0], 4);
-  step(g, 0.3);
-  assert(g.start(f, 'one'));
-  step(g, 3.7 - 1 / 120);
+  assert.equal(f.stock, 3);
+  for (let j = 0; j < 3; j++) {
+    if (j) step(g, 0.3);
+    assert(g.start(f, 'one'));
+    assert.equal(f.stock, 2 - j);
+  }
+  assert.equal(f.nodes.length, 3);
+  step(g, 2.9 - 1 / 120);
   assert.equal(f.stock, 0);
   g.tick(1 / 120);
   assert.equal(f.stock, 1);
-  assert.equal(f.cd[0], 4);
-  step(g, 4);
-  assert.equal(f.stock, 2);
-  assert.equal(f.cd[0], 0);
-  assert(g.start(f, 'one'));
-  step(g, 4);
+  assert.equal(f.cd[0], 3.5);
+  step(g, 3.5 - 1 / 120);
+  assert.equal(f.stock, 1);
+  g.tick(1 / 120);
   assert.equal(f.stock, 2);
   assert(!g.start(f, 'one'));
-  step(g, 4);
+  step(g, 1.6);
+  assert(!f.nodes.length);
+  assert.equal(f.stock, 2);
+  step(g, 1.9 - 1 / 120);
+  assert.equal(f.stock, 2);
+  g.tick(1 / 120);
+  assert.equal(f.stock, 3);
+  assert.equal(f.cd[0], 0);
   assert(g.start(f, 'one'));
 }
 {
@@ -348,6 +356,142 @@ for (const id of ['newton', 'hawking', 'einstein', 'gauss']) {
   const kept = o.hp;
   step(g, 0.32);
   assert.equal(o.hp, kept);
+}
+// The fifth stroke launches, the new baseline pulls back and the second arc connects.
+for (const side of [0, 1])
+  for (const dx of [0, 90, 150, 192]) {
+    const g = new Battle(true, undefined, ['gauss', 'gauss']);
+    const f = g.f[side],
+      o = g.f[1 - side];
+    o.x = f.x + dx * f.d;
+    f.auto = true;
+    let pushed = 0,
+      pulled = 0;
+    for (let i = 0; i < 1000 && o.combo < 18; i++) {
+      g.tick(1 / 120);
+      assert(!o.down);
+      if (f.a?.returning) assert.equal(f.a.armor, Armor.HARD);
+      if (o.combo === 6) pushed = Math.max(pushed, Math.abs(o.x - f.x));
+      if (o.combo === 8) pulled = Math.abs(o.x - f.x);
+    }
+    assert.equal(o.combo, 18);
+    assert(pushed > dx + 50 && pulled < pushed && pulled <= 112);
+    step(g, 2);
+    assert(o.down || o.rising);
+  }
+{
+  const { g, f, o } = setup();
+  o.x = f.x + 230;
+  g.start(f, 'atk');
+  step(g, 0.32);
+  assert.equal(o.hp, maxHp);
+}
+for (const side of [0, 1])
+  for (const n of [1, 2, 3, 4, 5])
+    for (const delay of [0, 0.14, 0.3, 0.42]) {
+      const g = new Battle(true, undefined, ['gauss', 'gauss']);
+      const f = g.f[side],
+        o = g.f[1 - side];
+      f.count = 75;
+      f.auto = true;
+      o.x = f.x + f.d * 478;
+      for (let i = 0; i < 510; i++) {
+        g.tick(1 / 120);
+        if (f.a?.n === n && f.a.hit) break;
+      }
+      assert(f.a?.n === n && f.a.hit);
+      f.auto = false;
+      step(g, delay);
+      g.input(f, 'ult');
+      step(g, 0.58);
+      assert.equal(o.held, 'sum', 'ranged ' + side + '/' + n + '/' + delay);
+      assert(f.a.landed > 0 && f.a.x === o.x);
+    }
+{
+  const { g, f, o } = setup(75);
+  o.x = f.x + 478;
+  g.start(f, 'ult');
+  step(g, 0.45);
+  assert(f.a.missed && f.count === 37);
+}
+{
+  const { g, f, o } = setup(75, 'gauss');
+  o.x = f.x + 478;
+  g.start(f, 'atk');
+  step(g, 0.28);
+  assert(g.start(f, 'ult'));
+  assert(g.start(o, 'dodge'));
+  step(g, 0.4);
+  assert(f.a.missed && !o.held);
+}
+for (const count of [0, 75]) {
+  for (const opts of [{}, { skill: true }, { grab: true }, { ult: true }]) {
+    const { g, f, o } = setup(count);
+    assert(g.start(f, 'atk'));
+    assert.equal(f.a.armor, Armor.HARD);
+    assert(g.start(o, 'atk'));
+    assert(g.hurt(o, f, 100, opts));
+    assert.equal(f.hp, maxHp - 100);
+    if (Object.keys(opts).length) assert(!f.a && f.stun);
+    else {
+      assert(f.a?.n === 1 && !f.stun && !f.vz && f.armorFlash);
+      step(g, 0.55);
+      assert(!f.a);
+      assert(g.start(f, 'atk'));
+      assert.equal(f.a.n, 2);
+      assert.equal(f.a.armor, Armor.NONE);
+      assert(g.hurt(o, f, 100));
+      assert(!f.a && f.stun);
+    }
+  }
+}
+for (const area of [false, true]) {
+  const { g, f, o } = setup();
+  f.nodes = [
+    { x: 450, y: 460 },
+    { x: 970, y: 460 },
+  ];
+  if (area) {
+    f.nodes.push({ x: 640, y: 650 });
+    f.fieldLife = 8;
+  }
+  o.x = 640;
+  o.y = area ? 535 : 460;
+  o.dx = 1;
+  const speed = moveScale(o);
+  step(g, 0.25);
+  assert(Math.abs(o.x - 640 - 490 * 0.25 * 0.7 * speed) < 1e-6);
+  assert.equal(moveScale(o), speed * 0.7);
+  assert(!o.stun && !o.flash);
+  Object.assign(o, { x: 450, y: 460 });
+  g.tick(1 / 120);
+  assert.equal(moveScale(o), speed * 0.7);
+  o.dx = 0;
+  o.y = 630;
+  const hp = o.hp;
+  step(g, 0.4);
+  assert.equal(moveScale(o), speed * 0.7);
+  assert.equal(o.hp, hp);
+  o.y = 460;
+  g.tick(1 / 120);
+  o.y = 630;
+  step(g, 0.5);
+  assert.equal(moveScale(o), speed * 0.7);
+  g.tick(1 / 120);
+  assert.equal(moveScale(o), speed);
+
+  o.y = 460;
+  o.safe = 0.5;
+  g.tick(1 / 120);
+  assert.equal(moveScale(o), speed);
+  o.safe = 0;
+  if (area) {
+    f.fieldLife = 0.001;
+    g.tick(1 / 120);
+    assert.equal(moveScale(o), speed * 0.7);
+    step(g, 0.52);
+    assert.equal(moveScale(o), speed);
+  }
 }
 const { formula } = require('../src/characters/gauss/proof.js');
 assert.equal(formula(23), '(1 + 23) × 11 + 12');

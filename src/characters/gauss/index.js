@@ -10,9 +10,11 @@ function cast(g, f, key) {
   if (key === 'atk') {
     const n = f.chain && f.seq < 5 ? f.seq + 1 : 1,
       s = strikes[n - 1];
+    const diagram = construction.draft(f, g.f[1 - f.id], n);
+    if (n === 1) diagram.armor = Armor.HARD;
     f.seq = n;
     f.chain = 0;
-    g.act(f, 'atk', s.len, s.hits[0], construction.draft(f, g.f[1 - f.id], n));
+    g.act(f, 'atk', s.len, s.hits[0], diagram);
     return true;
   }
   if (key === 'one' && zone.plant(g, f)) {
