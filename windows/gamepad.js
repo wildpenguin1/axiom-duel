@@ -13,6 +13,8 @@
   const buttons = [2, 3, 1, 5, 0];
   const history = new Map(),
     held = new Set();
+  // XInput can post both edges of a quick tap between animation frames.
+  const pending = [];
   let native = null,
     owner,
     layout,
@@ -25,14 +27,27 @@
   window.chrome.webview.addEventListener('message', ({ data }) => {
     if (typeof data !== 'string' || !data.startsWith('pad ')) return;
     const [, mask, x, y] = data.split(' ').map(Number);
-    native = mask < 0 ? null : { id: 'XInput', index: -1, axes: [x / 32768, y / 32768], mask };
+    if (mask < 0) {
+      native = null;
+      pending.length = 0;
+      return;
+    }
+    const state = { id: 'XInput', index: -1, axes: [x / 32768, y / 32768], mask };
+    if (suspended || document.hidden) return;
+    const tail = pending.length - 1;
+    if (tail >= 0 && pending[tail].mask === mask) pending[tail] = state;
+    else if (tail < 0 && native?.mask === mask) native = state;
+    else {
+      if (pending.length === 16) pending.shift();
+      pending.push(state);
+    }
   });
 
   function release() {
     if (pointers.delete('pad-stick') && scene === 'fight') move();
     for (const key of held) {
       pointers.delete('pad-' + key);
-      if (scene === 'fight') action(key, false);
+      if (scene === 'fight') syncAction(key);
     }
     held.clear();
     direction = '';
@@ -43,16 +58,23 @@
     focus = null;
     direction = '';
   }
-  window.addEventListener('keydown', mouseMode, true);
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (!e.repeat) mouseMode();
+    },
+    true,
+  );
   window.addEventListener('pointerdown', mouseMode, true);
   window.addEventListener('pointermove', (e) => {
     if (!previousMouse || Math.hypot(e.clientX - previousMouse.x, e.clientY - previousMouse.y) > 4) {
       previousMouse = { x: e.clientX, y: e.clientY };
-      if (e.movementX || e.movementY) mouseMode();
+      if ((e.movementX || e.movementY) && !held.size && !pointers.has('pad-stick')) mouseMode();
     }
   });
   window.addEventListener('blur', () => {
     suspended = true;
+    pending.length = 0;
     release();
   });
   window.addEventListener('focus', () => {
@@ -89,17 +111,17 @@
       pointers.set('pad-stick', { key: 'joy', x: joy.x + x * 62, y: joy.y + y * 62 });
       move();
     } else if (pointers.delete('pad-stick')) move();
-    if (intro || game.end) return;
+    if (game.end) return;
     buttons.forEach((button, i) => {
       const key = controls[i][0],
         on = !!(mask & (1 << button));
       if (on && pressed(button)) {
         held.add(key);
         pointers.set('pad-' + key, { key });
-        action(key, true);
+        syncAction(key);
       } else if (!on && held.delete(key)) {
         pointers.delete('pad-' + key);
-        action(key, false);
+        syncAction(key);
       }
     });
   }
@@ -204,7 +226,14 @@
     } catch {
       /* XInput can still be used when browser input is unavailable. */
     }
-    if (native && !devices.some((p) => family(p.id) === 'xbox')) devices.push(native);
+    if (devices.some((p) => family(p.id) === 'xbox')) {
+      // Never replay a second copy of an Xbox input when the standard API takes over.
+      pending.length = 0;
+      native = null;
+    } else {
+      if (pending.length) native = pending.shift();
+      if (native) devices.push(native);
+    }
     const ids = new Set(devices.map((p) => p.index + ':' + p.id));
     for (const id of history.keys()) if (!ids.has(id)) history.delete(id);
     if (owner && !ids.has(owner)) {

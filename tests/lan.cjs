@@ -40,8 +40,8 @@ function clients(teams) {
       start(train, reset, relay) {
         ctx.game = new Battle(false, undefined, relay ? relay.lineup() : ctx.choices);
         relay?.enter(ctx.game);
-        ctx.lan.beginRound();
         ctx.scene = 'fight';
+        ctx.lan.beginRound();
       },
       clearInput() {
         ctx.lan.release();
@@ -142,6 +142,127 @@ for (let i = 0; i < heroes.length; i++)
   const [a, b] = peers;
   assert.equal(a.lan.frame, b.lan.frame);
   assert.equal(a.sig(a.game), b.sig(b.game));
+}
+// Different refresh rates, burst delivery and recurring pauses. Each side
+// runs its own simulation. Compare the recorded results at equal game ticks.
+for (const [left, right] of [
+  [144, 30],
+  [60, 120],
+  [30, 90],
+  [120, 60],
+]) {
+  const peers = clients([['gauss'], ['hawking']]);
+  const queues = [[], []],
+    stamps = new Map();
+  let ms = 0,
+    verified = 0;
+  const next = [0, 0];
+  peers.forEach((c, side) => {
+    const link = c.window.LocalMatch;
+    link.send = (data) => {
+      const queue = queues[1 - side];
+      const lag = ms % 5000 < 100 ? 145 : 8 + ((ms * 17 + side * 3) % 19);
+      queue.push([Math.max(ms + lag, queue.at(-1)?.[0] ?? 0), data]);
+    };
+    link.poll = () => {
+      let events = '';
+      const queue = queues[side];
+      while (queue.length && queue[0][0] <= ms) events += 'data ' + queue.shift()[1] + '\n';
+      return events;
+    };
+    const compare = c.lan.compare.bind(c.lan);
+    c.lan.compare = (own, other, key, value) => {
+      if (own === c.lan.checks) {
+        if (stamps.has(key)) {
+          assert.equal(stamps.get(key), value);
+          stamps.delete(key);
+          verified++;
+        } else stamps.set(key, value);
+      }
+      compare(own, other, key, value);
+    };
+    c.game.time = Infinity;
+  });
+  for (; ms < 60000; ms++) {
+    if (ms === 15200 || ms === 15800) peers[0].lan.pause();
+    if (ms === 15500 || ms === 16100) peers[1].lan.pause();
+    for (let side = 0; side < 2; side++) {
+      if (next[side] > ms) continue;
+      const dt = 1 / (side ? right : left);
+      next[side] += 1000 * dt;
+      const c = peers[side],
+        l = c.lan;
+      c.time = ms / 1000;
+      l.pump();
+      assert(l.playing, l.message);
+      if (c.scene !== 'fight') continue;
+      l.pad.dx = (side ? -1 : 1) * (ms % 800 < 400 ? 0.6 : -0.6);
+      if (ms % 1400 < dt * 1000) {
+        l.button('one', true);
+        l.button('one', false);
+      }
+      l.step(dt);
+      assert(l.sent - l.frame <= 9);
+    }
+  }
+  assert(verified >= 50, [left, right, verified]);
+  assert(Math.abs(peers[0].lan.frame - peers[1].lan.frame) <= 9);
+  console.log('LAN jitter', left, right, verified, 'matched checkpoints');
+}
+
+// One client finishes the KO animation first. It may pause the *next* round
+// while its peer is still in the result sequence or waiting for the replacement.
+for (const faster of [0, 1]) {
+  for (const cancel of [false, true]) {
+    const pair = clients([
+      ['newton', 'gauss', 'einstein'],
+      ['hawking', 'einstein', 'gauss'],
+    ]);
+    const lead = pair[faster],
+      slow = pair[1 - faster];
+    for (const c of pair) {
+      const g = c.game;
+      g.f[1].hp = 1;
+      g.hurt(g.f[0], g.f[1], 2);
+      g.next = g.relay.settle(g);
+      c.lan.nextFighter();
+      c.scene = 'resolve';
+    }
+    function advance(c) {
+      c.lan.pump();
+      assert(c.lan.canAdvance());
+      const g = c.game;
+      g.relay.advance(g.next);
+      c.start(false, true, g.relay);
+    }
+    advance(lead);
+    lead.lan.pause();
+    if (cancel) lead.lan.pause();
+    slow.lan.pump();
+    assert.equal(slow.scene, 'resolve');
+    advance(slow);
+    assert.equal(slow.scene, cancel ? 'fight' : 'pause');
+    assert.equal(slow.scene, lead.scene);
+    // A release for the previous round cannot clear this round's pause.
+    slow.lan.receive(['resume', 1]);
+    assert.equal(slow.scene, lead.scene);
+    if (!cancel) {
+      slow.lan.pause();
+      lead.lan.pump();
+      lead.lan.pause();
+      slow.lan.pump();
+      assert(pair.every((c) => c.scene === 'pause'));
+      slow.lan.pause();
+      lead.lan.pump();
+    }
+    assert(pair.every((c) => c.scene === 'fight' && c.lan.round === 2));
+    for (let frame = 0; frame < 180; frame++) {
+      for (const c of pair) c.lan.pump();
+      for (const c of pair) c.lan.step(1 / 60);
+    }
+    assert.equal(lead.lan.frame, slow.lan.frame);
+    assert.equal(lead.sig(lead.game), slow.sig(slow.game));
+  }
 }
 const [host, guest] = clients([
   ['einstein', null, 'newton'],

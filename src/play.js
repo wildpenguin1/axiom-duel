@@ -35,6 +35,7 @@ const controls = [
   ['dodge', 864, 610, 51, 'I'],
 ];
 const pressAt = new Map();
+const activeActions = new Set();
 const bind = { j: 'atk', k: 'one', l: 'two', u: 'ult', i: 'dodge' };
 const views = characters.map((role) => role.view());
 const roleViews = new Map(characters.map((role, i) => [role.id, views[i]]));
@@ -791,6 +792,7 @@ function result() {
 }
 function clearInput() {
   pressAt.clear();
+  activeActions.clear();
   keys.clear();
   pointers.clear();
   if (lan.playing) {
@@ -813,8 +815,8 @@ function start(train, reset = false, relay = null) {
   game = new Battle(train, event, relay?.lineup() ?? choices, selectedLevel);
   game.refillOpponent = train;
   relay?.enter(game);
-  if (lan.playing) lan.beginRound();
   scene = 'fight';
+  if (lan.playing) lan.beginRound();
   fx = [];
   if (!reset) music.round();
   game.establish = !!intro;
@@ -842,10 +844,16 @@ function move() {
   f.dx = x / len;
   f.dy = y / len;
 }
-function action(key, on) {
-  if (scene !== 'fight' || game.end) return;
-  if (on) pressAt.set(key, time);
-  if (intro) return;
+// One logical button can have multiple physical owners. Only send the first
+// press and the last release, including when a LAN frame has several edges.
+function syncAction(key) {
+  if (scene !== 'fight' || game.end || intro) return;
+  const on = heldByPointer(key) || controls.some(([name, , , , k]) => name === key && keys.has(k.toLowerCase()));
+  if (activeActions.has(key) === on) return;
+  if (on) {
+    activeActions.add(key);
+    pressAt.set(key, time);
+  } else activeActions.delete(key);
   if (lan.playing) return lan.button(key, on);
   const f = game.f[0];
   if (key === 'one') {
@@ -896,7 +904,7 @@ function pressControl(id, e) {
   pointers.set(id, v);
   move();
   if (alreadyHeld || key === 'joy') return true;
-  action(key, true);
+  syncAction(key);
   if (lan.playing && key === 'dodge') {
     v.netSwipe = true;
     return true;
@@ -936,7 +944,7 @@ function liftControl(id, end) {
   if (v.slide) v.slide.awaitSwipe = false;
   pointers.delete(id);
   move();
-  if (v.key !== 'joy' && !heldByPointer(v.key)) action(v.key, false);
+  if (v.key !== 'joy') syncAction(v.key);
 }
 bindSurfaceInput(canvas, pressControl, dragControl, liftControl);
 window.onkeydown = (e) => {
@@ -965,14 +973,14 @@ window.onkeydown = (e) => {
   }
   keys.add(k);
   move();
-  if (bind[k]) action(bind[k], true);
+  if (bind[k]) syncAction(bind[k]);
 };
 window.onkeyup = (e) => {
   let k = e.key.toLowerCase();
   keys.delete(k);
   if (scene === 'fight' && game) {
     move();
-    if (bind[k]) action(bind[k], false);
+    if (bind[k]) syncAction(bind[k]);
   }
 };
 window.onblur = () => {
@@ -996,6 +1004,7 @@ function loop(now) {
       const before = intro;
       intro = Math.max(0, intro - dt);
       dt = Math.max(0, dt - before);
+      if (!intro) for (const [key] of controls) syncAction(key);
       if (before > 2.5 && intro <= 2.5) {
         tone(143, 0.55, 0.28);
         noiseBurst(0.19, 550, 0.22);

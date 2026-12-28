@@ -53,6 +53,7 @@ const lan = {
     this.reserve = null;
     this.ip = '';
     this.round = 0;
+    this.nextPause = false;
     this.pad = null;
     this.remote = new Map();
     this.hashes = new Map();
@@ -231,8 +232,14 @@ const lan = {
       return;
     }
     if (kind === 'pause' || kind === 'resume') {
-      this.remotePause = kind === 'pause';
-      if (scene === 'fight' || scene === 'pause') this.applyPause();
+      // KO playback runs on each display clock. A faster peer can already be
+      // pausing the next intro while this client is still showing the last KO.
+      if (!Number.isInteger(a) || a < 1 || a > this.round + (game.relay ? 1 : 0)) return this.invalid();
+      if (a > this.round) this.nextPause = kind === 'pause';
+      else if (a === this.round && !game.end) {
+        this.remotePause = kind === 'pause';
+        this.applyPause();
+      }
       return;
     }
     if (kind === 'verify' && Number.isSafeInteger(a) && typeof b === 'string' && b.length <= 600) {
@@ -327,7 +334,9 @@ const lan = {
     this.pad = { dx: 0, dy: 0 };
     this.edges = [];
     this.localPause = false;
-    this.remotePause = false;
+    this.remotePause = this.nextPause;
+    this.nextPause = false;
+    if (this.remotePause) scene = 'pause';
     this.stall = 0;
     for (const k of this.remote.keys()) if (!k.startsWith(this.round + ':')) this.remote.delete(k);
   },
@@ -430,7 +439,7 @@ const lan = {
   pause() {
     if (game.end) return;
     this.localPause = !this.localPause;
-    this.send(this.localPause ? 'pause' : 'resume');
+    this.send(this.localPause ? 'pause' : 'resume', this.round);
     this.applyPause();
   },
   applyPause() {
