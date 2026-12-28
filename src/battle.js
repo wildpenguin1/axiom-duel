@@ -83,7 +83,11 @@ class Battle{
  if(!o.grace){o.combo=0;o.damage=0}
  const amount=Math.round(dmg*(opts.ult?1:Math.max(.52,1-o.combo*.043)));
  o.hp=Math.max(0,o.hp-amount);o.combo++;o.damage+=amount;o.grace=.94;o.flash=.105;
- if(!o.hp)this.win(f,opts.ult);
+ // The grab already guarantees the KO. Let its closing blow cue the finisher.
+ if(!o.hp){
+ if(opts.lock&&a?.k==='rush')a.lethal=true;
+ else this.win(f,opts.ult);
+ }
  this.emit('hit',o,amount);this.stop=amount>=400?.053:.021;
  if(o.a?.k==='charge'&&!o.g&&!opts.grab&&!opts.ult)return true;
  o.a=null;o.q='';o.chain=0;o.down=0;o.air=0;o.wall=false;
@@ -183,7 +187,7 @@ class Battle{
  tick(dt){
  if(this.end)return;
  if(this.stop>0){this.stop-=dt;return}
- this.t+=dt;if(!this.train&&(this.time-=dt)<=0){let [p,b]=this.f;this.win(p.hp===b.hp?null:p.hp>b.hp?p:b);return}
+ this.t+=dt;if(!this.train&&!this.f.some(f=>f.a?.lethal)&&(this.time-=dt)<=0){let [p,b]=this.f;this.win(p.hp===b.hp?null:p.hp>b.hp?p:b);return}
  for(const f of this.f){
  const o=this.f[1-f.id];
  if(this.bot&&f.id)this.ai(f,o,dt);
