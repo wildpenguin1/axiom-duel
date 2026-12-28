@@ -149,7 +149,8 @@ const lan = {
   },
   reveal() {
     if (!this.mine || !this.theirs) return;
-    this.send('first', this.mine[0]);
+    this.drawSeed = Math.floor(Math.random() * 4294967296);
+    this.send('first', this.mine[0], this.drawSeed);
     this.revealAt = time + 10;
   },
   nextFighter() {
@@ -214,6 +215,8 @@ const lan = {
       return;
     }
     if (kind === 'first' && this.stage === 'select' && this.mine && this.theirs && heroes.includes(a)) {
+      if (!Number.isInteger(b) || b < 0 || b > 4294967295) return this.invalid();
+      this.drawSeed = (this.drawSeed ^ b) >>> 0;
       this.launch(a);
       return;
     }
@@ -327,6 +330,8 @@ const lan = {
   beginRound() {
     game.bot = false;
     this.round = game.relay?.round || 1;
+    for (const f of game.f)
+      if (f.pollen != null) f.pollen = (this.drawSeed ^ Math.imul(this.round * 2 + f.id, 2654435761)) >>> 0;
     this.frame = this.sent = this.clock = 0;
     this.stable = 0;
     this.reserve = null;
@@ -346,6 +351,7 @@ const lan = {
     this.edges = [5, 6, 7, 8, 9];
   },
   button(key, on) {
+    if (key === 'sow' && on && this.edges.length < 32) this.edges.push(10);
     const i = controls.findIndex((c) => c[0] === key);
     if (i >= 0 && this.edges.length < 32) this.edges.push(i + (on ? 0 : 5));
   },
@@ -361,6 +367,7 @@ const lan = {
         game.steerDodge(f, Math.cos(angle) * 100, Math.sin(angle) * 100);
         continue;
       }
+      if (code === 10 && f.character.chord) game.input(f, f.character.chord);
       if (code >= 10) continue;
       const key = controls[code % 5][0],
         on = code < 5;

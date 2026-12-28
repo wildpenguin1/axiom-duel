@@ -23,6 +23,7 @@ function advanceShot(game, s, dt) {
     // The back of the bolt still covers a fighter stepping through its tip between ticks.
     return along >= Math.max(0, from - 18) && along <= s.travel && abs(y - s.y) <= airShot.depth;
   };
+  game.strikeProps(f, (p) => inside(p.x, p.y), airShot.damage[s.action.n - 4], s);
   if (inside(o.x, o.y) || (precision(o) && inside(o.a.ox, o.a.oy))) {
     const i = s.action.n - 4;
     game.hurt(
@@ -101,17 +102,24 @@ function gravityHit(game, f, o, near, hit) {
   switch (a.k) {
     case 'lift':
       game.emit('wave', f, lift.range);
+      game.strikeProps(f, (p) => abs(p.y - f.y) <= lift.depth && abs(p.x - f.x) <= lift.range, lift.damage);
       if (near(lift.range, lift.depth, true))
         hit(lift.damage, { high: true, vz: lift.launch, stun: lift.stun, push: 0 });
       break;
     case 'press':
       game.emit('pressWave', f);
+      game.strikeProps(
+        f,
+        (p) => abs(p.y - f.y) <= press.depth && abs(p.x - f.x) <= press.range && (p.x - f.x) * f.d >= -34,
+        press.damage,
+      );
       if (near(press.range, press.depth))
         hit(press.damage, { grab: true, sweep: true, high: true, pin: true, stun: press.stun, push: 0 });
       break;
     case 'drop':
       f.z = f.air = 0;
       game.emit('wave', f, drop.range);
+      game.strikeProps(f, (p) => abs(p.y - f.y) <= drop.depth && abs(p.x - f.x) <= drop.range, drop.damage);
       if (near(drop.range, drop.depth, true))
         hit(drop.damage, { sweep: true, high: true, vz: drop.launch, push: 86 });
       break;
@@ -119,7 +127,12 @@ function gravityHit(game, f, o, near, hit) {
       if (near(a.auto ? spin.autoRange : spin.range, spin.depth, true)) {
         const canGrab = !resists(o, { grab: true });
         const before = o.recalled;
-        if (hit(spin.damage, { grab: true, high: true, push: 0 }) && canGrab && o.recalled === before && !o.forced) {
+        if (
+          hit(spin.damage, { grab: true, high: true, push: 0 }) &&
+          canGrab &&
+          o.recalled === before &&
+          !o.forced
+        ) {
           o.held = 'spin';
           o.vz = 0;
         }
@@ -150,6 +163,7 @@ function stepMeteor(game, f, hit) {
   if (a.n < meteor.hits && t >= a.at + a.n * meteor.interval) {
     a.n++;
     const target = game.f[1 - f.id];
+    game.strikeProps(f, (p) => abs(p.x - f.x) <= meteor.radius, meteor.damage);
     if (abs(target.x - f.x) > meteor.radius) return;
     hit(meteor.damage, { ult: true, high: true, sweep: true, stun: 0.67, vz: 145, push: 0 });
     game.emit('impact', game.f[1 - f.id]);

@@ -131,6 +131,7 @@ function slash(g, f, o) {
   const d = f.domain,
     p = d.avatar;
   d.shown = 0.32;
+  g.strikeProps(f, (q) => (q.x - p.x) * p.d >= -16 && near(p, q, 380, 78), 1050);
   mark(f, 'slash', p, { x: p.x + 380 * p.d, y: p.y }, 0.36);
   if (
     (o.x - p.x) * p.d >= -16 &&
@@ -148,6 +149,14 @@ function crease(g, f, o, long) {
     y = p.y - f.y;
   const k = clamp(((o.x - f.x) * x + (o.y - f.y) * y) / (x * x + y * y || 1), 0, 1);
   mark(f, 'line', f, p, 0.45);
+  g.strikeProps(
+    f,
+    (q) => {
+      const w = clamp(((q.x - f.x) * x + (q.y - f.y) * y) / (x * x + y * y || 1), 0, 1);
+      return Math.hypot(q.x - f.x - w * x, q.y - f.y - w * y) < 100;
+    },
+    995,
+  );
   if (
     Math.hypot(o.x - f.x - k * x, o.y - f.y - k * y) < 100 &&
     grab(g, f, o, 995, {}, { lock: o.locked?.owner === f.id })

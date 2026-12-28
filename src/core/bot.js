@@ -33,6 +33,7 @@ function observe(g, f, o) {
     hp: o.hp,
     mp: o.character.escapeCost === 0 ? 1 : o.mp,
     nodes: o.nodes,
+    plants: o.plants,
     wave: o.wave,
     stun: o.stun,
     held: o.held,

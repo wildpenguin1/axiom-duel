@@ -111,6 +111,12 @@ function attack(game, f, o, dt) {
         if (dx > 85) f.x += f.d * Math.min(32, dx - 82);
         game.emit('swing', f, n);
         const basic = f.g ? gravity.basic : classic.basic;
+        game.strikeProps(
+          f,
+          (p) =>
+            (p.x - f.x) * f.d >= -34 && (p.x - f.x) * f.d <= basic.range && abs(p.y - f.y) <= basic.depth,
+          basic.damage[n - 1],
+        );
         if (near(basic.range, basic.depth)) {
           const v = basic.launch[n - 1];
           hit(basic.damage[n - 1], {

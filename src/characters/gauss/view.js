@@ -184,6 +184,6 @@ module.exports = {
     }
   },
   finish(_id, t) {
-    illustratedFinish(images.gaSum, t, '等 差 数 列 求 和', '误差已修正', gold);
+    illustratedFinish(images.gaSum, t, '等 差 数 列 求 和', '误差已修正', gold, 'Fehler korrigiert.');
   },
 };

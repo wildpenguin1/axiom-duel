@@ -77,6 +77,7 @@ function tick(g, f, o, dt) {
     f.fieldPulse -= dt;
     if (f.fieldPulse <= 1e-8) {
       f.fieldPulse += 1 / (area ? s.areaRate : s.lineRate);
+      g.strikeProps(f, (p) => covered(f.nodes, p), area ? s.areaDamage : s.lineDamage);
       if (inside) g.hurt(f, o, area ? s.areaDamage : s.lineDamage, pulse, null);
     }
     refreshing = inside && !protectedNow(o);

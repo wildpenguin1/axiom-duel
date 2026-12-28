@@ -36,7 +36,7 @@ public final class Peer {
                     String data = event.substring(5);
                     if (data.startsWith("[\"ping\",")) net.send(data.replace("ping", "pong"));
                     if (data.equals("[\"ready\"]")) net.send(data);
-                    if (data.startsWith("[\"first\",")) net.send("[\"first\",\"hawking\"]");
+                    if (data.startsWith("[\"first\",")) net.send("[\"first\",\"hawking\",17]");
                     if (data.startsWith("[\"input\",")) {
                         if (!data.startsWith("[\"input\",1," + frames + ",")) throw new Exception("sequence");
                         frames++;

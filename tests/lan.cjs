@@ -85,6 +85,7 @@ for (let i = 0; i < heroes.length; i++)
         const t = n + 19 * k;
         if (t % 67 === 10) l.button('atk', true);
         if (t % 67 === 42) l.button('atk', false);
+        if (t % 333 === 3 && c.game.f[k].character.chord) l.button('sow', true);
         if (t % 299 === 20) l.button('one', true);
         if (t % 299 === 34) l.button('one', false);
         if (t % 211 === 65) {
@@ -270,7 +271,7 @@ const [host, guest] = clients([
 ]);
 assert.equal(JSON.stringify(host.game.relay.lineup()), JSON.stringify(guest.game.relay.lineup()));
 assert(!host.game.relay.teams[1][1] && !guest.game.relay.teams[0][2]);
-assert(['hawking', 'gauss'].includes(host.game.relay.teams[0][1]));
+assert(heroes.filter((id) => id !== 'einstein' && id !== 'newton').includes(host.game.relay.teams[0][1]));
 assert.equal(guest.game.relay.teams[1][0], 'hawking');
 guest.lan.pause();
 host.lan.pump();
@@ -307,4 +308,8 @@ host.lan.send('verify', 99, 'wrong');
 guest.lan.hashes.set(99, 'correct');
 guest.lan.pump();
 assert(!guest.lan.playing);
-console.log('LAN: all 16 matchups, delayed input, independent drafts, pause, carry and mismatch passed');
+console.log(
+  'LAN: all',
+  heroes.length ** 2,
+  'matchups, delayed input, independent drafts, pause, carry and mismatch passed',
+);

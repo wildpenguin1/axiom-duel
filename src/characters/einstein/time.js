@@ -105,6 +105,7 @@ function normal(g, f, o, dt) {
   f.rays = f.rays.filter((r) => {
     if ((r.delay -= dt) > 0) return true;
     r.x += dt * 1060 * r.d;
+    g.strikeProps(f, (p) => near(p, r, 35, 61), r.damage, r);
     if (
       near(o, r, 35, 61) &&
       g.hurt(
@@ -151,6 +152,7 @@ function normal(g, f, o, dt) {
     y.x += x * step;
     y.y += b * step;
   }
+  g.strikeProps(f, (p) => (p.x - y.x) * y.d >= -12 && near(p, y, 99, 68), 300, y);
   const ahead = (o.x - y.x) * y.d;
   y.guard = !y.touched && ahead > 99 && ahead < 146 && Math.abs(y.y - o.y) < 68;
   if (!y.touched && ahead >= -12 && ahead <= 99 && near(o, y, 100, 68) && strike(g, f, o, y, 0)) {

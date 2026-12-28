@@ -5,6 +5,7 @@ function fold(g, f, o, a) {
   const dx = (o.x - f.x) * f.d,
     dy = o.y - f.y;
   mark(f, 'pull', f, { x: f.x + 360 * f.d, y: f.y }, 0.38);
+  g.strikeProps(f, (p) => (p.x - f.x) * f.d >= 0 && near(f, p, 360, 90), 800);
   if (dx < 0 || protectedNow(o) || o.held || o.forced || o.down) return;
   if (dx <= 360 && Math.abs(dy) <= 90) {
     if (grab(g, f, o, 800, a)) {
@@ -69,6 +70,7 @@ function travel(g, f, o, a) {
   if (a.t >= 0.45 && !a.struck) {
     a.struck = true;
     if (o.locked?.kind === 'carry') unlock(o);
+    g.strikeProps(f, (p) => near(f, p, 175, 99), f.gates.length > 1 ? 550 : 750);
     if (near(f, o, 175, 99)) {
       if (
         grab(g, f, o, f.gates.length > 1 ? 550 : 750, a, { vz: f.gates.length === 1 ? 430 : 0 }) &&

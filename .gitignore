@@ -26,6 +26,17 @@
 !/src/characters/index.js
 !/src/characters/gauss/*.js
 !/tests/gauss.cjs
+!/src/characters/mendel/*.js
+!/tests/mendel.cjs
+!/tests/draft.cjs
+!/assets/me-fight.webp
+!/assets/me-hurt.webp
+!/assets/me-walk.webp
+!/assets/me-cast.webp
+!/assets/me-garden.webp
+!/assets/me-plants.webp
+!/assets/me-portrait.webp
+!/assets/me-finish.webp
 !/assets/ga-portrait.webp
 !/assets/ga-sum.webp
 !/assets/ga-stance.webp

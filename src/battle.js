@@ -93,6 +93,7 @@ class Battle {
     this.level = difficulties[this.difficulty];
     this.slow = 0;
     this.f = [fighter(0, roster[0]), fighter(1, roster[1])];
+    for (const f of this.f) if (f.pollen != null) f.pollen = Math.floor(Math.random() * 4294967296);
     this.train = train;
     this.bot = !train;
     this.free = false;
@@ -217,7 +218,9 @@ class Battle {
     f.character.up?.(this, f);
   }
   win(f, ult = false) {
-    if (!this.end) this.end = { id: f?.id ?? -1, art: ult ? f.character.art(f) : -1 };
+    if (this.end) return;
+    for (const p of this.f) if (!p.hp) p.character.onDefeat?.(p, this.f[1 - p.id]);
+    this.end = { id: f?.id ?? -1, art: ult ? f.character.art(f) : -1 };
   }
   perfect(o) {
     if (!precision(o)) return false;
@@ -231,6 +234,10 @@ class Battle {
     this.slow = 0.43;
     this.emit('perfect', o);
     return true;
+  }
+  strikeProps(f, inside, damage, source) {
+    const o = this.f[1 - f.id];
+    o.character.damageProps?.(this, o, inside, damage, source);
   }
   hurt(f, o, dmg, opts = {}, a = f.a) {
     if (this.end || (o.held && !opts.lock) || (o.down && !opts.sweep) || (o.air && !opts.high)) return false;

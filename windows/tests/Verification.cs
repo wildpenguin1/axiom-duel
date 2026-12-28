@@ -37,7 +37,7 @@ namespace AxiomDuel {
                 await Task.Delay(50);
             }
             throw new Exception("Timeout: " + expr + " / " +
-                await core.ExecuteScriptAsync("[document.title,typeof LocalMatch,scene,lan.stage,lan.message,lan.frame]"));
+                await core.ExecuteScriptAsync("[document.title,typeof LocalMatch,scene,lan.stage,lan.message,lan.frame,lan.localPause,lan.remotePause,document.hasFocus()]"));
         }
 
         static async Task Shot(CoreWebView2 core, string name) {
@@ -137,6 +137,12 @@ namespace AxiomDuel {
             core.PostWebMessageAsString("pad -1 0 0");
             await Check(core, "press('Escape','Escape');step(2);scene==='fight'");
             Console.WriteLine("Mixed keys/mouse, held intro attack, controller drift + rapid XInput edges OK");
+            await Check(core, "choices[0]='mendel';start(true,true);pad(ps,[3]);pad(ps);game.f[0].traits===2 && game.f[0].stock===3");
+            await Check(core, "pad(ps,[1]);pad(ps,[1,3]);pad(ps);game.f[0].plants[0].kind===2 && game.f[0].stock===2");
+            await Check(core, "pad(null);step(15);mouse('pointerdown',990,609,1);mouse('pointermove',1042,473,1);mouse('pointerup',1042,473);step(1);game.f[0].stock===1 && game.f[0].traits===2");
+            await Check(core, "choices[1]='mendel';start(true,true);step(2);pause();step(2);scene==='pause' && game.f.every(f=>f.plants)");
+            Console.WriteLine("Mendel PS chord, mouse slide and training mirror OK");
+            await Check(core, "mouse('pointerdown',400,573,1);step(2);scene==='menu'");
             await Match(core, false);
             await Match(core, true);
             window.Close();

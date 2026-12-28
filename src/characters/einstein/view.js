@@ -35,38 +35,19 @@ function icon(f, i, r) {
   }
   c.restore();
 }
-function finish(art, t, id) {
-  const space = art === 4,
-    img = images.relFinish,
-    col = space ? '#8deaff' : gold;
-  const p = progress(t, 0, 0.48),
-    w = 1280 * (1 + 0.04 * p);
-  rect(0, 0, 1280, 720, ink);
-  c.save();
-  c.globalAlpha = p;
-  if (space) c.drawImage(images.relSpace, 640 - w / 2, 0, w, (w * 9) / 16);
-  else c.drawImage(img, 0, 0, 1254, 624, 640 - w / 2, 0, w, w * 0.5);
-  rect(0, 344, 1280, 376, grad(345, 650, '#05132b00', '#040b1b'));
-  txt(
+function finish(art, t) {
+  const space = art === 4;
+  illustratedFinish(
+    space ? images.relSpace : images.relFinish,
+    t,
     space ? '广 义 相 对 论   /   光 线 偏 折' : '狭 义 相 对 论   /   时 间 膨 胀',
-    640,
-    487,
-    26,
-    col,
-    'center',
-    true,
-  );
-  c.globalAlpha = progress(t, 0.38, 0.5);
-  txt(
     space ? '哪怕逼近光速，你这一拳也得绕过我。' : '我不必超越光速。胜负已分，你的秒针还没动。',
-    640,
-    553,
-    32,
-    white,
-    'center',
-    true,
+    space ? '#8deaff' : gold,
+    space
+      ? 'Selbst bei fast Lichtgeschwindigkeit muss dein Schlag einen Bogen um mich machen.'
+      : 'Ich muss das Licht nicht überholen. Der Kampf ist vorbei, bevor deine Uhr auch nur einmal tickt.',
+    space ? null : [0, 0, 1254, 624],
   );
-  c.restore();
 }
 function practice(space, ult) {
   start(true, true);

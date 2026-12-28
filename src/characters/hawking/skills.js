@@ -83,6 +83,7 @@ function stepHorizon(g, f, o, dt) {
       g.emit('pulse', f, range);
       const inside = (x, y) =>
         (x - f.x) * f.d >= -25 && (x - f.x) * f.d <= range && abs(y - f.y) <= pulse.depth;
+      g.strikeProps(f, (p) => inside(p.x, p.y), pulse.damage[n - 1]);
       if (inside(o.x, o.y) || (precision(o) && inside(o.a.ox, o.a.oy)))
         g.hurt(f, o, pulse.damage[n - 1], {
           high: n >= 3,
@@ -103,6 +104,7 @@ function stepHorizon(g, f, o, dt) {
     a.travel = Math.min(ultimate.range, old + dt * ultimate.speed);
     const inside = (x, y) =>
       abs(y - a.y) <= ultimate.depth && (x - a.x) * a.d >= old - 47 && (x - a.x) * a.d <= a.travel + 32;
+    g.strikeProps(f, (p) => inside(p.x, p.y), ultimate.damage, a);
     if (inside(o.x, o.y) || (precision(o) && inside(o.a.ox, o.a.oy))) {
       if (!o.down && !o.held && !resists(o, { grab: true }) && !g.perfect(o) && !protectedNow(o)) {
         o.character.onInterrupt?.(o, f);

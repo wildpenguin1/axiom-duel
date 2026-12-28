@@ -36,6 +36,21 @@ const controls = [
 ];
 const pressAt = new Map();
 const activeActions = new Set();
+let pendingTrait = null;
+function sowChord() {
+  if (!pendingTrait) return;
+  pendingTrait = null;
+  const f = game.f[localSide()];
+  if (lan.playing) lan.button(f.character.chord, true);
+  else game.input(f, f.character.chord);
+  pressAt.set('one', time);
+  pressAt.set('two', time);
+}
+function crossButton(v, pos) {
+  if (!pendingTrait || pendingTrait !== v.key) return;
+  const [, x, y, r] = controls[v.key === 'one' ? 2 : 1];
+  if (Math.hypot(pos.x - x, pos.y - y) <= r + 9) sowChord();
+}
 const bind = { j: 'atk', k: 'one', l: 'two', u: 'ult', i: 'dodge' };
 const views = characters.map((role) => role.view());
 const roleViews = new Map(characters.map((role, i) => [role.id, views[i]]));
@@ -349,12 +364,13 @@ function hud(f) {
   c.restore();
   viewFor(f).meter?.(f);
   let x = f.id ? 1238 : 42,
-    align = f.id ? 'right' : 'left';
+    align = f.id ? 'right' : 'left',
+    compact = !!armorOf(f);
   txt(
     (lan.playing && f.id === localSide() ? '我' : f.id ? 'P2' : 'P1') +
-      '    ' +
+      (compact ? '  ' : '    ') +
       f.character.name +
-      '   /   ' +
+      (compact ? ' / ' : '   /   ') +
       form(f),
     x,
     37,
@@ -716,9 +732,17 @@ function panel() {
     const pad = window.desktopPad?.active;
     const [atk, one, two, ult, dodge] = pad?.labels ?? ['J', 'K', 'L', 'U', 'I'];
     const guide = [
-      ['移动与朝向', pad ? pad.title + '  左摇杆或十字键移动，' + pad.start + ' 暂停。' : '左侧摇杆或 WASD 移动，左右决定朝向。'],
+      [
+        '移动与朝向',
+        pad
+          ? pad.title + '  左摇杆或十字键移动，' + pad.start + ' 暂停。'
+          : '左侧摇杆或 WASD 移动，左右决定朝向。',
+      ],
       ['攻击与技能', `按住普攻（${atk}）连击，${one} / ${two} 释放技能，${ult} 使用奥义。`],
-      ['闪避', pad ? '方向 + ' + dodge + ' 闪避，受击时按同一键替身。' : '方向 + I 闪避，也可上下滑动闪避键。'],
+      [
+        '闪避',
+        pad ? '方向 + ' + dodge + ' 闪避，受击时按同一键替身。' : '方向 + I 闪避，也可上下滑动闪避键。',
+      ],
       ...(viewFor(game.f[localSide()]).pauseGuide ?? [
         ['替身', '受击时按闪避（I），消耗 1 豆替身，与闪避共用 10 秒冷却。'],
         ['破招', '在对手技能前摇时用普攻命中，回 1 豆并刷新技能冷却。'],
@@ -748,7 +772,7 @@ function panel() {
     18,
   );
   btn('返回首页', 400, 573, 207, 56, () => (scene = 'menu'));
-  btn('重新开始', 640, 573, 207, 56, () => start(train, train));
+  btn('重新开始', 640, 573, 207, 56, restartMatch);
   btn('继续游戏', 880, 573, 207, 56, pause, true);
 }
 function result() {
@@ -793,6 +817,7 @@ function result() {
 function clearInput() {
   pressAt.clear();
   activeActions.clear();
+  pendingTrait = null;
   keys.clear();
   pointers.clear();
   if (lan.playing) {
@@ -804,6 +829,10 @@ function clearInput() {
     p.auto = p.oneHeld = p.oneLong = p.twoLong = false;
     p.hold = p.dx = p.dy = p.queue = 0;
   }
+}
+function restartMatch() {
+  if (!game.relay && draft?.pair) choices.splice(0, 2, ...rollPair(draft.pair));
+  start(game.train, game.train);
 }
 function start(train, reset = false, relay = null) {
   if (!relay && !train && (scene === 'pause' || scene === 'end') && game?.relay)
@@ -848,12 +877,29 @@ function move() {
 // press and the last release, including when a LAN frame has several edges.
 function syncAction(key) {
   if (scene !== 'fight' || game.end || intro) return;
-  const on = heldByPointer(key) || controls.some(([name, , , , k]) => name === key && keys.has(k.toLowerCase()));
+  const on =
+    heldByPointer(key) || controls.some(([name, , , , k]) => name === key && keys.has(k.toLowerCase()));
   if (activeActions.has(key) === on) return;
   if (on) {
     activeActions.add(key);
     pressAt.set(key, time);
   } else activeActions.delete(key);
+  const local = game.f[localSide()];
+  // Only a single released button selects a trait. Overlap or slide commits once.
+  if (local.character.chord && (key === 'one' || key === 'two')) {
+    if (on) {
+      const other = key === 'one' ? 'two' : 'one';
+      if (activeActions.has(other)) sowChord();
+      else pendingTrait = key;
+    } else if (pendingTrait === key) {
+      pendingTrait = null;
+      if (lan.playing) {
+        lan.button(key, true);
+        lan.button(key, false);
+      } else game.input(local, key);
+    }
+    return;
+  }
   if (lan.playing) return lan.button(key, on);
   const f = game.f[0];
   if (key === 'one') {
@@ -935,11 +981,14 @@ function dragControl(id, e) {
     Object.assign(v, pos);
     move();
   }
+  crossButton(v, pos);
   if (v.slide || v.netSwipe) steerSwipe(v, pos);
 }
 function liftControl(id, end) {
   const v = pointers.get(id);
   if (!v) return;
+  if (end && scene === 'fight' && !game.end) crossButton(v, point(end));
+  else if (!end && pendingTrait === v.key) pendingTrait = null;
   if (end && (v.netSwipe || v.slide)) steerSwipe(v, point(end));
   if (v.slide) v.slide.awaitSwipe = false;
   pointers.delete(id);

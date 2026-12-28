@@ -37,6 +37,7 @@ function setup(role) {
     joy: { x: 144, y: 559 },
     abs: Math.abs,
     lan: { playing: false },
+    localSide: () => 0,
     unlock() {},
     performance,
     scene: 'fight',
@@ -116,5 +117,30 @@ for (const id of ['gauss', 'newton', 'hawking', 'einstein']) {
   const x = p.x;
   game.tick(1 / 120);
   assert(p.x > x);
+}
+for (const reverse of [false, true]) {
+  const { p, game, finger, send } = setup('mendel');
+  const a = finger(1, 990, 609),
+    b = finger(1, 1042, 473);
+  const [from, to] = reverse ? [b, a] : [a, b];
+  send('touchstart', [from], [from]);
+  send('touchcancel', [], [from]);
+  assert.equal(p.traits, 0);
+  send('touchstart', [from], [from]);
+  send('touchend', [], [from]);
+  assert.equal(p.traits, reverse ? 1 : 2);
+  assert.equal(p.stock, 3);
+  for (let i = 0; i < 3; i++) {
+    send('touchstart', [from], [from]);
+    if (i !== 1) send('touchmove', [to], [to]);
+    send('touchend', [], [to]);
+    assert.equal(p.plants.length, i + 1);
+    assert.equal(p.plants[i].kind, reverse ? 1 : 2);
+    for (let j = 0; j < 34; j++) game.tick(1 / 120);
+  }
+  send('touchstart', [from], [from]);
+  send('touchend', [], [from]);
+  assert.equal(p.traits, 0);
+  assert.equal(p.stock, 0);
 }
 console.log('Multi-touch continuity, release, cancel, move, mouse fallback and Gauss ride passed');

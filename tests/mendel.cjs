@@ -1,0 +1,152 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { Battle, characters, Armor, armorOf, maxHp } = require('../src/battle.js');
+const { grid, offspring } = require('../src/characters/mendel/experiment.js');
+const { seed } = require('../src/characters/mendel/garden.js');
+function make(enemy = 'newton') {
+  const g = new Battle(true, undefined, ['mendel', enemy]),
+    [f, o] = g.f;
+  f.x = 600;
+  o.x = 717;
+  const run = (t) => {
+    for (let j = 0; j < Math.round(t * 120); j++) g.tick(1 / 120);
+  };
+  return { g, f, o, run };
+}
+for (let traits = 0; traits < 4; traits++) {
+  const board = grid(900, traits);
+  const freq = [0, 1, 2, 3].map((i) => board.filter((p) => p.kind === (traits ^ i)).length);
+  assert.deepEqual(freq, [9, 3, 3, 1]);
+  const sample = { pollen: 523, cd: [6, 6, 9] };
+  const counts = [0, 0, 0, 0];
+  for (let n = 0; n < 8000; n++) {
+    offspring(sample, { all: board });
+    const [a, b] = sample.plants;
+    assert(a.x !== b.x || a.y !== b.y);
+    for (const p of sample.plants) counts[p.kind ^ traits]++;
+  }
+  for (let i = 0; i < 4; i++) assert(Math.abs(counts[i] - 1000 * freq[i]) < 220);
+  for (let extras = 0; extras <= 3; extras++) {
+    const { g, f, o, run } = make();
+    f.traits = traits;
+    f.mp = 4;
+    f.stock = 0;
+    f.cd = [6, 6, 9];
+    f.plants = Array.from({ length: extras }, (_, k) => seed(f, k));
+    o.x = 1420;
+    assert(g.start(f, 'ult'));
+    const a = f.a;
+    assert.equal(armorOf(f), Armor.DIAMOND);
+    assert.equal(f.mp, 0);
+    assert.equal(a.all.length, 16 + extras);
+    assert.equal(f.plants.length, 0);
+    g.strikeProps(o, () => true, 5000);
+    assert.equal(a.all.length, 16 + extras);
+    g.hurt(o, f, 500, { grab: true });
+    assert.equal(f.hp, maxHp - 500);
+    assert.equal(f.a, a);
+    run(1.7);
+    assert.equal(o.held, 'vine');
+    assert(Math.abs(o.x - a.x) < 2);
+    run(1.1);
+    assert.equal(o.held, 'vine');
+    assert.equal(o.z, 0);
+    run(3);
+    assert.equal(a.stage, 6);
+    assert.equal(o.combo, 6);
+    assert.equal(f.a, null);
+    assert.equal(f.stock, 3);
+    assert.equal(f.cd[0] + f.cd[1], 0);
+    assert(f.cd[2] > 0);
+    assert.equal(f.plants.length, 2);
+    assert.equal(f.mp, 0);
+    assert(!o.held);
+    assert(f.plants.every((p) => p.t < p.grow && board.some((b) => b.kind === p.kind)));
+  }
+}
+{
+  const { g, f, run } = make();
+  for (let k = 0; k < 3; k++) {
+    assert(g.start(f, 'sow'));
+    run(0.3);
+  }
+  assert(!g.start(f, 'sow'));
+  assert.equal(f.stock, 0);
+  assert.equal(f.plants.length, 3);
+  const t = f.cd[0];
+  assert(g.start(f, 'one'));
+  assert(g.start(f, 'two'));
+  assert.equal(f.traits, 3);
+  assert.equal(f.cd[0], t);
+  assert(f.plants.every((p) => !p.kind));
+  f.character.recharge(f);
+  assert(!g.start(f, 'sow'));
+  assert.equal(f.stock, 3);
+}
+for (const role of characters) {
+  const { g, f, o, run } = make(role.id);
+  f.plants = [seed(f, 0)];
+  f.x = 270;
+  o.auto = true;
+  run(1.12);
+  assert.equal(f.plants.length, 0, role.id);
+  assert.equal(o.mp, o.character.meter ? 0 : 2);
+  f.plants = [seed(f, 0)];
+  f.plants[0].t = 3;
+  g.strikeProps(o, () => true, 1000);
+  assert.equal(f.plants[0].hp, 300);
+}
+for (let k = 0; k < 4; k++) {
+  const { g, f, o, run } = make();
+  f.traits = k;
+  f.mp = 0;
+  assert(g.start(f, 'sow'));
+  run(k % 2 ? 1.17 : 2.96);
+  assert.equal(o.hp, maxHp);
+  run(4);
+  assert(o.hp < maxHp);
+  assert.equal(f.mp, 1);
+  assert(!o.held);
+  assert.equal(f.plants.length, 0);
+}
+{
+  const { g, f, o, run } = make();
+  f.mp = 4;
+  g.start(f, 'ult');
+  run(1.3);
+  assert(g.start(o, 'dodge'));
+  assert(!o.held);
+  assert(!f.bind);
+  run(1.05);
+  assert(!o.held);
+}
+{
+  const { g, f, o, run } = make();
+  f.mp = 4;
+  f.hp = 1;
+  g.start(f, 'ult');
+  run(0.36);
+  g.hurt(o, f, 500);
+  assert.equal(g.end.id, 1);
+  assert(!f.a && !f.plants.length && !f.bind);
+}
+{
+  const { g, f, o, run } = make();
+  f.mp = 4;
+  o.hp = 1000;
+  g.start(f, 'ult');
+  run(6);
+  assert.deepEqual(g.end, { id: 0, art: 6 });
+}
+{
+  const { g, f, run } = make();
+  f.traits = 2;
+  g.start(f, 'sow');
+  run(5.9);
+  assert.equal(f.stock, 2);
+  run(0.5);
+  assert.equal(f.stock, 3);
+}
+console.log(
+  'Mendel: traits, 16 combinations with reserves, 64000 draws, plant contact, armor, escape, KO and cooldown passed',
+);

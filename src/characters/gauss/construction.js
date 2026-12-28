@@ -80,6 +80,7 @@ function strike(g, f, o, a) {
   while (a.step < s.hits.length && a.t >= s.hits[a.step]) {
     const i = a.step++;
     a.done = true;
+    g.strikeProps(f, (p) => contact(a, i, f, p), s.power);
     if (!contact(a, i, f, o)) continue;
     const finish = a.n === 5,
       bleed = f.count >= 50;

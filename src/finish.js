@@ -6,20 +6,86 @@ const hash = (n) => {
   return x - Math.floor(x);
 };
 const plates = [];
-// Full-bleed KO art. Keep both lines clear of the action and the result overlay.
-function illustratedFinish(img, t, title, line, color) {
-  const p = progress(t, 0, 0.48);
-  const w = 1280 * (1 + 0.04 * p);
-  rect(0, 0, 1280, 720, ink);
+// One cached grain tile, shifted on a separate film clock. No frame readback,
+// audio changes or simulation RNG. Only the illustration moves, never the type.
+let emulsion;
+function filmStock(t) {
+  if (!emulsion) {
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 256;
+    const brush = tile.getContext('2d'),
+      noise = brush.createImageData(256, 256);
+    let s = 71421;
+    for (let i = 0; i < noise.data.length; i += 4) {
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      const light = s >> 31 ? 255 : 0;
+      noise.data[i] = noise.data[i + 1] = noise.data[i + 2] = light;
+      noise.data[i + 3] = s >>> 27;
+    }
+    brush.putImageData(noise, 0, 0);
+    emulsion = c.createPattern(tile, 'repeat');
+  }
+  const frame = Math.floor(t * 24);
   c.save();
-  c.globalAlpha = p;
-  c.drawImage(img, 640 - w / 2, 0, w, (w * img.height) / img.width);
-  rect(0, 360, 1280, 360, grad(375, 618, '#05132b00', '#040b1b'));
-  c.shadowColor = '#03091b';
-  c.shadowBlur = 9;
-  txt(title, 640, 525, 26, color, 'center', true);
-  c.globalAlpha = progress(t, 0.38, 0.5);
-  txt(line, 640, 588, 32, white, 'center', true);
+  c.translate(-((frame * 73) % 256), -((frame * 119) % 256));
+  c.globalAlpha *= 0.72;
+  rect(0, 0, 1540, 980, emulsion);
+  c.restore();
+}
+function illustratedFinish(img, t, title, line, color, subtitle, crop) {
+  const appear = out(progress(t, 0, 0.25)),
+    p = progress(t, 0, 0.48);
+  const tick = Math.floor(t * 24),
+    kick = Math.exp(-t * 6.5);
+  const sway = Math.sin(t * 66) * 5.2 * kick + 0.64 * (hash(tick + 74) - 0.5);
+  const lift = Math.sin(t * 91) * 3.5 * kick + 0.84 * (hash(tick + 8) - 0.5);
+  const w = 1280 * (1.012 + 0.028 * p);
+  rect(0, 0, 1280, 720, '#040a14');
+  c.save();
+  c.globalAlpha = appear;
+  const args = crop || [0, 0, img.width, img.height];
+  c.drawImage(img, ...args, 640 - w / 2 + sway, -4 + lift, w, w * (crop ? 0.5 : img.height / img.width));
+  const vignette = c.createRadialGradient(640, 306, 242, 640, 310, 748);
+  vignette.addColorStop(0, '#070b1900');
+  vignette.addColorStop(1, '#03061287');
+  rect(0, 0, 1280, 720, vignette);
+  rect(0, 342, 1280, 378, grad(342, 642, '#040b1800', '#030916'));
+  rect(0, 635, 1280, 85, grad(635, 720, '#03091600', '#02050c'));
+  filmStock(t);
+  // Brief shutter opening, second lighter glint, then settle.
+  const exposure =
+    0.18 * Math.exp(-(((t - 0.065) / 0.052) ** 2)) + 0.055 * Math.exp(-(((t - 0.21) / 0.059) ** 2));
+  c.globalAlpha = exposure + 0.012 * hash(tick + 88);
+  rect(0, 0, 1280, 720, '#fff4d6');
+  c.globalAlpha = appear;
+  c.shadowColor = '#000915';
+  c.shadowBlur = 6;
+  txt(title, 640, 503, 24, color, 'center', true);
+  const gap = c.measureText(title).width * 0.5 + 25;
+  for (const d of [-1, 1]) {
+    const x = 640 + d * gap,
+      len = 145 * out(progress(t, 0.08, 0.51));
+    const foil = c.createLinearGradient(x, 0, x + d * (len + 1), 0);
+    foil.addColorStop(0, color);
+    foil.addColorStop(1, color + '00');
+    rect(x, 503, d * len, 1.6, foil);
+    path(
+      [
+        [x - 5, 504],
+        [x, 500],
+        [x + 5, 504],
+        [x, 508],
+      ],
+      color,
+    );
+  }
+  const show = out(progress(t, 0.21, 0.46));
+  c.globalAlpha = show;
+  txt(line, 640, 565 + 9 * (1 - show), 36, white, 'center', true, 700);
+  c.globalAlpha = out(progress(t, 0.33, 0.42));
+  c.font = 'italic 23px Georgia, "Times New Roman", serif';
+  c.fillStyle = '#f2eada';
+  c.fillText(subtitle, 640, 614, 1110);
   c.restore();
 }
 function replayFinish() {

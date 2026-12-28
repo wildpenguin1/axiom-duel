@@ -49,6 +49,9 @@ function finishCard(g, t, id) {
     g ? '万 有 引 力   /   天 体 坠 落' : '经 典 力 学   /   绝 对 作 用 力',
     titles[g ? 1 : 0] + '。',
     g ? '#9cdbff' : gold,
+    g
+      ? 'See? The apple has already fallen.'
+      : 'Force changes the state of motion. You’ve just proved my point.',
   );
 }
 module.exports = { finish: finishCard, finishSound, replay: (g) => tone(g ? 124 : 72, 0.58, 0.3) };

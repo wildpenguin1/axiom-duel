@@ -33,6 +33,7 @@ function detonate(g, f, h, merge = false) {
     r = merge ? blast.mergeRange + h.m * blast.extraRange : blast.evaporateRange;
   g.emit(merge ? 'merger' : 'evaporation', h, r);
   const inside = (p) => Math.hypot(p.x - h.x, (p.y - h.y) * 1.38) <= r;
+  g.strikeProps(f, inside, merge ? Math.round(blast.merge + blast.bonus * h.m) : blast.evaporate);
   if (inside(o) || (precision(o) && inside({ x: o.a.ox, y: o.a.oy }))) {
     // Attribute this blast independently of a concurrent normal, throw or skill.
     const action = { k: 'blast', t: 0 };

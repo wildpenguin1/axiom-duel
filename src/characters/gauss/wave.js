@@ -105,6 +105,10 @@ function advance(g, f, o, dt) {
   }
   w.age += dt;
   move(f, w, o, dt);
+  if ((w.propDelay = (w.propDelay || 0) - dt) <= 0) {
+    g.strikeProps(f, (p) => overlaps(w, p), b.damage);
+    w.propDelay = b.interval;
+  }
   const done = w.flight >= 2 * w.leg - 1e-8;
   if (
     w.carrying &&

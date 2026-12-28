@@ -37,6 +37,7 @@ function advanceWave(game, w, dt) {
   if (w.front >= 150 + w.step * 82) {
     game.emit('fracture', w, w.step++);
   }
+  game.strikeProps(f, (p) => inside(p.x, p.y), smash.damage + smash.bonus * w.p, w);
   if (!w.action.hit && (inside(o.x, o.y) || (precision(o) && inside(o.a.ox, o.a.oy)))) {
     game.hurt(
       f,
@@ -57,6 +58,12 @@ function stepClassic(game, f, o, dt, near, hit) {
       a.trail = t + 0.06;
     }
     f.x += f.d * dash.speed * dt;
+    game.strikeProps(
+      f,
+      (p) => (p.x - f.x) * f.d >= -34 && (p.x - f.x) * f.d <= dash.range && abs(f.y - p.y) <= dash.depth,
+      dash.damage,
+      a,
+    );
     if (near(dash.range, dash.depth) && hit(dash.damage, { vz: dash.launch, push: dash.push })) a.hit = true;
   }
   if (k === 'grab' && t <= grab.end) {

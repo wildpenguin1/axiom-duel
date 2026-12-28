@@ -5,6 +5,7 @@ const characters = [
   require('./hawking/index.js'),
   require('./einstein/index.js'),
   require('./gauss/index.js'),
+  require('./mendel/index.js'),
 ];
 const byId = new Map();
 for (const role of characters) {

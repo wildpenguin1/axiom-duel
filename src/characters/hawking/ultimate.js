@@ -99,6 +99,7 @@ function singularFinish(t, id) {
     '黑 洞 物 理   /   事 件 视 界',
     '宇宙允许你逃跑。视界之内，不再有远方。',
     '#cac0ff',
+    'The universe lets you run. Beyond the horizon, there’s nowhere left to go.',
   );
 }
 module.exports = {

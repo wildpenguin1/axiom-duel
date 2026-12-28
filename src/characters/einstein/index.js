@@ -93,8 +93,9 @@ function attack(g, f, o, dt) {
       if (!d && !f.space) timeKit.assist(f, n);
       const end = { x: p.x + p.d * (d?.space ? 222 : 152), y: p.y };
       mark(f, f.space ? 'edge' : 'arc', p, end, 0.18);
+      const damage = [200, 225, 310, 290, 460][n - 1];
+      g.strikeProps(f, (q) => (q.x - p.x) * p.d >= -32 && near(p, q, d?.space ? 235 : 184, 75), damage);
       if ((o.x - p.x) * p.d >= -32 && near(p, o, d?.space ? 235 : 184, 75)) {
-        const damage = [200, 225, 310, 290, 460][n - 1];
         if (d && !d.space) domain.accrue(f, o, Math.round(damage * 0.36));
         else
           g.hurt(f, o, damage, {
