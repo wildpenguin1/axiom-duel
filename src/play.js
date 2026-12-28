@@ -97,6 +97,16 @@ function apple(x,y){
  ring(-6,0,14,17,null,1,'#cf2832',-.38);ring(6,0,14,17,null,1,'#ed3435',.38);
  ring(-8,-6,3,6,null,1,'#fff5ce',.42);path([[0,-10],[3,-26]],null,'#543431',3);ring(10,-22,9,4,null,1,'#72ad49',-.48);c.restore()
 }
+const armorColors={[Armor.HARD]:'#81e4ff',[Armor.SUPER]:'#ff9a79',[Armor.DIAMOND]:'#ffda74'};
+function armorBadge(f){
+ const type=armorOf(f);
+ if(!type)return;
+ const color=armorColors[type],w=type.length===3?44:35;
+ c.save();c.translate(f.id?969:311,36);
+ if(f.armorFlash>0){c.shadowColor=color;c.shadowBlur=16*f.armorFlash/.17}
+ path([[-w+6,-13],[w,-13],[w-6,13],[-w,13]],f.armorFlash>.09?white:color);
+ txt(type,0,1,20,ink);c.restore()
+}
 function hud(f){
  const b=f.id?red:blue;
  c.save();c.translate(f.id?1280:0,0);if(f.id)c.scale(-1,1);
@@ -108,6 +118,7 @@ function hud(f){
  let x=f.id?1238:42,align=f.id?'right':'left';
  txt((f.id?'P2':'P1')+'    牛顿   /   '+form(f),x,37,21,white,align);
  txt(f.hp+'   /   10000',f.id?773:507,37,18,paper,f.id?'left':'right');
+ armorBadge(f);
  const name=f.rising?'起身':f.wake?'无敌 '+f.wake.toFixed(1):f.down?'倒地':labels[f.a?.k];
  if(name){const w=name.length*20+28,center=f.id?867:413;rect(center-w/2,94,w,32,ink);txt(name,center,110,18,gold)}
  if(f.grace&&f.combo>1){txt(f.combo+' HIT',f.id?138:1142,198,43,ink,'center',true,900);txt('连伤  '+f.damage,f.id?138:1142,235,19,ink)}
@@ -160,15 +171,23 @@ function panel(){
  const options=[
  ['自身血量 45%',()=>p.hp=4500],['补满奥义点',()=>p.mp=4],['对手血量 10%',()=>o.hp=1000],
  ['经典终结练习',()=>preset('classic')],['变身练习',()=>preset('shift')],['陨石终结练习',()=>preset('gravity')],
- [game.bot?'对手 · 人机':'对手 · 木桩',()=>{game.bot=!game.bot;o.dx=o.dy=o.hold=0}],
+ [game.bot?'对手 · 人机':'对手 · 木桩',()=>{game.bot=!game.bot;o.practiceArmor=Armor.NONE;o.dx=o.dy=o.hold=0}],
  [game.free?'技能 · 无冷却':'技能 · 正常冷却',()=>game.free=!game.free],['练习躲陨石',()=>preset('escape')]];
  options.forEach(([s,fn],i)=>btn(s,403+i%3*237,218+Math.floor(i/3)*72,225,57,fn,false,20))
+ if(!game.bot){
+ const modes=Object.values(Armor);
+ btn('木桩抗打断 · '+(o.practiceArmor||'无'),425,431,266,48,()=>{
+ o.practiceArmor=modes[(modes.indexOf(o.practiceArmor)+1)%modes.length];o.armorFlash=0
+ },false,20);
+ const help=['点按切换硬体、霸体、金刚体','普攻无法打断，技能和抓取可打断','只有抓取可以打断','任何攻击都无法打断，仍会扣血'];
+ txt(help[modes.indexOf(o.practiceArmor)],800,431,21,armorColors[o.practiceArmor]||paper);
+ }
  }else{
  txt('W A S D   移动     ·     J   普攻     ·     K   一技能     ·     L   二技能',640,232,23);
  txt('U   奥义 / 变身     ·     I   闪避 / 脱身',640,287,22);
  txt('长按二技能蓄力，生命低于一半时用 2 点奥义变身',640,351,21,gold);
  }
- txt('经典 4A 命中后松手约半秒再接普攻   /   技能收招时可提前按普攻',640,431,19,paper);
+ if(!train||game.bot)txt('经典 4A 命中后松手约半秒再接普攻   /   技能收招时可提前按普攻',640,431,19,paper);
  btn(sound?'音效开启':'音效关闭',640,490,182,42,()=>{sound=!sound;if(bus)bus.gain.value=sound?.88:0},false,18);
  btn('返回首页',400,573,207,56,()=>scene='menu');btn('重新开始',640,573,207,56,()=>start(train,train));btn('继续游戏',880,573,207,56,pause,true)
 }
@@ -252,6 +271,7 @@ function loop(now){
 }
 rect(0,0,1280,720,ink);txt('牛顿   /   载入中',640,360,32,gold);
 Promise.all(Object.keys(art).map(k=>new Promise((ok,fail)=>{let img=images[k]=new Image();img.onload=ok;img.onerror=fail;img.src=art[k]}))).then(()=>requestAnimationFrame(loop));
+
 
 @@src:finish.js@@
 

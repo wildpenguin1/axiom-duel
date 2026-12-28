@@ -5,11 +5,30 @@ const change=f=>!f.g&&f.hp<5000;
 const protectedNow=f=>f.safe>0||f.wake>0||f.rising>0||f.forced;
 const weight=f=>f.damage>=3500?2.28:f.damage>=2500?1.48:f.damage>=1500?1.18:1;
 const skills=['dash','smash','press','drop','lift','spin'];
+// Armor belongs to the current move; chaining into a new move replaces it immediately.
+const Armor=Object.freeze({NONE:'',HARD:'硬体',SUPER:'霸体',DIAMOND:'金刚体'});
+const moveArmor=Object.freeze({
+ ...Object.fromEntries([...skills,'charge','rise'].map(k=>[k,Armor.HARD])),
+ dash:Armor.SUPER,
+ grab:Armor.DIAMOND,rush:Armor.DIAMOND,meteor:Armor.DIAMOND,shift:Armor.DIAMOND
+});
+function armorOf(f){
+ if(f.a)return f.a.armor;
+ return !f.stun&&!f.down&&!f.rising&&!f.held&&!f.juggled?f.practiceArmor:Armor.NONE
+}
+function resists(f,attack){
+ switch(armorOf(f)){
+ case Armor.DIAMOND:return true;
+ case Armor.SUPER:return !attack.grab;
+ case Armor.HARD:return !(attack.skill||attack.ult||attack.grab);
+ default:return false
+ }
+}
 const interruptible=a=>a.k==='atk'||skills.includes(a.k);
 const labels={dash:'惯性冲撞',charge:'蓄力',smash:'动量爆发',press:'重力压制',drop:'重力坠落',lift:'失重',rise:'升空',spin:'引力弹弓',shift:'苹果落下之时',grab:'擒抱',rush:'绝对作用力',meteor:'天体坠落',escape:'脱身',dodge:'闪避'};
 const titles=['力能改变物体的状态，这在你身上得到了很好的印证','你看，苹果已经落下了'];
 function fighter(id){
- return {id,x:id?854:426,y:530,z:0,d:id?-1:1,g:false,air:0,hp:10000,mp:0,cd:[0,0,0],a:null,walk:0,moving:false,
+ return {id,x:id?854:426,y:530,z:0,d:id?-1:1,g:false,air:0,hp:10000,mp:0,cd:[0,0,0],a:null,practiceArmor:Armor.NONE,armorFlash:0,walk:0,moving:false,
  stun:0,down:0,rising:0,wake:0,bounce:0,hang:0,forced:false,juggled:false,chase:0,ascent:0,recoil:0,
  vx:0,vz:0,safe:0,held:false,combo:0,damage:0,grace:0,wall:false,seq:0,chain:0,flash:0,dx:0,dy:0,auto:false,hold:0,q:'',queue:0,think:0};
 }
@@ -19,7 +38,8 @@ class Battle{
  }
  emit(k,f,v=0){this.fx(k,f,v)}
  act(f,k,len,at=0,data={}){
- f.a={k,len,at,t:0,done:false,hit:false,...data};
+ f.armorFlash=0;
+ f.a={k,len,at,armor:moveArmor[k]||Armor.NONE,t:0,done:false,hit:false,...data};
  if(k!=='atk'){f.chain=0;f.seq=0}
  f.moving=false;
  if(labels[k])this.emit(k,f);
@@ -35,7 +55,7 @@ class Battle{
  f.mp--;f.stun=0;f.held=false;f.vz=f.vx=f.z=f.air=f.hang=f.bounce=0;f.grace=0;f.wall=f.juggled=false;
  if(o.a?.k==='spin')o.a.detached=true;
  if(f.g){f.x=clamp(o.x-o.d*122,62,1218);f.y=o.y;f.d=o.d}
- else if(abs(f.x-o.x)<240&&abs(f.y-o.y)<100&&!protectedNow(o)){o.vx=(o.x>=f.x?1:-1)*640}
+ else if(abs(f.x-o.x)<240&&abs(f.y-o.y)<100&&!protectedNow(o)&&!resists(o,{skill:true})){o.vx=(o.x>=f.x?1:-1)*640}
  this.act(f,'escape',.26);f.safe=1.6;
  }else{
  this.act(f,'dodge',.31,0,{x:f.dx||(!f.dy?-f.d:0),y:f.dy});f.safe=.33;
@@ -57,7 +77,7 @@ class Battle{
  f.mp-=2;f.cd[0]/=2;f.cd[1]/=2;f.safe=2.21;this.act(f,'shift',2.2);return true
  }
  if(f.mp<4)return false;
- if(f.g){f.mp-=4;this.act(f,'meteor',4.25,.85,{n:0,fly:!!f.air});f.safe=4.26}
+ if(f.g){f.mp-=4;this.act(f,'meteor',4.25,.85,{n:0,fly:!!f.air})}
  else this.act(f,'grab',.68,.1);
  return true
  }
@@ -93,7 +113,7 @@ class Battle{
  hurt(f,o,dmg,opts={}){
  if(this.end||protectedNow(o)||o.held&&!opts.lock||o.down&&!opts.sweep||o.air&&!opts.high)return false;
  f.wake=0;
- const a=f.a;
+ const a=f.a,armored=resists(o,opts);
  if(a){a.hit=true;a.confirm=a.t;if(opts.skill&&!a.award){f.mp=Math.min(4,f.mp+1);a.award=true;f.chase=1.25}}
  if(!o.grace){o.combo=0;o.damage=0}
  const amount=Math.round(dmg*(opts.ult?1:Math.max(.79,1-o.combo*.015)));
@@ -104,7 +124,8 @@ class Battle{
  else this.win(f,opts.ult);
  }
  this.emit('hit',o,amount);this.stop=amount>=400?.076:amount>=145?.052:.029;
- if(o.a?.k==='charge'&&!o.g&&!opts.grab&&!opts.ult&&o.damage<=4500)return true;
+ // Contact, damage and meter are resolved even when the defender keeps acting.
+ if(armored){o.armorFlash=.17;return true}
  o.a=null;o.q='';o.queue=o.chain=o.down=o.air=o.chase=o.hang=0;o.wall=false;
  o.recoil=0;o.stun=opts.stun??.58;o.vx=(opts.push??55)*(o.x>=f.x?1:-1);
  if(opts.pin)o.z=0;
@@ -143,10 +164,10 @@ class Battle{
  }
  if(k==='drop')f.z=a.height*Math.max(0,1-(t/a.at)**2);
  if(k==='grab'&&t<=.36){
- // Reach into a juggle. A miss or an interrupted windup costs nothing.
- if(t>=a.at&&near(166,68)&&!protectedNow(o)&&!o.air&&!o.held&&!o.down&&o.z<=220){
+ // The throw is a direct lock, so check armor before spending meter.
+ if(t>=a.at&&near(166,68)&&!protectedNow(o)&&!o.air&&!o.held&&!o.down&&o.z<=220&&!resists(o,{grab:true})){
  f.mp-=4;f.wake=0;o.held='rush';o.a=null;o.queue=o.chain=o.air=0;o.z=o.vz=o.vx=o.bounce=o.hang=0;
- f.safe=3.62;this.act(f,'rush',3.58,0,{n:0});return
+ this.act(f,'rush',3.58,0,{n:0});return
  }
  if(dx>125)f.x+=f.d*Math.min(445*dt,dx-125);
  if(dx>=0&&dx<310)f.y+=clamp(o.y-f.y,-88*dt,88*dt);
@@ -168,7 +189,7 @@ class Battle{
  return
  }
  if(k==='meteor'&&a.n<6&&t>=a.at+a.n*.6){
- a.n++;hit(500,{ult:true,high:true,sweep:true,grab:true,stun:.67,vz:145,push:0});this.emit('impact',o)
+ a.n++;hit(500,{ult:true,high:true,sweep:true,stun:.67,vz:145,push:0});this.emit('impact',o)
  }
  if(!a.done&&t>=a.at){
  a.done=true;
@@ -192,7 +213,10 @@ class Battle{
  case 'press':this.emit('pressWave',f);if(near(440,104))hit(700,{grab:true,sweep:true,high:true,pin:true,stun:.98,push:0});break;
  case 'drop':f.z=f.air=0;this.emit('wave',f,285);if(near(285,110,true))hit(805,{sweep:true,high:true,vz:642,push:86});break;
  case 'spin':
- if(near(a.auto?245:375,110,true)&&hit(850,{grab:true,high:true,push:0})&&!o.forced){o.held='spin';o.vz=0}
+ if(near(a.auto?245:375,110,true)){
+ const canGrab=!resists(o,{grab:true});
+ if(hit(850,{grab:true,high:true,push:0})&&canGrab&&!o.forced){o.held='spin';o.vz=0}
+ }
  break;
  }
  }
@@ -234,9 +258,9 @@ class Battle{
  const o=this.f[1-f.id];
  if(this.bot&&f.id&&!f.down&&!f.rising)this.ai(f,o,dt);
  for(let j=0;j<3;j++)f.cd[j]=this.free&&j<2?0:Math.max(0,f.cd[j]-dt);
- for(let name of ['flash','stun','safe','wake','grace','chain','queue','chase'])f[name]=Math.max(0,f[name]-dt);
+ for(let name of ['armorFlash','flash','stun','safe','wake','grace','chain','queue','chase'])f[name]=Math.max(0,f[name]-dt);
  f.recoil+=dt;
- if(f.held)continue;
+ if(f.held||!f.hp)continue;
  if(f.down){
  f.down=Math.max(0,f.down-dt);
  if(!f.down){f.rising=.4;f.grace=0;this.emit('recover',f)}
@@ -295,4 +319,4 @@ class Battle{
  }
  }
 }
-if(typeof module!=='undefined')module.exports={Battle,change};
+if(typeof module!=='undefined')module.exports={Battle,change,Armor,armorOf,resists};
