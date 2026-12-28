@@ -164,7 +164,7 @@ module.exports = {
   ai: require('./ai.js'),
   view: () => require('./view.js'),
   images: {
-    relativity: 'relativity.webp',
+    relativity: 'einstein-station.webp',
     relMoves: 'rel-moves.webp',
     relCalm: 'rel-calm.webp',
     relWalk: 'rel-walk.webp',

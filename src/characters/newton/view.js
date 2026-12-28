@@ -110,10 +110,10 @@ module.exports = {
   latin: 'I S A A C    N E W T O N',
   discipline: '力   学',
   portraits: [
-    { key: 'impact', x: 0.68, y: 0.19, background: 0 },
-    { key: 'cosmos', x: 0.565, y: 0.19, background: 1 },
+    { key: 'impact', x: 0.504, y: 0.164, scene: true, seatX: 0.62, background: 0 },
+    { key: 'cosmos', x: 0.265, y: 0.105, scene: true, zoom: 1.13, galleryX: 0.43, background: 1 },
   ],
-  duel: [0.5, 0.25, 1.08],
+  duel: [0.5, 0.25, 1.14],
   gallery: [0.49, 0.29, 1],
   tile: ['#983d2e', 2.95],
   tabs: ['经典力学', '引力 · 地面', '引力 · 空中'],

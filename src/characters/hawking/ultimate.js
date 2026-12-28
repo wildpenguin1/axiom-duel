@@ -93,61 +93,13 @@ function singularFinish(t, id) {
     fractureScreen(t);
     return;
   }
-  const elapsed = t - ultimate.silence,
-    p = out(progress(elapsed, 0, 0.48));
-  c.save();
-  const size = 1 + 0.052 * (1 - p);
-  c.translate(650, 252);
-  c.scale(size, size);
-  c.translate(-650, -252);
-  c.drawImage(images.singularity, 0, 0, 1280, 720);
-  c.restore();
-  rect(0, 0, 1280, 720, grad(498, 720, '#00051800', '#000518ee'));
-  c.save();
-  c.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 46; i++) {
-    const u = (hash(i) + elapsed * (0.045 + 0.075 * hash(i + 3))) % 1;
-    const a = i * 2.4 + u * 1.2,
-      r = 38 + u * 460;
-    c.globalAlpha = Math.sin(u * pi) * 0.8;
-    star(655 + Math.cos(a) * r, 198 + Math.sin(a) * r * 0.62, 1 + hash(93 + i) * 2);
-  }
-  c.globalAlpha = 0.68 + 0.26 * Math.cos(elapsed * 4);
-  star(651, 254, 10 + 3 * Math.cos(elapsed * 3));
-  c.restore();
-  c.save();
-  c.globalAlpha = p;
-  txt('事 件 视 界', 76, 176, 29, gold, 'left', true);
-  path(
-    [
-      [76, 209],
-      [432, 209],
-    ],
-    null,
-    '#eac885ac',
+  illustratedFinish(
+    images.singularity,
+    t - ultimate.silence,
+    '黑 洞 物 理   /   事 件 视 界',
+    '宇宙允许你逃跑。视界之内，不再有远方。',
+    '#cac0ff',
   );
-  star(433, 209, 5);
-  const lines = [
-    ['宇宙允许你逃跑。', 278, 34],
-    ['视界之内，', 358, 55],
-    ['不再有远方。', 432, 62],
-  ];
-  lines.forEach(([s, y, sz], i) => {
-    const a = out(progress(elapsed, 0.09 + i * 0.16, 0.4));
-    c.globalAlpha = a;
-    c.shadowColor = '#05153b';
-    c.shadowBlur = 12;
-    txt(s, 74 - 38 * (1 - a), y, sz, i === 2 ? paper : white, 'left', true);
-  });
-  c.globalAlpha = p;
-  txt('史蒂芬 · 霍金     /     STEPHEN HAWKING', 78, 523, 19, '#b0d8ff', 'left', true);
-  c.restore();
-  if (p < 1) {
-    c.save();
-    c.globalAlpha = 1 - p;
-    rect(0, 0, 1280, 720, white);
-    c.restore();
-  }
 }
 module.exports = {
   cutscene: fractureScreen,

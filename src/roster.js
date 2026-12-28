@@ -95,10 +95,10 @@ function plate(i, page = 0) {
 function portrait(i, page, x, y, w, h, focus = 0.49, face = 0.29, scale = 1) {
   const art = plate(i, page),
     img = images[art.key],
-    height = h * scale,
+    height = h * scale * (art.zoom || 1),
     width = (height * img.width) / img.height;
   const px = x + w * focus - width * art.x,
-    py = y + h * face - height * art.y;
+    py = y + (art.scene ? Math.min(0, h * face - height * art.y) : h * face - height * art.y);
   c.drawImage(img, px, py, width, height);
 }
 function mystery(x, y, w, h, mirror = false) {
@@ -288,7 +288,8 @@ function rosterScreen() {
     info = view.guide[chapter],
     f = { character: characters[profile], ...view.preview(chapter) };
   backdrop(plate(profile, chapter).background);
-  portrait(profile, chapter, 0, 0, 508, 642, ...view.gallery);
+  const [focus, face, scale] = view.gallery;
+  portrait(profile, chapter, 0, 0, 508, 642, plate(profile, chapter).galleryX ?? focus, face, scale);
   rect(0, 0, 530, 720, grad(320, 620, '#050e2200', '#050e22'));
   path(
     [

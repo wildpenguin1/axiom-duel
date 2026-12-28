@@ -73,7 +73,12 @@ module.exports = {
   delayKO: (a, opts) =>
     (opts.lock && a?.k === 'rush') || (a?.k === 'meteor' && a.t < gravity.meteor.finishAt),
   suspendLanding: (a) => a?.k === 'meteor' || a?.k === 'rush',
-  images: { impact: 'impact.png', cosmos: 'cosmos.png' },
+  images: {
+    impact: 'newton-classic.webp',
+    cosmos: 'newton-gravity.webp',
+    impulse: 'newton-impulse.webp',
+    celestial: 'newton-fall.webp',
+  },
   view: () => require('./view.js'),
   api: { airShot: gravity.airShot },
 };

@@ -6,6 +6,22 @@ const hash = (n) => {
   return x - Math.floor(x);
 };
 const plates = [];
+// Full-bleed KO art. Keep both lines clear of the action and the result overlay.
+function illustratedFinish(img, t, title, line, color) {
+  const p = progress(t, 0, 0.48);
+  const w = 1280 * (1 + 0.04 * p);
+  rect(0, 0, 1280, 720, ink);
+  c.save();
+  c.globalAlpha = p;
+  c.drawImage(img, 640 - w / 2, 0, w, (w * img.height) / img.width);
+  rect(0, 360, 1280, 360, grad(375, 618, '#05132b00', '#040b1b'));
+  c.shadowColor = '#03091b';
+  c.shadowBlur = 9;
+  txt(title, 640, 525, 26, color, 'center', true);
+  c.globalAlpha = progress(t, 0.38, 0.5);
+  txt(line, 640, 588, 32, white, 'center', true);
+  c.restore();
+}
 function replayFinish() {
   game.rewatch = scene === 'end';
   clearInput();

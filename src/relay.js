@@ -66,7 +66,7 @@ function relayDraft() {
       c.save();
       path(shape, locked ? views[i].tile[0] : ink);
       c.clip();
-      if (locked) portrait(i, 0, x, y, w, h, 0.5, 0.36, 1.16);
+      if (locked) portrait(i, 0, x, y, w, h, plate(i).seatX ?? 0.5, 0.36, 1.16);
       else mystery(x, y, w, h);
       rect(x, y, w, h, grad(y + 112, y + h, '#06172b00', '#020c1c'));
       path(

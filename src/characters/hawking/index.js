@@ -36,8 +36,8 @@ module.exports = {
   ai: require('./ai.js'),
   hazard: require('./avoid.js'),
   images: {
-    scholar: 'scholar.webp',
-    singularity: 'event-horizon.webp',
+    scholar: 'hawking-cambridge.webp',
+    singularity: 'hawking-horizon.webp',
     seat: 'compiled/seat.webp',
     reaction: 'compiled/reaction.webp',
     ascend: 'compiled/ascend.webp',

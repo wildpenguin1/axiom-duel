@@ -16,7 +16,7 @@ function image(key, file) {
   const ext = file.split('.').pop();
   art[key] = 'data:image/' + ext + ';base64,' + fs.readFileSync('assets/' + file).toString('base64');
 }
-for (const key of ['arena', 'brush', 'wordmark']) image(key, key + '.png');
+for (const key of ['arena', 'wordmark']) image(key, key + '.png');
 for (const role of characters) for (const [key, file] of Object.entries(role.images)) image(key, file);
 const bounds = read('assets/compiled/bounds.json');
 for (const key of Object.keys(JSON.parse(bounds))) image(key, 'compiled/' + key + '.webp');
