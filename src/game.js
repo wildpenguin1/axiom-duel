@@ -2,6 +2,9 @@
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v)), abs=Math.abs;
 const form=f=>f.g?'万有引力':'经典力学';
 const change=f=>!f.g&&f.hp<5000;
+const moveSpeed={x:490,y:280};
+const escapeRecovery=f=>f.a?.k==='escape'&&f.a.t>=f.a.at;
+const moveScale=f=>(escapeRecovery(f)?.7:f.air?.85:1)/Math.max(1,Math.hypot(f.dx,f.dy));
 const protectedNow=f=>f.safe>0||f.wake>0||f.rising>0||f.forced;
 const weight=f=>f.damage>=3500?2.28:f.damage>=2500?1.48:f.damage>=1500?1.18:1;
 const skills=['dash','smash','press','drop','lift','spin'];
@@ -481,9 +484,9 @@ class Battle{
   return
  }
  // Lead a moving opponent. Prefer normals when the enemy can break a long combo.
- const track=o.moving?o.dy*216:0;
- const likelyY=abs(dy+track*.22);
- const closing=r+(o.moving?toward*o.dx*377*.22:0);
+ const lead=o.moving?moveScale(o)*.22:0;
+ const likelyY=abs(dy+o.dy*moveSpeed.y*lead);
+ const closing=r+toward*o.dx*moveSpeed.x*lead;
  const commit=mind.commit||stance==='punish'||!facing;
  if(!f.g&&closing>247&&closing<405&&likelyY<51&&!f.cd[1]&&
     (f.cd[0]||!canBreak)&&commit){second(0);return}
@@ -548,13 +551,15 @@ class Battle{
  if(f.wall&&(f.x<=62||f.x>=1218)){f.x=clamp(f.x,62,1218);f.vx*=-.71;f.vz=245;f.wall=false;this.emit('wall',f,1)}}
  f.moving=false;
  if(!f.stun&&!f.down&&!f.held){
- const recovering=f.a?.k==='escape'&&f.a.t>=f.a.at;
+ const recovering=escapeRecovery(f);
  if(!f.a||recovering)orient(f);
  if(f.queue&&this.start(f,f.q))f.queue=0;
  if((!f.a||f.a.k==='rise')&&f.auto)this.start(f,'atk');
  if((!f.a||recovering||f.air&&['atk','spin','rise','meteor'].includes(f.a.k))&&(f.dx||f.dy)){
- const speed=dt*(recovering?.7:f.air?.85:1)/Math.max(1,Math.hypot(f.dx,f.dy));
- f.x+=f.dx*377*speed;f.y+=f.dy*216*speed;f.walk+=dt;f.moving=true;
+ const stride=dt*moveScale(f);
+ f.x+=f.dx*moveSpeed.x*stride;f.y+=f.dy*moveSpeed.y*stride;
+ // One eight-frame run cycle covers about 188 horizontal units at full stride.
+ f.walk+=Math.hypot(f.dx,f.dy)*moveSpeed.x*stride/188;f.moving=true;
  }
  }
  this.attack(f,o,dt);
@@ -1242,7 +1247,7 @@ function pose(f){
  return sample(fall,f.combo%2?[1,0,2,0,15]:[2,3,0,1,15],1-f.stun/.55)
  }
  if(k==='escape'&&t>=a.at){
- if(f.moving)return [run,Math.floor(f.walk*16)%8];
+ if(f.moving)return [run,Math.floor(f.walk*8)%8];
  return sample(run,[11,11,15,15],(t-a.at)/(a.len-a.at))
  }
  if(k==='dodge'&&a.y&&!a.crossed)return sample(run,[8,0,2,3,5,6,7,11]);
@@ -1284,7 +1289,7 @@ function pose(f){
  if(f.ascent<.38)return sample('aerial',[2,3,4,5,6,7],f.ascent/.38);
  return sample('aerial',[6,7,12,7],(game.t*1.35)%1)
  }
- if(f.moving)return [run,Math.floor(f.walk*16)%8];
+ if(f.moving)return [run,Math.floor(f.walk*8)%8];
  return f.g?['aerial',0]:['hooks',0]
 }
 const scales={aerial:.834,arcana:.834,crash:.84,tumble:.84,run:.81,coatRun:.83,hooks:.82,boxing:.61,power:.938};
