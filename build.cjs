@@ -39,7 +39,7 @@ function bundle(entry) {
     modules.set(id, JSON.stringify(id) + ':function(module,load){\n' + body + '\n}');
   }
   collect(entry);
-  return `const {Battle,Relay,shuffleTeam,characters,difficulties,field,maxHp,dodgeCD,change,form,Armor,armorOf,label,abs,clamp}=(()=>{
+  return `const {Battle,canUltimate,Relay,shuffleTeam,characters,difficulties,field,maxHp,dodgeCD,change,form,Armor,armorOf,label,abs,clamp}=(()=>{
  const modules={${[...modules.values()].join(',\n')}},cache=new Map();
  function load(id){
   if(!cache.has(id)){

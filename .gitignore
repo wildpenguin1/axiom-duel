@@ -24,6 +24,17 @@
 !/src/characters/hawking/ultimate.js
 !/src/characters/hawking/view.js
 !/src/characters/index.js
+!/src/characters/gauss/*.js
+!/tests/gauss.cjs
+!/assets/ga-portrait.webp
+!/assets/ga-sum.webp
+!/assets/ga-stance.webp
+!/assets/ga-walk.webp
+!/assets/ga-gesture.webp
+!/assets/ga-draft.webp
+!/assets/ga-recover.webp
+!/assets/ga-trace.webp
+!/assets/ga-orbit.webp
 !/src/characters/newton/ai.js
 !/src/characters/newton/classic.js
 !/src/characters/newton/config.js

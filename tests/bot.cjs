@@ -3,6 +3,11 @@ const assert = require('node:assert/strict');
 const { Battle, Relay, characters, maxHp } = require('../src/battle.js');
 const { observe, tactics } = require('../src/core/bot.js');
 const ids = characters.map((c) => c.id);
+const fill = (f) => {
+  if (f.character.meter) f.character.meter.enter(f, 4);
+  else f.mp = 4;
+};
+const units = (f) => f.character.meter?.exit(f) ?? f.mp;
 const random = Math.random;
 function seed(x) {
   Math.random = () => (x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -55,12 +60,12 @@ try {
         g.t += 0.12;
         g.ai(f, o, 0.12);
       }
-      if (domain) assert(!f.a && f.mp === 2);
+      if (domain) assert(!f.a && f.mp === (f.character.meter ? 0 : 2));
     }
     const { g, f, o } = setup(id, 'einstein');
     const teams = [
       ['einstein', 'hawking', 'newton'],
-      [id, ...ids.filter((v) => v !== id)],
+      [id, ...ids.filter((v) => v !== id).slice(0, 2)],
     ];
     const r = new Relay(teams, [
       [false, false, false],
@@ -68,11 +73,11 @@ try {
     ]);
     r.enter(g);
     f.hp = 900;
-    f.mp = 4;
+    fill(f);
     f.x = o.x + 122;
     assert(tactics(g, f, o).save);
     g.ai(f, o, 1 / 120);
-    assert.equal(f.mp, 4, 'reserve inherited points ' + id);
+    assert.equal(units(f), 4, 'reserve inherited points ' + id);
     r.index[1] = 2;
     assert(!tactics(g, f, o).save);
     assert(tactics(g, f, o).push);
@@ -80,13 +85,13 @@ try {
     assert(tactics(g, f, o).save);
     const fresh = setup(id, 'einstein');
     fresh.o.hp = 1;
-    fresh.f.mp = 4;
+    fill(fresh.f);
     fresh.f.x = fresh.o.x + 119;
     r.index[1] = 0;
     r.enter(fresh.g);
     fresh.g.ai(fresh.f, fresh.o, 1 / 120);
     assert.equal(fresh.f.a.k, 'atk');
-    assert.equal(fresh.f.mp, 4);
+    assert.equal(units(fresh.f), 4);
   }
   {
     const { g, f, o } = setup('hawking');

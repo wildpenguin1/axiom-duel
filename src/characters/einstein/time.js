@@ -1,7 +1,7 @@
 'use strict';
 const { field, clamp } = require('../../core/rules.js');
 const { mark, near, place, pos, unlock } = require('./common.js');
-const buffs = ['safe', 'wake', 'escapeSafe', 'chase', 'practiceArmor', 'dragTime', 'dragScale'];
+const buffs = ['safe', 'wake', 'escapeSafe', 'chase', 'practiceArmor', 'dragTime', 'dragScale', 'seriesTicks', 'seriesDelay'];
 function save(f) {
   const state = { ...pos(f), hp: f.hp, mp: f.mp, cd: f.cd[0], escape: f.cd[2], left: 5 };
   for (const k of buffs) state[k] = f[k];

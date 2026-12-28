@@ -354,7 +354,7 @@ function rosterScreen() {
     '#9ec0e660',
   );
   txt('I    闪避 / 脱身', 530, 666, 21, gold, 'left');
-  txt('受击时消耗 1 豆脱身，和闪避共用 10 秒冷却。', 1227, 666, 19, paper, 'right');
+  txt(view.escapeGuide ?? '受击时消耗 1 豆脱身，和闪避共用 10 秒冷却。', 1227, 666, 19, paper, 'right');
 }
 function fullArt() {
   const art = plate(profile, chapter),

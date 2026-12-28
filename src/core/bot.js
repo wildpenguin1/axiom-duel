@@ -31,7 +31,9 @@ function observe(g, f, o) {
     z: o.z,
     d: o.d,
     hp: o.hp,
-    mp: o.mp,
+    mp: o.character.escapeCost === 0 ? 1 : o.mp,
+    nodes: o.nodes,
+    wave: o.wave,
     stun: o.stun,
     held: o.held,
     combo: o.combo,
@@ -70,12 +72,13 @@ function tactics(g, f, o) {
   const cheap = o.hp <= (f.character.id === 'hawking' ? 105 : f.character.id === 'einstein' ? 180 : 85);
   const last = ours === 0,
     behind = ours < theirs;
+  const units = f.character.meter?.exit(f) ?? f.mp;
   const bank =
     g.difficulty >= 2 &&
     ours > 0 &&
     f.hp < 1100 &&
     o.hp > 4300 &&
-    f.mp >= 3 &&
+    units >= 3 &&
     !o.stun &&
     !o.held &&
     !o.escapeSpent &&
@@ -88,13 +91,13 @@ function tactics(g, f, o) {
     // A fresh Einstein can turn four inherited points into a domain immediately.
     reserve:
       bank &&
-      (next === 'einstein' || next === 'hawking') &&
-      f.mp === 4 &&
+      (next === 'einstein' || next === 'hawking' || next === 'gauss') &&
+      units === 4 &&
       !f.held &&
       !f.juggled &&
       f.damage < 850,
     push: g.difficulty > 0 && (last || behind || o.hp <= 1300) && !save,
-    defend: f.hp <= 1300 && (last || f.mp > 1),
+    defend: f.hp <= 1300 && (last || units > 1),
   };
 }
 // A threat must be visible long enough for a reaction. Never react to latent casts.

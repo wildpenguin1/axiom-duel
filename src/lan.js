@@ -23,6 +23,7 @@ function duelSignature(g) {
       f.radiation,
       f.gates?.length,
       f.wells?.length,
+      f.character.signature?.(f),
     ]),
   ]);
 }

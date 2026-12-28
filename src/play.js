@@ -328,21 +328,23 @@ function hud(f) {
   rect(37, 54, 481, 18, '#4b4651');
   rect(37, 54, (481 * f.hp) / maxHp, 18, b);
   rect(37, 54, (481 * f.hp) / maxHp, 4, '#ffffff66');
-  for (let i = 0; i < 4; i++) {
-    let x = 43 + 34 * i;
-    path(
-      [
-        [x, 82],
-        [x + 12, 94],
-        [x, 106],
-        [x - 12, 94],
-      ],
-      i < f.mp ? gold : ink,
-      paper,
-      1.5,
-    );
-  }
+  if (!viewFor(f).meter)
+    for (let i = 0; i < 4; i++) {
+      let x = 43 + 34 * i;
+      path(
+        [
+          [x, 82],
+          [x + 12, 94],
+          [x, 106],
+          [x - 12, 94],
+        ],
+        i < f.mp ? gold : ink,
+        paper,
+        1.5,
+      );
+    }
   c.restore();
+  viewFor(f).meter?.(f);
   let x = f.id ? 1238 : 42,
     align = f.id ? 'right' : 'left';
   txt(
@@ -391,7 +393,8 @@ function controller() {
     names = [...view.names(f), f.stun || f.held ? '替身' : '闪避'];
   controls.forEach(([key, x, y, r, k], i) => {
     const cd =
-        f.domain && (i === 1 || i === 2)
+        view.skillCD?.(f, i) ??
+        (f.domain && (i === 1 || i === 2)
           ? f.domain.used[i - 1]
             ? f.domain.left
             : f.space
@@ -399,9 +402,9 @@ function controller() {
               : f.cd[i - 1]
           : (i === 1 && f.character.oneReady?.(f)) || (i === 2 && f.character.twoReady?.(f))
             ? 0
-            : f.cd[[3, 0, 1, 3, 2][i]] || 0,
+            : f.cd[[3, 0, 1, 3, 2][i]] || 0),
       ult = i === 3,
-      ready = ult && f.mp >= f.character.cost(f);
+      ready = ult && canUltimate(f);
     const age = time - (pressAt.get(key) ?? -1),
       pulse = clamp(1 - age / 0.24, 0, 1);
     const held = keys.has(k.toLowerCase()) || Array.from(pointers.values()).some((v) => v.key === key);
@@ -453,7 +456,8 @@ function skillButton(f, i, x, y, r, key, label, cd, ready) {
       5,
       null,
       -pi / 2,
-      Math.min(1, cd / [1, ...f.character.cooldowns(f), 1, dodgeCD][i]) * tau,
+      Math.min(1, cd / (viewFor(f).duration?.(f, i) || [1, ...f.character.cooldowns(f), 1, dodgeCD][i])) *
+        tau,
     );
     txt(cd.toFixed(1), 0, -3, 28);
   }
@@ -461,9 +465,15 @@ function skillButton(f, i, x, y, r, key, label, cd, ready) {
   c.shadowColor = 'black';
   c.shadowBlur = 4;
   txt(label, 0, r * 0.69, i === 0 ? 22 : 18, white, 'center', true);
-  const badge = a ? 46 : 26;
+  const badge = a ? (viewFor(f).costLabel ? 64 : 46) : 26;
   rect(-r * 0.74 - badge / 2, -r * 0.74 - 11, badge, 22, '#081730ed');
-  txt(key + (a ? ' · ' + f.character.cost(f) : ''), -r * 0.74, -r * 0.74, 15, edge);
+  txt(
+    key + (a ? ' · ' + (viewFor(f).costLabel?.(f) ?? f.character.cost(f)) : ''),
+    -r * 0.74,
+    -r * 0.74,
+    15,
+    edge,
+  );
   c.restore();
 }
 // Local camera. Exponential damping makes a direction tap harmless even at 30 Hz.
@@ -643,7 +653,7 @@ function panel() {
       o = game.f[1];
     const options = [
       ['自身血量 45%', () => (p.hp = maxHp * 0.45)],
-      ['补满奥义点', () => (p.mp = 4)],
+      viewFor(p).refill?.(p) ?? ['补满奥义点', () => (p.mp = 4)],
       ['对手血量 10%', () => (o.hp = maxHp * 0.1)],
       ...viewFor(p).training,
       [
@@ -691,9 +701,11 @@ function panel() {
       ['移动与朝向', '左侧摇杆或 WASD 移动，左右决定朝向。'],
       ['攻击与技能', '按住普攻（J）连击，K / L 释放技能，U 使用奥义。'],
       ['闪避', '方向 + I 闪避，也可上下滑动闪避键。'],
-      ['替身', '受击时按闪避（I），消耗 1 豆替身，与闪避共用 10 秒冷却。'],
-      ['破招', '在对手技能前摇时用普攻命中，回 1 豆并刷新技能冷却。'],
-      ['完美闪避', '命中前一瞬闪避，回 1 豆，技能剩余冷却减半，闪避立即可用。'],
+      ...(viewFor(game.f[localSide()]).pauseGuide ?? [
+        ['替身', '受击时按闪避（I），消耗 1 豆替身，与闪避共用 10 秒冷却。'],
+        ['破招', '在对手技能前摇时用普攻命中，回 1 豆并刷新技能冷却。'],
+        ['完美闪避', '命中前一瞬闪避，回 1 豆，技能剩余冷却减半，闪避立即可用。'],
+      ]),
     ];
     guide.forEach(([title, body], i) => {
       const y = 201 + 45 * i;

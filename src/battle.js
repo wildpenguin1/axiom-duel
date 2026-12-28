@@ -41,7 +41,7 @@ function fighter(id, character) {
     g: false,
     air: 0,
     hp: maxHp,
-    mp: 2,
+    mp: role.meter ? 0 : 2,
     cd: [0, 0, 0],
     a: null,
     practiceArmor: Armor.NONE,
@@ -82,6 +82,9 @@ function fighter(id, character) {
     restUntil: 0,
     lastBreak: 0,
   };
+}
+function canUltimate(f) {
+  return f.character.ultimateReady?.(f) ?? f.mp >= f.character.cost(f);
 }
 class Battle {
   constructor(train = false, fx = () => {}, roster = [], difficulty = 1) {
@@ -139,9 +142,10 @@ class Battle {
     if (key === 'dodge') {
       if (f.cd[2] > 0 || (f.held && f.held === o.character.unbreakableHold) || a || f.down > 0) return false;
       const hurt = f.held || f.stun > 0;
-      if (hurt && f.mp < 1) return false;
+      const fee = f.character.escapeCost ?? 1;
+      if (hurt && f.mp < fee) return false;
       if (hurt) {
-        f.mp--;
+        f.mp -= fee;
         f.stun = 0;
         f.held = false;
         f.vz = f.vx = f.z = f.air = f.hang = f.apexHold = f.bounce = 0;
@@ -163,7 +167,7 @@ class Battle {
         this.act(f, 'dodge', 0.31, 0, { ...dir, ox: f.x, oy: f.y, eligible: !protectedNow(f) });
         f.safe = 0.24;
       }
-      f.cd[2] = dodgeCD;
+      f.cd[2] = hurt ? (f.character.escapeCD ?? dodgeCD) : dodgeCD;
       return true;
     }
     if (f.stun || f.held || f.down) return false;
@@ -181,7 +185,7 @@ class Battle {
       if (
         (key === 'one' && (f.character.oneReady ? !f.character.oneReady(f) : f.cd[0])) ||
         (key === 'two' && (f.character.twoReady ? !f.character.twoReady(f) : f.cd[1])) ||
-        (key === 'ult' && f.mp < f.character.cost(f))
+        (key === 'ult' && !canUltimate(f))
       )
         return false;
       f.character.onCancel?.(this, f, a);
@@ -219,7 +223,7 @@ class Battle {
     o.a.perfect = true;
     o.a.crossed = this.behind(o, o.a.ox, o.a.oy);
     o.wake = protection;
-    o.mp = Math.min(4, o.mp + 1);
+    if (!o.character.meter) o.mp = Math.min(4, o.mp + 1);
     o.cd[0] *= 0.5;
     o.cd[1] *= 0.5;
     o.cd[2] = 0;
@@ -234,7 +238,7 @@ class Battle {
       a?.k === 'atk' && !opts.skill && !opts.ult && !opts.grab && windup(o) && armorOf(o) !== Armor.DIAMOND;
     if (counter && !opts.quiet) {
       if (!this.free) o.character.onCounter?.(o);
-      f.mp = Math.min(4, f.mp + 1);
+      if (!f.character.meter) f.mp = Math.min(4, f.mp + 1);
       f.cd.fill(0);
       f.character.recharge?.(f);
       this.emit('counter', f);
@@ -244,7 +248,7 @@ class Battle {
       a.hit = true;
       a.confirm = a.t;
       if (opts.skill && !a.award) {
-        f.mp = Math.min(4, f.mp + 1);
+        if (!f.character.meter) f.mp = Math.min(4, f.mp + 1);
         a.award = true;
         f.chase = 1.25;
       }
@@ -253,7 +257,7 @@ class Battle {
       o.combo = 0;
       o.damage = 0;
     }
-    const amount = Math.round(dmg * (opts.ult ? 1 : Math.max(0.79, 1 - o.combo * 0.015)));
+    const amount = Math.round(dmg * (opts.ult || opts.exact ? 1 : Math.max(0.79, 1 - o.combo * 0.015)));
     o.hp = Math.max(0, o.hp - amount);
     o.combo++;
     o.damage += amount;
@@ -267,7 +271,7 @@ class Battle {
       if (f.character.delayKO?.(a, opts)) a.lethal = true;
       else this.win(f, opts.ult || f.character.finishHit?.(f));
     }
-    this.emit('hit', o, amount);
+    if (!opts.term) this.emit('hit', o, amount);
     if (opts.quiet) return true;
     this.stop = amount >= 400 ? 0.076 : amount >= 145 ? 0.052 : 0.029;
     // Contact, damage and meter are resolved even when the defender keeps acting.
@@ -392,7 +396,7 @@ class Battle {
       if (this.bot && f.id && !f.down && !f.rising) this.ai(f, o, dt);
       if (this.frozenBy) return;
       for (let j = 0; j < 3; j++) f.cd[j] = this.free && j < 2 ? 0 : Math.max(0, f.cd[j] - dt);
-      f.character.cooldown?.(this, f);
+      f.character.cooldown?.(this, f, dt);
       for (let name of ['armorFlash', 'flash', 'stun', 'safe', 'wake', 'grace', 'chain', 'queue', 'chase'])
         f[name] = Math.max(0, f[name] - dt);
       f.recoil += dt;
@@ -492,6 +496,7 @@ class Battle {
 // Keep the original headless API for the game tests and local replay tools.
 module.exports = {
   Battle,
+  canUltimate,
   ...require('./core/relay.js'),
   difficulties,
   characters,

@@ -21,7 +21,8 @@ class Relay {
     game.time = Infinity;
     if (!this.carry) return;
     game.f.forEach((f, i) => {
-      f.mp = this.carry.mp[i];
+      if (f.character.meter) f.character.meter.enter(f, this.carry.mp[i]);
+      else f.mp = this.carry.mp[i];
       if (i === this.carry.winner) {
         f.hp = this.carry.hp;
         f.character.restoreForm?.(f, this.carry.form);
@@ -38,8 +39,10 @@ class Relay {
       loser,
       hp,
       heal: hp - game.f[winner].hp,
-      form: game.f[winner].character.saveForm?.(game.f[winner]),
-      mp: game.f.map((f, i) => Math.min(4, f.mp + (i === winner && game.end.art >= 0 ? 1 : 0))),
+      form: game.f[winner].character.saveForm?.(game.f[winner], game.end.art >= 0),
+      mp: game.f.map((f, i) =>
+        Math.min(4, (f.character.meter?.exit(f) ?? f.mp) + (i === winner && game.end.art >= 0 ? 1 : 0)),
+      ),
       next: this.teams[loser][this.index[loser] + 1],
     };
   }

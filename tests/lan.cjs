@@ -65,13 +65,13 @@ function clients(teams) {
   }
   return sides;
 }
-for (let i = 0; i < 3; i++)
-  for (let j = 0; j < 3; j++) {
+for (let i = 0; i < heroes.length; i++)
+  for (let j = 0; j < heroes.length; j++) {
     const sides = clients([[heroes[i]], [heroes[j]]]);
     for (const c of sides) {
       c.game.f[0].x = 510;
       c.game.f[1].x = 760;
-      c.game.f.forEach((f) => (f.mp = 4));
+      c.game.f.forEach((f) => (f.character.meter ? f.character.meter.enter(f, 4) : (f.mp = 4)));
     }
     for (let n = 0; n < 2600; n++) {
       for (let k = 0; k < 2; k++) {
@@ -115,7 +115,7 @@ const [host, guest] = clients([
 ]);
 assert.equal(JSON.stringify(host.game.relay.lineup()), JSON.stringify(guest.game.relay.lineup()));
 assert(!host.game.relay.teams[1][1] && !guest.game.relay.teams[0][2]);
-assert.equal(host.game.relay.teams[0][1], 'hawking');
+assert(['hawking', 'gauss'].includes(host.game.relay.teams[0][1]));
 assert.equal(guest.game.relay.teams[1][0], 'hawking');
 guest.lan.pause();
 host.lan.pump();
@@ -152,4 +152,4 @@ host.lan.send('verify', 99, 'wrong');
 guest.lan.hashes.set(99, 'correct');
 guest.lan.pump();
 assert(!guest.lan.playing);
-console.log('LAN: all 9 matchups, delayed input, independent drafts, pause, carry and mismatch passed');
+console.log('LAN: all 16 matchups, delayed input, independent drafts, pause, carry and mismatch passed');

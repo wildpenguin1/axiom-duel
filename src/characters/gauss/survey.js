@@ -1,0 +1,60 @@
+'use strict';
+const { clamp } = require('../../core/rules.js');
+const { survey: s, series } = require('./config.js');
+function distance(p, a, b) {
+  const x = b.x - a.x,
+    y = b.y - a.y,
+    t = clamp(((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1), 0, 1);
+  return Math.hypot(p.x - a.x - t * x, p.y - a.y - t * y);
+}
+const cross = (a, b, p) => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+function covered(nodes, p) {
+  const [a, b, c] = nodes;
+  if (!b) return false;
+  if (distance(p, a, b) <= s.width) return true;
+  if (!c) return false;
+  if (Math.min(distance(p, b, c), distance(p, c, a)) <= s.width) return true;
+  // Coincident or collinear points never turn the infinite plane into a field.
+  const d = cross(a, b, c);
+  return d !== 0 && cross(a, b, p) * d >= 0 && cross(b, c, p) * d >= 0 && cross(c, a, p) * d >= 0;
+}
+const ready = (f) => f.stock > 0 && f.nodes.length < 3;
+function plant(g, f) {
+  if (!ready(f)) return false;
+  if (!g.free) {
+    if (f.stock === s.capacity) f.cd[0] = s.cd;
+    f.stock--;
+  }
+  f.nodes.push({ x: f.x, y: f.y });
+  f.fieldPulse = 1 / (f.nodes.length === 3 ? s.areaRate : s.lineRate);
+  if (f.nodes.length === 3) f.fieldLife = s.life;
+  g.emit('vertex', f);
+  return true;
+}
+function recharge(g, f) {
+  if (g.free) f.stock = s.capacity;
+  if (f.cd[0] || f.stock >= s.capacity) return;
+  f.stock++;
+  if (f.stock < s.capacity) f.cd[0] = s.cd;
+}
+function tick(g, f, o, dt) {
+  const area = f.nodes.length === 3;
+  if (f.nodes.length >= 2) {
+    f.fieldPulse -= dt;
+    if (f.fieldPulse <= 1e-8) {
+      f.fieldPulse += 1 / (area ? s.areaRate : s.lineRate);
+      if (covered(f.nodes, o) && o.z < 100)
+        g.hurt(f, o, area ? s.areaDamage : s.lineDamage, { quiet: true, exact: true, sweep: true }, null);
+    }
+    if (area && (f.fieldLife -= dt) <= 1e-8) {
+      f.nodes = [];
+      f.fieldLife = 0;
+    }
+  }
+  if (o.seriesTicks && (o.seriesDelay -= dt) <= 1e-8) {
+    o.seriesDelay += series.period;
+    o.seriesTicks--;
+    g.hurt(f, o, series.damage, { quiet: true, exact: true, sweep: true, high: true }, null);
+  }
+}
+module.exports = { covered, ready, plant, recharge, tick };
