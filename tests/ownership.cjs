@@ -33,7 +33,7 @@ for (const gap of [300, 416, 417, 480]) {
   assert.equal(o.hp, maxHp);
   step(g, 2.6);
   assert.equal(f.wells.length, 1);
-  assert.equal(maxHp - o.hp, 2400);
+  assert.equal(maxHp - o.hp, 1800);
   assert.equal(f.cd[1], 0);
   assert.equal(f.mp, 3);
 }
@@ -79,14 +79,14 @@ for (const mass of [0.25, 1]) {
   addWell(g, f, o.x, mass);
   addWell(g, f, o.x + 25, mass);
   step(g, 1 / 120);
-  const fusion = mass === 1 ? 2400 : 2199; // Both wells evaporate for one tick before contact.
+  const fusion = mass === 1 ? 1800 : 1649; // Both wells evaporate for one tick before contact.
   assert.equal(maxHp - o.hp, fusion);
   assert.equal(f.wells.length, 1);
   step(g, 0.1);
   assert(g.start(f, 'two'));
   step(g, 0.33);
   assert.equal(o.combo, 2);
-  assert.equal(maxHp - o.hp, fusion + 1970);
+  assert.equal(maxHp - o.hp, fusion + 1478);
   assert.equal(f.wells.length, 0);
   assert.equal(f.mp, 4);
   assert.equal(f.hp, maxHp);
@@ -94,7 +94,7 @@ for (const mass of [0.25, 1]) {
   g.input(f, 'atk');
   step(g, 0.16);
   assert.equal(o.combo, 3);
-  assert.equal(maxHp - o.hp, fusion + 1970 + 107);
+  assert.equal(maxHp - o.hp, fusion + 1478 + 107);
   assert(!o.forced);
   assert(!o.down);
 }
@@ -113,7 +113,7 @@ for (const side of [0, 1]) {
   assert.equal(f.hp, maxHp);
   assert.equal(f.stun, 0);
   assert(!f.juggled);
-  assert.equal(maxHp - o.hp, 2000);
+  assert.equal(maxHp - o.hp, 1500);
   assert(o.juggled);
   assert.equal(f.mp, 3);
   assert.equal(o.mp, 2);
@@ -149,7 +149,7 @@ for (const side of [0, 1]) {
   step(g, 0.3);
   assert.equal(f.wells.length + o.wells.length, 0);
   assert.equal(f.hp, o.hp);
-  assert.equal(maxHp - f.hp, 2000);
+  assert.equal(maxHp - f.hp, 1500);
   assert.equal(f.mp, 3);
   assert.equal(o.mp, 3);
 }
@@ -200,7 +200,7 @@ for (const enemy of ['newton', 'hawking'])
     if (mode !== 'natural') assert(g.start(f, 'two'));
     for (let i = 0; i < 150 && !o.juggled; i++) g.tick(1 / 120);
     assert(o.juggled && o.combo === 1);
-    assert.equal(maxHp - o.hp, mode === 'merger' ? 2400 : 2000);
+    assert.equal(maxHp - o.hp, mode === 'merger' ? 1800 : 1500);
     if (mode === 'remote') {
       f.dx = 1;
       for (let i = 0; i < 155 && o.x - f.x > 234; i++) g.tick(1 / 120);

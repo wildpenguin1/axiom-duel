@@ -67,6 +67,7 @@ function fighter(id, character) {
     held: false,
     combo: 0,
     damage: 0,
+    comboLimit: 0,
     grace: 0,
     sling: null,
     seq: 0,
@@ -253,11 +254,16 @@ class Battle {
         f.chase = 1.25;
       }
     }
+    const limits = f.character.comboLimits;
     if (!o.grace) {
       o.combo = 0;
       o.damage = 0;
+      o.comboLimit = limits?.normal ?? 0;
     }
-    const amount = Math.round(dmg * (opts.ult || opts.exact ? 1 : Math.max(0.79, 1 - o.combo * 0.015)));
+    // Only a connected ultimate raises the budget, including for its follow-ups.
+    if (limits && opts.ult) o.comboLimit = limits.ultimate;
+    const scaled = Math.round(dmg * (opts.ult || opts.exact ? 1 : Math.max(0.79, 1 - o.combo * 0.015)));
+    const amount = o.comboLimit ? Math.min(scaled, o.comboLimit - o.damage) : scaled;
     o.hp = Math.max(0, o.hp - amount);
     o.combo++;
     o.damage += amount;
@@ -305,7 +311,7 @@ class Battle {
       }
     }
     o.juggled = !!(o.z || o.vz);
-    if (!opts.ult && o.damage > 4500) {
+    if (o.comboLimit ? o.damage >= o.comboLimit : !opts.ult && o.damage > 4500) {
       o.forced = o.juggled = true;
       o.z = Math.max(2, o.z);
       o.vz = -890;
@@ -401,8 +407,11 @@ class Battle {
       if (this.frozenBy) return;
       for (let j = 0; j < 3; j++) f.cd[j] = this.free && j < 2 ? 0 : Math.max(0, f.cd[j] - dt);
       f.character.cooldown?.(this, f, dt);
-      for (let name of ['armorFlash', 'flash', 'stun', 'safe', 'wake', 'grace', 'chain', 'queue', 'chase'])
+      for (let name of ['armorFlash', 'flash', 'stun', 'safe', 'wake', 'chain', 'queue', 'chase'])
         f[name] = Math.max(0, f[name] - dt);
+      // A late sweep on a helpless defender still belongs to the same capped combo.
+      const keepCombo = f.comboLimit && (f.stun || f.held || f.juggled || f.down);
+      if (!keepCombo || f.grace > dt) f.grace = Math.max(0, f.grace - dt);
       f.recoil += dt;
       if (!f.safe) f.escapeSafe = false;
       if (f.held || !f.hp) continue;

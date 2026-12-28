@@ -1,6 +1,6 @@
 'use strict';
 const { Armor } = require('../../core/rules.js');
-const { speed, pulse, horizon, ultimate } = require('./config.js');
+const { speed, pulse, horizon, ultimate, comboLimits } = require('./config.js');
 const { updateWells, addWell, influence } = require('./blackhole.js');
 module.exports = {
   createState: () => ({
@@ -11,6 +11,7 @@ module.exports = {
     implosion: null,
   }),
   id: 'hawking',
+  comboLimits,
   name: '霍金',
   form: () => '黑洞物理',
   canMove: (f) => f.a?.k === 'atk',

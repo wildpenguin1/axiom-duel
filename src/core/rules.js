@@ -9,7 +9,14 @@ const moveSpeed = { x: 490, y: 280 };
 const escapeRecovery = (f) => f.a?.k === 'escape' && f.a.t >= f.a.at;
 const moveScale = (f) =>
   ((f.strideFactor ?? 1) * f.character.speed(f) * (escapeRecovery(f) ? 0.7 : 1)) / Math.max(1, Math.hypot(f.dx, f.dy));
-const protectedNow = (f) => f.character?.untouchable?.(f) || f.safe > 0 || f.wake > 0 || f.rising > 0 || f.forced;
+const protectedNow = (f) =>
+  f.character?.untouchable?.(f) ||
+  f.safe > 0 ||
+  f.wake > 0 ||
+  f.rising > 0 ||
+  f.forced ||
+  // Armor can prevent the knockdown, but never allows hits beyond the combo limit.
+  (f.grace > 0 && f.comboLimit > 0 && f.damage >= f.comboLimit);
 const weight = (f) => (f.damage >= 3500 ? 2.28 : f.damage >= 2500 ? 1.48 : f.damage >= 1500 ? 1.18 : 1);
 // Armor belongs to the current move; chaining into a new move replaces it immediately.
 const Armor = Object.freeze({ NONE: '', HARD: '硬体', SUPER: '霸体', DIAMOND: '金刚体' });

@@ -44,7 +44,8 @@ for (const winners of [
     loser.mp = 4 - i;
     winner.cd[0] = 8;
     winner.stun = 1;
-    g.hurt(winner, loser, 20000, { ult: true });
+    loser.hp = 3000;
+    g.hurt(winner, loser, 3100, { ult: true });
     assert.equal(g.end.id, w);
     last = r.settle(g);
     if (i === winners.length - 1) assert.equal(last, null);

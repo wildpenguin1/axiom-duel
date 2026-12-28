@@ -96,7 +96,7 @@ for (const dir of [
     f.wells.map((h) => h.x),
     [960, 1490],
   );
-  assert.equal(maxHp - o.hp, 2000);
+  assert.equal(maxHp - o.hp, 1500);
   assert.equal(f.mp, 3);
   assert.equal(f.stock, 0);
   assert(!g.start(f, 'one'));
@@ -260,5 +260,70 @@ for (const defense of ['escape', 'safe', 'sidestep']) {
   assert(!o.held);
   assert(f.a.missed);
   assert.equal(f.mp, 0);
+}
+// Drive real casts at the first legal frame, including delayed sweeps and the cinematic.
+function combo(side, keys, hp = maxHp) {
+  const roster = ['newton', 'newton'];
+  roster[side] = 'hawking';
+  const g = new Battle(true, undefined, roster);
+  const f = g.f[side],
+    o = g.f[1 - side];
+  const hits = [],
+    guards = [];
+  o.hp = hp;
+  o.x = f.x + 60 * f.d;
+  if (keys[0] === 'U') f.mp = 4;
+  g.fx = (k, target, amount) => {
+    if (k === 'hit') hits.push(amount);
+    if (k === 'guard') guards.push(target.damage);
+  };
+  for (const key of keys) {
+    if (key === '-') {
+      step(g, 1.85);
+      assert(o.down && o.grace && !o.safe);
+      continue;
+    }
+    assert(g.start(f, { K: 'one', L: 'two', U: 'ult', J: 'atk' }[key]), keys);
+    for (let i = 0; i < 600 && !g.end && (f.a || g.stop > 0); i++) g.tick(1 / 120);
+    if (g.end) break;
+  }
+  return { g, f, o, hits, guards };
+}
+for (const side of [0, 1]) {
+  for (const [keys, expected] of [
+    ['KKLJKL', [1800, 1478, 107, 1115]],
+    ['KK-LKL', [1800, 1478, 1222]],
+    ['KKLJUKL', [1800, 1478, 107, 2615]],
+    ['UKKL', [3100, 1773, 1127]],
+  ]) {
+    const { g, f, o, hits, guards } = combo(side, keys);
+    const limit = keys.includes('U') ? 6000 : 4500;
+    assert.deepEqual(hits, expected, keys);
+    assert.deepEqual(guards, [limit]);
+    assert.equal(o.hp, maxHp - limit);
+    assert(o.forced || (o.down && o.safe));
+    assert(!g.hurt(f, o, 1500, { sweep: true, skill: true }));
+    step(g, 3);
+    assert(!o.grace && g.hurt(f, o, 110));
+    assert.equal(o.damage, 110);
+    assert.equal(o.comboLimit, 4500);
+  }
+  assert.deepEqual(combo(side, 'KKLJU', 6000).g.end, { id: side, art: 2 });
+  const spared = combo(side, 'KKLJU', 6001);
+  assert.equal(spared.o.hp, 1);
+  assert(!spared.g.end);
+}
+// A defender with armor keeps acting, but cannot take additional damage at the exact cap.
+{
+  const g = mirror(),
+    [f, o] = g.f;
+  o.practiceArmor = require('../src/core/rules.js').Armor.SUPER;
+  assert(g.hurt(f, o, 4500));
+  assert(!o.forced && !o.stun);
+  assert(!g.hurt(f, o, 110));
+  assert.equal(o.hp, maxHp - 4500);
+  step(g, 1.4);
+  assert(g.hurt(f, o, 110));
+  assert.equal(o.damage, 110);
 }
 console.log('Moving pulse, charges, five collapse sources, bounded pull and ultimate confirms passed');
