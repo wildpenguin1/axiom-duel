@@ -39,7 +39,12 @@ function plan(g, f, o, dt) {
     if (f.a.ride && f.nodes.length === 1 && Math.abs(f.nodes[0].x - f.x) > 335) go('one');
     return;
   }
-  if (team.cheap && lane < 55 && r < 185 && go('atk')) return;
+  if (!f.cd[1] && !f.wave && r < 550 && lane < 53 && (o.air || o.z > 0)) {
+    f.hold = true;
+    if (go('two')) return;
+    f.hold = false;
+  }
+  if (team.cheap && lane < 55 && !o.air && r < 185 && go('atk')) return;
   const [a, b] = f.nodes;
   if (
     ready(f) &&
@@ -49,7 +54,7 @@ function plan(g, f, o, dt) {
   ) {
     if (go('one')) return;
   }
-  if (lane < 50 && r < (f.count >= 75 ? 440 : 175) && (!resists(o, {}) || o.stun)) {
+  if (!o.air && lane < 50 && r < (f.count >= 75 ? 440 : 245) && (!resists(o, {}) || o.stun)) {
     go('atk');
     return;
   }
@@ -71,7 +76,11 @@ plan.avoid = (g, f, o) => {
     dx = Math.abs(o.x - f.x),
     lane = Math.abs(o.y - f.y);
   const threat =
-    w && !w.touched && Math.abs(w.y - f.y) < 64 && (f.x - w.x) * w.d > 0 && Math.abs(f.x - w.x) < 320
+    w &&
+    !w.touched &&
+    Math.abs(w.y - f.y) < 64 &&
+    (f.x - w.x) * w.d * w.front > 0 &&
+    Math.abs(f.x - w.x) < 320
       ? w
       : o.a?.k === 'sum' && !o.a.done && dx < o.a.range && lane < series.depth
         ? o.a

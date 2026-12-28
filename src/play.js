@@ -492,7 +492,7 @@ let look = 1,
   viewTime = 0,
   viewHeading = 1,
   turnTime = 0;
-function followPlayer(p, b, close, wide, ascending, focusX) {
+function followPlayer(p, b, close, wide, ascending, focusX, topY) {
   const dt = clamp(time - viewTime, 0, 0.06);
   viewTime = time;
   const ease = (a, b, k) => a + (b - a) * (1 - Math.exp(-dt * k));
@@ -520,7 +520,7 @@ function followPlayer(p, b, close, wide, ascending, focusX) {
   // Keep the controlled fighter inside the frame after a fast throw or cross-up.
   cam = clamp(cam, p.x - 496 / zoom, p.x + 496 / zoom);
   cam = clamp(cam, edge, field.width - edge);
-  const top = 445 + (Math.min(p.y - p.z - 249, ascending ? ascending.y - 391 : Infinity) - 445) * zoom;
+  const top = 445 + (Math.min(p.y - p.z - 249, topY, ascending ? ascending.y - 391 : Infinity) - 445) * zoom;
   const rise = clamp(119 - top, -22, 176);
   panY = ease(panY, rise, 9);
 }
@@ -557,6 +557,7 @@ function arena() {
       framing.some((a) => a?.wide),
       game.f.find((f, i) => framing[i]?.ascending),
       framing.find((a) => a?.focusX != null)?.focusX,
+      Math.min(framing[0]?.topY ?? Infinity, framing[1]?.topY ?? Infinity),
     );
   c.save();
   c.translate(640 + (Math.random() - 0.5) * shake * 0.68, 445 + panY + (Math.random() - 0.5) * shake * 0.52);

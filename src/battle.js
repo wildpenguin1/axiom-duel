@@ -296,7 +296,7 @@ class Battle {
     if (opts.pin) o.z = 0;
     o.bounce = opts.bounce || 0;
     o.vz = opts.vz ?? 0;
-    if (!opts.ult && !opts.noLift && o.vz >= 0 && o.z > 0 && !opts.pin) {
+    if (!opts.ult && o.vz >= 0 && o.z > 0 && !opts.pin) {
       // Float a struck airborne target without adding unlimited height.
       o.vz = Math.min(Math.max(o.vz, 315), Math.sqrt(Math.max(0, 2 * 1180 * (170 - o.z))));
       if (o.vz === 0) {

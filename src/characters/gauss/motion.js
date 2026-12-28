@@ -1,5 +1,4 @@
 'use strict';
-const { bell } = require('./config.js');
 // Full body cels. Pivots are measured in atlas pixels and stay on the supporting foot.
 const atlas = {
   trace: [
@@ -71,7 +70,7 @@ function draw(f) {
   const show = (name, i, offset) => paint(f, name, i, offset);
   if (f.down) return show('recover', 5);
   if (f.rising) return show('recover', frame(1 - f.rising / 0.4, [6, 7, 8]));
-  if (f.held || f.z > 0 || f.stun) {
+  if (f.held || (f.z > 0 && !f.air) || f.stun) {
     const airborne = f.z > 24 && f.juggled;
     return show(
       'recover',
@@ -86,8 +85,8 @@ function draw(f) {
   if (a?.k === 'measure') return show('draft', frame(p, [3, 5, 8, 8, 5]));
   if (a?.k === 'curve') {
     if (a.ride && f.wave) {
-      const t = f.wave.age / bell.travel;
-      return show('gesture', frame(t, [3, 5, 2, 2, 4, 4, 4, 3]), 109 * Math.min(1, t * 9, (1 - t) * 9));
+      const t = f.wave.flight / (2 * f.wave.leg);
+      return show('gesture', frame(t, [3, 5, 2, 2, 4, 4, 4, 3]));
     }
     return show('gesture', frame(p, [0, 1, 2, 2, 5, 3]));
   }

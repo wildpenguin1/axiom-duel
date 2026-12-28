@@ -106,12 +106,12 @@ module.exports = {
       [
         '大地测量',
         '原地放置 / 3 秒半一发',
-        '存三发。线和三角内扣血并减速30%，离开延续半秒。成域' + survey.life + '秒禁放。',
+        '存三发。对地成线、成域时硬直。减速30%延续半秒，成域' + survey.life + '秒禁放。',
       ],
       [
         '正态分布',
         '硬体 / ' + bell.cd + ' 秒',
-        '点按发波，仅接触时波减速，不击飞。长按霸体乘浪，可放点，末段击飞击退。',
+        '往返击飞，越峰带回，可替身。短按只打地面，长按浮空乘浪可对空、放点。',
       ],
       [
         '等差数列求和',
@@ -134,6 +134,17 @@ module.exports = {
     i === 3 ? f.sumSpan : i === 1 && f.fieldLife ? survey.life : i === 4 && f.cd[2] > 10 ? series.escape : 0,
   // Keep the distant proof clear of the attack buttons on the caster's screen.
   camera(f, player) {
+    const w = f.wave;
+    if (w && !w.lost && (f === player || w.carrying)) {
+      if (w.ride && w.carrying) {
+        const t = Math.abs(w.flight - w.leg);
+        const apex = clamp((0.59 - t) / 0.43, 0, 1);
+        return { wide: true, topY: w.y - 415 - 154 * apex };
+      }
+      if (!w.ride && f === player && Math.abs(f.x - w.start) < 120) {
+        return { wide: true, focusX: (w.start + w.end) * 0.5 };
+      }
+    }
     const a = f.a;
     if (f !== player || a?.k !== 'sum' || a.missed || a.detached || a.range <= series.reach) return;
     if (Math.abs(a.x - f.x) > series.reach) return { wide: true, focusX: f.x + (a.x - f.x) * 0.78 };
@@ -148,6 +159,10 @@ module.exports = {
   ],
   avoid: ['求和替身', () => practice('defend')],
   event(k, f, v) {
+    if (k === 'surveyContact') {
+      tone(160, 0.2, 0.16);
+      tone(1320, 0.29, 0.16);
+    }
     if (k === 'vertex') tone(550 + f.nodes.length * 110, 0.17, 0.12);
     if (k === 'milestone') {
       tone(523, 0.24, 0.1);

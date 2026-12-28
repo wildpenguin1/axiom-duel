@@ -99,17 +99,46 @@ module.exports = {
     if (!g.end) wave.advance(g, f, o, dt);
   },
   onDamage(g, f, o, opts) {
+    if (f.wave?.carrying && !opts.wave && !opts.periodic && !opts.quiet) f.wave.lost = true;
     if (opts.term || f.count >= series.max) return;
     f.count++;
     if (f.count % series.unit === 0) g.emit('milestone', f, f.count);
   },
   delayKO: (a) => a?.k === 'sum',
   unbreakableHold: 'sealedSum',
+  onInterrupt(f) {
+    if (f.a?.ride) f.wave = null;
+  },
   onEscape(f) {
     if (f.a?.k === 'sum') f.a.detached = true;
     if (f.wave?.touched) f.wave.lost = true;
   },
   command(g, f, key) {
+    const w = f.wave;
+    // Let an early tap wait for the target to cross the caster. Explicit
+    // movement, other skills and swings outside the landing lane remain free.
+    if (
+      key === 'atk' &&
+      !f.a &&
+      !f.stun &&
+      !f.held &&
+      !f.down &&
+      !f.rising &&
+      !f.forced &&
+      w?.carrying &&
+      !w.lost &&
+      w.back &&
+      2 * w.leg - w.flight <= 0.24 &&
+      Math.abs(f.dx) < 0.18 &&
+      Math.abs(f.x - w.start) < 120 &&
+      Math.abs(f.y - w.y) <= bell.width
+    ) {
+      if (!f.queue) {
+        f.q = 'atk';
+        f.queue = 0.34;
+      }
+      return false;
+    }
     if (key === 'one' && f.a?.ride && !f.stun && !f.held) return zone.plant(g, f);
   },
   cast,
@@ -122,6 +151,7 @@ module.exports = {
     Math.round(f.sumCD * 120),
     f.a?.landed,
     f.wave?.terms,
+    f.wave && Math.round(f.wave.flight * 120),
     Math.round(f.fieldLife * 120),
     ...f.nodes.flatMap((p) => [Math.round(p.x), Math.round(p.y)]),
   ],

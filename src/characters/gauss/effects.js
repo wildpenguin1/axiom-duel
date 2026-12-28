@@ -1,5 +1,5 @@
 'use strict';
-const { bell, survey, series } = require('./config.js');
+const { survey, series } = require('./config.js');
 const { bellHeight } = require('./wave.js');
 const { background } = require('./proof-stage.js');
 const { render } = require('./proof.js');
@@ -62,6 +62,16 @@ function ground() {
     c.save();
     if (area) {
       const xy = pts.map((p) => [p.x, p.y]);
+      const age = (survey.life - f.fieldLife) / survey.closure;
+      if (age < 1) {
+        c.save();
+        c.globalAlpha *= 1 - age;
+        path(xy, '#b0ffed90', white, 4);
+        const cx = (pts[0].x + pts[1].x + pts[2].x) / 3;
+        const cy = (pts[0].y + pts[1].y + pts[2].y) / 3;
+        for (const [x, y] of xy) star(x + (cx - x) * age, y + (cy - y) * age, 10, brass);
+        c.restore();
+      }
       path(xy, f.id ? '#d6573a66' : '#007e8266');
       c.save();
       c.clip();
@@ -89,6 +99,20 @@ function ground() {
       c.restore();
     }
     if (pts.length >= 2) edge(pts[0], pts[1], color);
+    if (!area && pts.length === 2 && f.surveyFlash) {
+      const q = 1 - f.surveyFlash / survey.closure;
+      c.save();
+      c.globalAlpha *= 1 - q;
+      path(
+        pts.map((p) => [p.x, p.y]),
+        null,
+        white,
+        5,
+      );
+      for (const u of [q / 2, 1 - q / 2])
+        star(pts[0].x + (pts[1].x - pts[0].x) * u, pts[0].y + (pts[1].y - pts[0].y) * u, 12, brass);
+      c.restore();
+    }
     if (area) {
       edge(pts[1], pts[2], color);
       edge(pts[2], pts[0], color);
@@ -127,18 +151,18 @@ function ground() {
   }
 }
 function curve(w) {
-  const remaining = w.touching && w.terms < bell.hits ? 0.1 : bell.travel - w.flight;
+  const remaining = 2 * w.leg - w.flight;
   if (remaining <= 0) return;
   c.save();
   c.translate(w.x, w.y);
   c.scale(w.d, 1);
   c.globalAlpha *= Math.min(1, w.age / 0.1, remaining / 0.1);
-  const tint = grad(-154, 0, '#fffaacdb', '#0d948f13');
+  const tint = grad(-Math.max(1, w.crest + 25), 0, '#fffaacdb', '#0d948f13');
   tint.addColorStop(0.3, '#49fffbc9');
   for (let j = 3; j >= 0; j--) {
     const pts = [];
     for (let x = -264; x <= 264; x += 6) {
-      const y = -(129 - j * 14) * Math.exp(-0.5 * ((x + j * 20) / 75) ** 2);
+      const y = -w.crest * (1 - j * 0.108) * bellHeight(0.5 + (x + j * 20 * w.front) / 430);
       pts.push([x, y]);
       if (j === 0 && x % 18 === 0) {
         rect(x, y, 1, -y, '#dfffffaa');
@@ -149,8 +173,8 @@ function curve(w) {
     path(pts, null, j ? mint + '99' : paper, j ? 1.8 : 4);
   }
   for (let i = 0; i < 18; i++) {
-    const p = (i / 18 + game.t * 0.85) % 1;
-    star((p - 0.5) * 430, -129 * bellHeight(p) - (i % 5) * 8, 3 + (i % 4), brass);
+    const p = (i / 18 + Math.min(w.flight, remaining) * 0.85) % 1;
+    star((p - 0.5) * 430, -w.crest * bellHeight(p) - (i % 5) * 8, 3 + (i % 4), brass);
   }
   c.restore();
 }

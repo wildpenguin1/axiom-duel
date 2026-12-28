@@ -5,6 +5,7 @@ const survey = {
   width: 28,
   slow: 0.3,
   linger: 0.5,
+  closure: 0.22,
   life: 8,
   lineRate: 5,
   lineDamage: 20,
@@ -18,13 +19,16 @@ const bell = {
   width: 65,
   hits: 10,
   damage: 80,
-  carry: 0.72,
-  lead: 96,
+  minLeg: 0.39,
+  interval: 0.08,
+  lead: 72,
+  lowPeak: 129,
+  peak: 196,
   lift: 326,
   push: 330,
   onHitSpeed: 0.18,
   radius: 95,
-  height: 180,
+  height: 245,
 };
 const series = {
   max: 100,
@@ -40,7 +44,7 @@ const series = {
   confirmReach: 570,
   depth: 80,
 };
-const normal = { melee: 192, ranged: 478, returnReach: 284, returnGap: 108 };
+const normal = { melee: 192, ruler: 61, ranged: 478, returnReach: 284, returnGap: 108 };
 const strikes = [
   { len: 0.3, hits: [0.13], power: 205 },
   { len: 0.36, hits: [0.105, 0.22], power: 124 },

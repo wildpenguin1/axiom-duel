@@ -19,7 +19,10 @@ function draft(f, o, n) {
   const rise = follow && n <= 2 ? clamp(o.z * 0.55, 0, 72) : 0;
   const dist = (o.x - f.x) * f.d;
   // Fix the geometry on cast. Never follow a retreating target or target a hidden projection.
-  const center = clamp(dist, 36, range - 18);
+  // A confirmed opener can connect with the outer rim. Let the following
+  // construction start where it hit, rather than cutting the next arc short.
+  const chaining = melee && n > 1 && f.chain && f.sketch?.hit;
+  const center = clamp(dist, 36, chaining ? normal.melee + normal.ruler + 52 : range - 18);
   return { n, range, center, step: 0, rise, melee, returning };
 }
 function paths(n) {
@@ -51,16 +54,24 @@ function progress(a, i) {
 // Projection uses the same vertices as the artwork, including the two distinct compass arcs.
 function contact(a, i, f, o) {
   const dx = (o.x - f.x) * f.d;
-  if (dx < 0 || dx > a.range || Math.abs(f.y - o.y) > 65) return false;
+  if (Math.abs(f.y - o.y) > (a.melee ? 75 : 65)) return false;
+  if (!a.melee && (dx < 0 || dx > a.range)) return false;
   const x = dx - a.center;
   const pts = diagrams[a.n - 1][i];
   const top = -92 - o.z + a.rise,
     bottom = 111 - o.z + a.rise;
+  // The visible brass semicircle and its straight base are active on 1A.
+  const body = 44;
+  if (a.melee && a.n === 1) {
+    const nearestX = Math.max(0, Math.abs(x) - body);
+    const nearestY = Math.min(0, bottom + 4);
+    if (top <= -4 && Math.hypot(nearestX, nearestY) <= normal.ruler * 1.135) return true;
+  }
   for (let j = 1; j < pts.length; j++) {
     const p = pts[j - 1],
       q = pts[j];
     if (Math.max(p.y, q.y) < top || Math.min(p.y, q.y) > bottom) continue;
-    if (x >= Math.min(p.x, q.x) - 44 && x <= Math.max(p.x, q.x) + 44) return true;
+    if (x >= Math.min(p.x, q.x) - body && x <= Math.max(p.x, q.x) + body) return true;
   }
   return false;
 }
@@ -80,7 +91,7 @@ function strike(g, f, o, a) {
     const push = pull ? -Math.max(0, dx - gap) * 6.6 : finish ? 340 : 12;
     if (
       g.hurt(f, o, s.power, {
-        fromX: f.x - f.d,
+        fromX: o.x - f.d,
         push,
         stun: 0.46,
         high: a.n >= 3,

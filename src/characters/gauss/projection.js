@@ -1,5 +1,6 @@
 'use strict';
 const { A, B, C, D, diagrams, progress, altitude } = require('./construction.js');
+const { normal } = require('./config.js');
 const { protractor } = require('./instruments.js');
 const honey = '#ffbd42',
   jade = '#49ffdf';
@@ -128,7 +129,7 @@ function show(f, a, opacity = 1) {
     c.save();
     c.globalAlpha *= 0.7;
     c.translate(0, -4);
-    protractor(61);
+    protractor(normal.ruler);
     c.restore();
     if (a.returning) {
       // Draw the baseline from the outer endpoint back toward the compass.

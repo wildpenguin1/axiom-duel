@@ -135,7 +135,7 @@ for (const ride of [false, true]) {
     assert.equal(f.x, f.nodes[0].x);
   }
   step(g, 1.6);
-  assert.equal(f.x, ride ? 1050 : 500);
+  assert.equal(f.x, 500);
   assert.equal(maxHp - o.hp, 800);
   assert.equal(f.count, 10);
   assert(!o.held);
@@ -257,7 +257,7 @@ for (const [n, dx] of [
   step(g, 0.23);
   const w = f.wave;
   assert(w.touching);
-  const dx = bell.reach / bell.travel / 120;
+  const dx = bell.reach / (bell.travel - 0.11) / 120;
   function travel(rate) {
     const x = w.x;
     g.tick(1 / 120);
@@ -271,42 +271,123 @@ for (const [n, dx] of [
   assert.equal(o.hp, hp);
   o.y -= 80;
   travel(1);
-  assert.equal(o.hp, hp - bell.damage);
   travel(bell.onHitSpeed);
+  assert(!o.juggled && !o.stun && o.x === 630);
 }
-for (const dx of [0, 130, 465, 630]) {
-  const { g, f, o } = setup();
-  const start = (o.x = f.x + dx);
-  g.start(f, 'two');
-  for (let j = 0; j < 250; j++) {
-    g.tick(1 / 120);
-    assert.equal(o.x, start);
-    assert.equal(o.z, 0);
-    assert.equal(o.vz, 0);
-  }
-  assert.equal(f.count, 10);
-  assert.equal(o.hp, maxHp - 800);
-}
-for (const side of [0, 1])
-  for (const dx of [0, 110, 250, 465, 630, 'wall']) {
-    const g = new Battle(true, undefined, ['gauss', 'gauss']);
-    const f = g.f[side],
-      o = g.f[1 - side];
-    if (dx === 'wall') {
-      o.x = side ? 62 : 1738;
-      f.x = o.x - f.d * 450;
-    } else o.x = f.x + f.d * dx;
-    f.hold = true;
-    g.start(f, 'two');
-    for (let i = 0; i < 550 && o.combo < 16; i++) {
-      g.tick(1 / 120);
-      if (!f.auto && o.combo === 10) {
-        assert(o.vz > 0 && o.vx * f.d > 0);
-        f.auto = true;
+for (const ride of [false, true])
+  for (const side of [0, 1])
+    for (const dx of [0, 110, 250, 465, 630, 'wall'])
+      for (const delay of [0, 0.16, 0.3]) {
+        const g = new Battle(true, undefined, ['gauss', 'gauss']);
+        const f = g.f[side],
+          o = g.f[1 - side],
+          d = f.d;
+        if (dx === 'wall') {
+          o.x = side ? 62 : 1738;
+          f.x = o.x - d * 450;
+        } else o.x = f.x + d * dx;
+        const start = f.x;
+        f.hold = ride;
+        g.start(f, 'two');
+        let release, front, peak, back;
+        for (let i = 0; i < 690 && o.combo < 16; i++) {
+          g.tick(1 / 120);
+          assert(!o.held && !o.down);
+          const w = f.wave;
+          if (w) {
+            if (!ride) assert.equal(f.x, start);
+            if (ride && w.crest > 5) assert(f.air && f.z === w.crest);
+            if (w.carrying) {
+              const offset = (o.x - w.x) * d;
+              if (w.leg - w.flight > 0.25 && w.age - w.touched > 0.12) front = [offset, o.z];
+              if (Math.abs(w.leg - w.flight) < 0.005) peak = [offset, o.z];
+              if (w.flight - w.leg > 0.25 && !back) back = [offset, o.z];
+            }
+          }
+          if (!release && f.count === 10) {
+            assert.equal(o.hp, maxHp - 800);
+            assert.equal(f.x, start);
+            assert(!f.z && !f.air && !w);
+            assert(o.vz > 0 && o.vx * d < 0 && f.d === -d);
+            assert(back[0] < -55);
+            if (dx === 250) {
+              assert(front[0] > 55 && Math.abs(peak[0]) < 6);
+              assert(peak[1] > front[1] && peak[1] > back[1]);
+              if (ride) assert(peak[1] > 320);
+            }
+            release = g.t;
+          }
+          if (release && g.t - release >= delay) f.auto = true;
+        }
+        assert.equal(o.combo, 16, 'wave follow-up ' + ride + ' ' + side + ' ' + dx);
       }
-    }
-    assert.equal(o.combo, 16, 'ride follow-up ' + side + ' ' + dx);
-  }
+for (const ride of [false, true]) {
+  const { g, f, o } = setup();
+  o.g = true;
+  g.up(o);
+  step(g, 0.45);
+  assert(o.air && o.z > 160);
+  o.air = 3; // Keep both passes airborne. Newton would otherwise land before the return.
+  f.hold = ride;
+  g.start(f, 'two');
+  step(g, 2.15);
+  assert.equal(o.hp, maxHp - (ride ? 800 : 0));
+  assert.equal(f.count, ride ? 10 : 0);
+}
+for (const ride of [false, true]) {
+  const { g, f, o } = setup(0, 'gauss');
+  f.hold = ride;
+  g.start(f, 'two');
+  step(g, 1.32);
+  assert(f.wave.back && o.stun && !o.held);
+  assert(g.start(o, 'dodge'));
+  const hp = o.hp;
+  step(g, 1);
+  assert.equal(o.hp, hp);
+  assert(!f.air && !f.wave);
+}
+{
+  const { g, f, o } = setup();
+  f.hold = true;
+  g.start(f, 'two');
+  step(g, 0.48);
+  assert(f.air && f.z > 175);
+  assert(!g.hurt(o, f, 100, { skill: true }));
+  assert(g.hurt(o, f, 100, { skill: true, high: true }));
+  assert(f.a.ride);
+  assert(g.hurt(o, f, 100, { skill: true, high: true, grab: true, pin: true }));
+  assert(!f.a && !f.air && !f.wave);
+  step(g, 0.8);
+  assert.equal(f.z, 0);
+}
+// One tap just before the crossover must not start a swing in the old direction.
+for (const side of [0, 1]) {
+  const g = new Battle(true, undefined, ['gauss', 'gauss']);
+  const f = g.f[side],
+    o = g.f[1 - side];
+  o.x = f.x + f.d * 250;
+  g.start(f, 'two');
+  step(g, 1.72);
+  assert(f.wave.back);
+  g.input(f, 'atk');
+  assert(f.queue && !f.a);
+  step(g, 0.45);
+  assert.equal(o.combo, 11);
+  assert(f.a.hit);
+}
+// A missed outbound wave can connect on the return.
+for (const ride of [false, true]) {
+  const { g, f, o } = setup();
+  o.x = f.x + 350;
+  o.y += 90;
+  f.hold = ride;
+  g.start(f, 'two');
+  step(g, 1.13);
+  assert(f.wave.back && o.hp === maxHp);
+  o.y = f.y;
+  step(g, 0.45);
+  assert(o.z > 0 && o.stun && !o.held);
+}
 for (const id of ['newton', 'hawking', 'einstein', 'gauss']) {
   for (const kind of ['line', 'triangle', 'series']) {
     const { g, f, o } = setup(0, id);
@@ -347,19 +428,13 @@ for (const id of ['newton', 'hawking', 'einstein', 'gauss']) {
   g.fx = (k) => events.push(k);
   g.start(f, 'two');
   step(g, 0.45);
-  assert(f.count > 1 && !o.stun && !o.flash);
+  assert(f.count > 1 && o.stun && o.juggled && !o.held);
   assert.equal(events.filter((k) => k === 'hit').length, 1);
   assert.equal(events.filter((k) => k === 'damageTick').length, f.count - 1);
-  o.dy = 1;
-  step(g, 0.3);
-  assert(o.y - f.y > 65 && !f.wave.touching);
-  const kept = o.hp;
-  step(g, 0.32);
-  assert.equal(o.hp, kept);
 }
 // The fifth stroke launches, the new baseline pulls back and the second arc connects.
 for (const side of [0, 1])
-  for (const dx of [0, 90, 150, 192]) {
+  for (const dx of [0, 90, 150, 192, 230, 266, 287]) {
     const g = new Battle(true, undefined, ['gauss', 'gauss']);
     const f = g.f[side],
       o = g.f[1 - side];
@@ -379,12 +454,65 @@ for (const side of [0, 1])
     step(g, 2);
     assert(o.down || o.rising);
   }
-{
+for (const area of [false, true])
+  for (const condition of ['ground', 'out', 'flying', 'juggled', 'wake', 'armor', 'down']) {
+    const { g, f, o } = setup();
+    f.nodes = [
+      { x: 400, y: 440 },
+      { x: 900, y: 440 },
+    ];
+    f.x = 640;
+    f.y = 650;
+    o.x = condition === 'out' ? 1100 : 640;
+    o.y = 530;
+    if (!area) {
+      f.nodes = [{ x: 400, y: 530 }];
+      f.x = 900;
+      f.y = 530;
+    }
+    if (condition === 'flying') {
+      o.g = true;
+      g.up(o);
+    }
+    if (condition === 'juggled') {
+      o.z = 45;
+      o.vz = 100;
+      o.juggled = true;
+    }
+    if (condition === 'wake') o.wake = 0.4;
+    if (condition === 'armor') o.practiceArmor = Armor.SUPER;
+    if (condition === 'down') o.down = 0.4;
+    if (condition === 'ground') assert(g.start(o, 'atk'));
+    assert(g.start(f, 'one'));
+    assert.equal(o.hp, maxHp);
+    assert.equal(f.count, 0);
+    assert.equal(o.x, condition === 'out' ? 1100 : 640);
+    if (condition === 'ground') {
+      assert(!o.a && o.stun === 0.22 && !o.vx && !o.vz && !o.z && !o.held);
+      o.dx = 1;
+      step(g, 0.2);
+      assert.equal(o.x, 640);
+      assert.equal(o.hp, maxHp - (area ? 25 : 20));
+      step(g, 0.1);
+      assert(!o.stun && o.x > 640);
+    } else assert(!o.stun);
+    if (condition === 'out') {
+      o.x = 640;
+      step(g, 0.2);
+      assert(o.hp < maxHp && !o.stun);
+    }
+    if (condition === 'flying' || condition === 'juggled') {
+      step(g, 0.2);
+      assert.equal(o.hp, maxHp);
+      assert(!o.surveySlow);
+    }
+  }
+for (const dx of [-5, 0, 230, 266, 287, 288, 330]) {
   const { g, f, o } = setup();
-  o.x = f.x + 230;
+  o.x = f.x + dx;
   g.start(f, 'atk');
   step(g, 0.32);
-  assert.equal(o.hp, maxHp);
+  assert.equal(o.hp, maxHp - (dx <= 287 ? 205 : 0));
 }
 for (const side of [0, 1])
   for (const n of [1, 2, 3, 4, 5])
