@@ -199,7 +199,8 @@ function homeAction(i, y, title, key, fn) {
   homeGlyph(i, x + 53, y, main ? ink : gold);
   rect(x + 91, y - 15, 1, 30, main ? '#19264455' : '#d7deeb44');
   txt(title, x + 117, y, main ? 31 : 27, color, 'left');
-  txt(key, x + 308, y + 1, 16, main ? '#6a4419' : '#aac9e7', 'right');
+  const pad = window.desktopPad?.active;
+  txt(pad ? '' : key, x + 308, y + 1, 16, main ? '#6a4419' : '#aac9e7', 'right');
   path(
     [
       [x + 343, y - 8],
@@ -324,7 +325,12 @@ function opening() {
       scene = 'roster';
     },
   });
-  txt('WASD  移动     J  普攻     K / L  技能     U  奥义     I  闪避', 82, 666, 16, '#b6cde2', 'left');
+  const pad = window.desktopPad?.active;
+  if (pad) {
+    const [atk, one, two, ult, dodge] = pad.labels;
+    txt(pad.title + '   ·   ' + dodge + ' 确认    ' + two + ' 返回    ' + pad.start + ' 暂停', 82, 662, 17, gold, 'left');
+    txt(atk + ' 普攻    ' + one + ' / ' + two + ' 技能    ' + ult + ' 奥义    ' + dodge + ' 闪避', 82, 688, 16, paper, 'left');
+  } else txt('WASD  移动     J  普攻     K / L  技能     U  奥义     I  闪避', 82, 666, 16, '#b6cde2', 'left');
 }
 function browseProfile() {
   openPicker('切换角色', profile, (i) => {

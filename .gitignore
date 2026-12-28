@@ -150,3 +150,16 @@
 !/tests/bot.cjs
 !/assets/rel-jab.webp
 !/assets/rel-upper.webp
+
+# Windows client sources only. Keep EXEs, SDKs and local user data out of Git.
+!/windows/Program.cs
+!/windows/GameWindow.cs
+!/windows/LocalDuel.cs
+!/windows/XboxInput.cs
+!/windows/app.manifest
+!/windows/build.ps1
+!/windows/bridge.js
+!/windows/gamepad.js
+!/windows/pointer.js
+!/windows/tests/Peer.java
+!/windows/tests/Verification.cs

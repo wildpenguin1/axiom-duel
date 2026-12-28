@@ -422,7 +422,7 @@ function controller() {
     c.save();
     c.translate(x, y);
     c.scale(1 - 0.13 * press, 1 - 0.13 * press);
-    skillButton(f, i, 0, 0, r, k, names[i], cd, ready);
+    skillButton(f, i, 0, 0, r, window.desktopPad?.active?.labels[i] ?? k, names[i], cd, ready);
     if (i === 1 || i === 2) view.badge?.(f, r, i);
     if (i === 4) evasionButton(r);
     if (press) ring(0, 0, r - 2, r - 2, white, 4, 'rgba(255,224,150,' + 0.29 * press + ')');
@@ -477,13 +477,15 @@ function skillButton(f, i, x, y, r, key, label, cd, ready) {
   txt(label, 0, r * 0.69, i === 0 ? 22 : 18, white, 'center', true);
   const badge = a ? (viewFor(f).costLabel ? 64 : 46) : 26;
   rect(-r * 0.74 - badge / 2, -r * 0.74 - 11, badge, 22, '#081730ed');
-  txt(
-    key + (a ? ' · ' + (viewFor(f).costLabel?.(f) ?? f.character.cost(f)) : ''),
-    -r * 0.74,
-    -r * 0.74,
-    15,
-    edge,
-  );
+  if (!window.desktopPad?.badge(i, -r * 0.74, -r * 0.74)) {
+    txt(
+      key + (a ? ' · ' + (viewFor(f).costLabel?.(f) ?? f.character.cost(f)) : ''),
+      -r * 0.74,
+      -r * 0.74,
+      15,
+      edge,
+    );
+  }
   c.restore();
 }
 // Local camera. Exponential damping makes a direction tap harmless even at 30 Hz.
@@ -710,10 +712,12 @@ function panel() {
       txt(help[modes.indexOf(o.practiceArmor)], 800, 431, 21, armorColors[o.practiceArmor] || paper);
     }
   } else {
+    const pad = window.desktopPad?.active;
+    const [atk, one, two, ult, dodge] = pad?.labels ?? ['J', 'K', 'L', 'U', 'I'];
     const guide = [
-      ['移动与朝向', '左侧摇杆或 WASD 移动，左右决定朝向。'],
-      ['攻击与技能', '按住普攻（J）连击，K / L 释放技能，U 使用奥义。'],
-      ['闪避', '方向 + I 闪避，也可上下滑动闪避键。'],
+      ['移动与朝向', pad ? pad.title + '  左摇杆或十字键移动，' + pad.start + ' 暂停。' : '左侧摇杆或 WASD 移动，左右决定朝向。'],
+      ['攻击与技能', `按住普攻（${atk}）连击，${one} / ${two} 释放技能，${ult} 使用奥义。`],
+      ['闪避', pad ? '方向 + ' + dodge + ' 闪避，受击时按同一键替身。' : '方向 + I 闪避，也可上下滑动闪避键。'],
       ...(viewFor(game.f[localSide()]).pauseGuide ?? [
         ['替身', '受击时按闪避（I），消耗 1 豆替身，与闪避共用 10 秒冷却。'],
         ['破招', '在对手技能前摇时用普攻命中，回 1 豆并刷新技能冷却。'],
@@ -724,7 +728,7 @@ function panel() {
       const y = 201 + 45 * i;
       if (!(i % 2)) rect(250, y - 21, 780, 42, '#21365291');
       txt(title, 268, y, 21, gold, 'left');
-      txt(body, 404, y, 19, paper, 'left', false, 500);
+      txt(pad ? body.replace(/\bI\b/g, dodge) : body, 404, y, 19, paper, 'left', false, 500);
     });
   }
   if (train && game.bot) txt('前摇时普攻可破招　·　被击中前一瞬闪避可触发完美闪避', 640, 431, 19, paper);
@@ -976,6 +980,7 @@ function loop(now) {
   let dt = clamp((now - last) / 1000, 0, 0.06);
   last = now;
   time += dt;
+  window.desktopPad?.poll();
   hot = [];
   if (lan.active) lan.pump();
   if (scene === 'fight' && !lan.playing) {
@@ -1054,6 +1059,8 @@ function loop(now) {
   if (scene === 'fight' && lan.playing && !game.end) lan.status();
   if (scene === 'fight') captureImpact();
   roundFade();
+  window.desktopPad?.draw();
+  window.desktopPointer?.();
   requestAnimationFrame(loop);
 }
 rect(0, 0, 1280, 720, ink);
