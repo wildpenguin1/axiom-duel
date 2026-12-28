@@ -20,7 +20,7 @@ function fold(g, f, o, a) {
 // Normal passage keeps the traveller's facing. Only the long-press attack uses the gate's facing.
 function transfer(owner, f, entrance, exit) {
   place(f, exit.x, exit.y);
-  f.gateBlock = { remaining: 0.25 };
+  f.gateBlock = { remaining: 0.8 };
   mark(owner, 'portal', entrance);
   mark(owner, 'portal', exit);
 }

@@ -139,6 +139,61 @@ for (const oldFirst of [true, false]) {
   assert.equal(p.x, 620);
   assert.equal(p.mp, 2);
 }
+// Turning back across the exit must be safe even after leaving its radius.
+// The timer expiring while still on the gate is not another entry.
+for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+  const { g, p, o, run } = setup(true);
+  p.x = 610;
+  p.y = 540;
+  p.d = dx > 0 ? -1 : 1;
+  deploy(g, p);
+  p.x = 1480;
+  deploy(g, p);
+  p.dx = dx;
+  p.dy = dy;
+  run(0.325);
+  p.dx = -dx;
+  p.dy = -dy;
+  run(0.325);
+  assert(Math.abs(p.x - 610) < 1 && Math.abs(p.y - 540) < 1);
+  p.dx = p.dy = 0;
+  run(1.1);
+  assert(p.gateBlock && Math.abs(p.x - 610) < 1);
+  p.dx = dx;
+  p.dy = dy;
+  run(0.28);
+  assert(!p.gateBlock);
+  p.dx = -dx;
+  p.dy = -dy;
+  run(0.28);
+  assert(p.gateBlock && Math.abs(p.x - 1480) < 45);
+  assert.equal(p.safe, 0);
+  assert(g.hurt(o, p, 50));
+}
+{
+  const { g, p, o, run } = setup(true);
+  p.x = 610;
+  deploy(g, p);
+  p.x = 1480;
+  deploy(g, p);
+  o.x = 1480;
+  run(1 / 120);
+  assert.equal(o.x, 610);
+  o.x = 760;
+  run(95 / 120);
+  assert(o.gateBlock);
+  o.x = 610;
+  run(1 / 120);
+  assert(o.gateBlock);
+  run(0.3);
+  assert.equal(o.x, 610);
+  o.x = 695;
+  run(1 / 120);
+  assert(!o.gateBlock);
+  o.x = 610;
+  run(1 / 120);
+  assert.equal(o.x, 1480);
+}
 // Deployment and normal transit work independently of the exit facing.
 for (const dir of [-1, 1]) {
   const { g, p, o, run } = setup(true);
@@ -189,7 +244,7 @@ for (const dy of [-1, 1]) {
   run(0.2);
   assert.equal(o.x, 380);
   o.dy = dy;
-  run(0.55);
+  run(0.59);
   assert.equal(o.x, 380);
   assert(!o.gateBlock);
   o.dy = -dy;
@@ -256,7 +311,7 @@ function doors(g, p) {
   assert.equal(o.mp, 2);
   o.x = 800;
   o.dx = 0;
-  run(0.3);
+  run(0.82);
   assert(!o.gateBlock);
   Object.assign(o, { x: 618, juggled: true, z: 44, vx: -200 });
   run(0.05);
