@@ -68,7 +68,7 @@ function perform(g, f, o, a) {
   const grab = k % 2 === 1;
   if (grab && resists(o, { grab: true })) return;
   const serial = o.recalled;
-  const power = [900 + n * 152, 245 + n * 72, 218 + n * 65, 210 + n * 70][k];
+  const power = Math.round([900 + n * 152, 245 + n * 72, 218 + n * 65, 210 + n * 70][k] * 0.92);
   if (!grab) g.strikeProps(f, (p) => near(aim, p, 185), power);
   if (
     !g.hurt(

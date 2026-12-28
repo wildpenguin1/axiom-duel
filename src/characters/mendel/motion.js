@@ -35,6 +35,46 @@ const pivots = {
     [1257, 1015],
   ],
 };
+// Each frame is an independent drawing. Keep the planted boots level even
+// when the hand passes overhead or the torso sinks into the finishing strike.
+const flick = {
+  x: [0, 318, 626, 940, 1254],
+  y: [0, 421, 843, 1254],
+  feet: [407, 824, 1242],
+  pivots: [169, 480, 782, 1096, 165, 475, 789, 1100, 163, 472, 781, 1100],
+  scale: 0.542,
+};
+const sweep = {
+  x: [0, 364, 710, 1086],
+  y: [0, 360, 720, 1082, 1448],
+  feet: [348, 709, 1072, 1433],
+  pivots: [183, 540, 896, 183, 539, 896, 184, 534, 886, 174, 535, 898],
+  scale: 0.618,
+};
+// Hold the release drawing through the leading edge of the hit. The
+// recovery follows the hand back down, ready for the next motion.
+const poses = [
+  [[0, 0], [.026, 1], [.057, 2], [.087, 3], [.11, 4], [.181, 5], [.243, 6]],
+  [[0, 6], [.036, 7], [.073, 8], [.105, 9], [.137, 10], [.245, 11]],
+  [[0, 0], [.048, 1], [.099, 2], [.134, 3], [.185, 4], [.292, 5]],
+  [[0, 5], [.062, 6], [.142, 7], [.176, 8], [.255, 9], [.336, 10], [.423, 11]],
+];
+function drawCombo(f, a) {
+  const atlas = a.n < 3 ? flick : sweep;
+  const img = a.n < 3 ? images.meFlick : images.meSweep;
+  let i = 0;
+  for (const [time, frame] of poses[a.n - 1]) {
+    if (a.t < time) break;
+    i = frame;
+  }
+  const n = atlas.x.length - 1, row = Math.floor(i / n), col = i % n;
+  const x = atlas.x[col], y = atlas.y[row], w = atlas.x[col + 1] - x, h = atlas.y[row + 1] - y;
+  c.save();
+  c.translate(f.x, f.y - f.z);
+  c.scale(f.d * atlas.scale, atlas.scale);
+  c.drawImage(img, x, y, w, h, x - atlas.pivots[i], y - atlas.feet[row], w, h);
+  c.restore();
+}
 function draw(f) {
   const a = f.a,
     u = a ? a.t / a.len : 0,
@@ -83,18 +123,22 @@ function draw(f) {
     );
   }
   if (a?.k === 'sow') return show('Fight', u < 0.18 ? 0 : u < 0.82 ? 5 : 4);
-  if (a?.k === 'atk') {
-    const seq = [
-      [0, 0, 1, 1, 1, 0],
-      [3, 3, 4, 4, 1, 0],
-      [0, 1, 2, 2, 2, 3],
-      [3, 3, 4, 4, 4, 5, 0],
-    ][a.n - 1];
-    return show('Fight', seq[Math.min(seq.length - 1, Math.floor(u * seq.length))]);
-  }
+  if (a?.k === 'atk') return drawCombo(f, a);
   if (a?.k === 'escape' || a?.k === 'dodge')
     return show('Walk', u < 0.4 ? 3 : u < 0.67 ? 4 : 5, Math.sin(u * pi) * 12);
-  if (f.moving) return show('Walk', [4, 3, 3, 4, 5, 5][Math.floor(phase * 6)], 3 * Math.sin(phase * tau * 2));
+  if (f.moving) {
+    const i = Math.floor(phase * 8) % 8, col = i % 4;
+    const edges = [0, 449, 783, 1142, 1536];
+    const pivot = [222, 598, 967, 1330, 222, 598, 968, 1335][i];
+    const x = edges[col], y = i < 4 ? 0 : 512, w = edges[col + 1] - x;
+    c.save();
+    if (f.escapeSafe || f.wake) c.globalAlpha *= 0.56;
+    c.translate(f.x, f.y - f.z - 2.5 * (1 - Math.cos(phase * tau * 2)));
+    c.scale(0.435 * f.d, 0.435);
+    c.drawImage(images.meStride, x, y, w, 512, x - pivot, i < 4 ? -498 : -494, w, 512);
+    c.restore();
+    return;
+  }
   const idle = (game.t + f.id) % 5.7;
   show('Walk', idle > 5.08 && idle < 5.46 ? 1 : 0);
 }

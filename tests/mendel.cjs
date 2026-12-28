@@ -147,6 +147,41 @@ for (let k = 0; k < 4; k++) {
   run(0.5);
   assert.equal(f.stock, 3);
 }
+
+// A four-hit string must connect at both edges in either facing direction.
+// In particular the collision is not a single sample at the start of flight.
+for (const side of [-1, 1]) {
+  for (const gap of [12, 210, 240, 244]) {
+    const { f, o, run } = make();
+    f.d = side;
+    o.x = f.x + gap * side;
+    f.auto = true;
+    run(1.56);
+    assert.equal(o.combo, 4);
+    assert.equal(maxHp - o.hp, 1158);
+  }
+}
+{
+  const { g, f, o, run } = make();
+  o.x = f.x + 245;
+  assert(g.start(f, 'atk'));
+  run(0.27);
+  assert.equal(o.hp, maxHp);
+  assert(!f.a.contact);
+}
+{
+  const { g, f, o, run } = make();
+  o.x = f.x + 225;
+  o.y = f.y + 85;
+  assert(g.start(f, 'atk'));
+  run(0.13);
+  assert.equal(o.hp, maxHp);
+  o.y = f.y;
+  run(0.13);
+  assert.equal(maxHp - o.hp, 205);
+  assert.equal(f.a.contact.x, f.x + 225);
+  assert.equal(o.combo, 1);
+}
 console.log(
   'Mendel: traits, 16 combinations with reserves, 64000 draws, plant contact, armor, escape, KO and cooldown passed',
 );

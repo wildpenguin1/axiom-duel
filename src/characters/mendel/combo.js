@@ -1,0 +1,47 @@
+'use strict';
+// frame data: total duration, release, base damage, tip distance, forward travel.
+const steps = [
+  [0.31, 0.10, 205, 224, 0.070],
+  [0.34, 0.12, 245, 236, 0.075],
+  [0.37, 0.14, 310, 248, 0.080],
+  [0.51, 0.18, 430, 262, 0.090],
+];
+const unit = (v) => Math.min(1, Math.max(0, v));
+function start(g, f) {
+  const n = (f.seq = f.chain && f.seq < steps.length ? f.seq + 1 : 1);
+  const [len, at, power, reach, travel] = steps[n - 1];
+  f.chain = 0;
+  g.act(f, 'atk', len, at, { n, power, reach, travel });
+  return true;
+}
+// Both the renderer and the battle step sample this same leading edge.
+// The outer 20 units cover the target's near shoulder, not its centre.
+function stroke(a) {
+  const q = unit((a.t - a.at) / a.travel);
+  return { q, tip: 88 + (a.reach - 88) * (1 - (1 - q) ** 2) };
+}
+function advance(g, f, o, a) {
+  if (a.t < a.at || a.t > a.at + a.travel + 0.035) return;
+  if (!a.released) {
+    a.released = true;
+    g.emit('pod', f);
+  }
+  const { tip } = stroke(a);
+  const inside = (p) => {
+    const x = (p.x - f.x) * f.d;
+    return x >= -34 && x <= tip + 20 && Math.abs(p.y - f.y) <= 74;
+  };
+  g.strikeProps(f, inside, a.power, a);
+  if (a.done || !inside(o)) return;
+  const point = { x: o.x, y: o.y - o.z - 107, t: a.t };
+  if (g.hurt(f, o, a.power, {
+    push: a.n === 4 ? 260 : 25,
+    high: a.n >= 3,
+    vz: a.n === 4 ? 440 : a.n === 3 ? 325 : 0,
+    stun: 0.46,
+  })) {
+    a.done = true;
+    a.contact = point;
+  }
+}
+module.exports = { start, advance, stroke };

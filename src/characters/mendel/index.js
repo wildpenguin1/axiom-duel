@@ -2,12 +2,7 @@
 const { Armor } = require('../../core/rules.js');
 const garden = require('./garden.js'),
   ult = require('./experiment.js');
-const combo = [
-  [0.32, 0.117, 205, 210],
-  [0.36, 0.135, 245, 222],
-  [0.39, 0.16, 310, 234],
-  [0.52, 0.21, 430, 250],
-];
+const combo = require('./combo.js');
 function command(g, f, k) {
   if (k === 'sow' && (!f.stock || f.plants.length >= garden.capacity)) {
     f.notice = { label: f.plants.length >= garden.capacity ? '场上已有三株' : '种子恢复中', left: 0.65 };
@@ -24,30 +19,13 @@ function cast(g, f, k) {
   if (k === 'ult') return ult.begin(g, f);
   if (k === 'sow') return garden.plant(g, f);
   if (k !== 'atk') return false;
-  const n = (f.seq = f.chain && f.seq < 4 ? f.seq + 1 : 1);
-  const [len, at, power, reach] = combo[n - 1];
-  f.chain = 0;
-  g.act(f, 'atk', len, at, { n, power, reach });
-  return true;
+  return combo.start(g, f);
 }
 function attack(g, f, o, dt) {
   const a = f.a;
   a.t += dt;
   if (a.k === 'cross') return ult.step(g, f, o, a);
-  if (a.k === 'atk' && !a.done && a.t >= a.at) {
-    a.done = true;
-    const inside = (p) =>
-      (p.x - f.x) * f.d >= -34 && (p.x - f.x) * f.d <= a.reach && Math.abs(p.y - f.y) < 69;
-    g.strikeProps(f, inside, a.power);
-    if (inside(o))
-      g.hurt(f, o, a.power, {
-        push: a.n === 4 ? 260 : 35,
-        high: a.n >= 3,
-        vz: a.n === 4 ? 440 : a.n === 3 ? 325 : 0,
-        stun: 0.45,
-      });
-    g.emit('pod', f);
-  }
+  if (a.k === 'atk') combo.advance(g, f, o, a);
   if (a.t >= a.len) {
     if (a.k === 'atk') f.chain = 0.52;
     f.a = null;
@@ -60,7 +38,7 @@ module.exports = {
   speed: () => 1,
   cost: () => 4,
   art: () => 6,
-  createState: () => ({ stock: 3, traits: 0, plants: [], bind: null, pollen: 0 }),
+  createState: () => ({ stock: garden.capacity, traits: 0, plants: [], bind: null, pollen: 0 }),
   skills: [],
   labels: { sow: '播种', cross: '自由组合定律' },
   armor: { cross: Armor.DIAMOND },
@@ -107,6 +85,11 @@ module.exports = {
     meGarden: 'me-garden.webp',
     meWalk: 'me-walk.webp',
     meFight: 'me-fight.webp',
+    meFlick: 'me-flick.webp',
+    meStride: 'me-stride.webp',
+    meSweep: 'me-sweep.webp',
+    meBloom: 'me-bloom.webp',
+    meIcons: 'me-icons.webp',
     meCast: 'me-cast.webp',
     meHurt: 'me-hurt.webp',
   },

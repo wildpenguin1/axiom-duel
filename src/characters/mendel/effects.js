@@ -1,4 +1,5 @@
 'use strict';
+const { comboFX, impact, paint, petals } = require('./bloom.js');
 const { beats } = require('./experiment.js');
 const crops = [
   [62, 2, 554, 744],
@@ -243,7 +244,12 @@ function experiment(f, a, o) {
     if (p.kind === 0 && a.target) volley(p, a.target, (t - 3.52) / 0.66);
   }
   for (const b of beats.slice(2, 5)) burst(o.x, Y, 146, (t - b) / 0.31);
-  if (a.target) burst(a.target.x, a.target.y - a.target.z - 94, 420, (t - 4.18) / 0.64, 51);
+  if (a.target && t >= 4.18) {
+    const x = a.target.x, y = a.target.y - a.target.z - 94, age = (t - 4.18) / 0.69;
+    const size = 180 + 290 * (1 - (1 - unit(age)) ** 4);
+    paint(5, x, y, size, size, 0.18 * age, 1 - age * age);
+    petals(x, y, age, 26, 346);
+  }
   if (t >= 0.54 && t < 4.14) {
     const u = ((t - 0.54) * 1.8) % 1;
     const x = f.x + f.d * (94 + u * 90),
@@ -309,10 +315,16 @@ function foreground() {
         vine(p.x, p.y - 163, tip.x, tip.y - tip.z - 90, -65);
       }
       if (p.kind === 0 && b) {
-        if (!p.shots) orb(b.x, b.y - b.z - 89, 21, false);
-        else burst(b.x, b.y - b.z - 89, 173, (p.t - p.grow - p.shotAt - p.flight) / 0.15);
+        if (!p.shots) {
+          const angle = Math.atan2(b.y - b.z - p.y + 78, b.x - p.x);
+          paint(0, b.x, b.y - b.z - 89, 178, 161, angle, 1, 0.835, 0.58);
+        } else impact(b.x, b.y - b.z - 89, p.t - p.grow - p.shotAt - p.flight, false);
       }
-      if (p.kind === 2 && p.shots) burst(p.x, p.y - 32, 182, (p.t - p.grow - p.next + 0.25) / 0.25);
+      if (p.kind === 2 && p.shots) {
+        const w = unit((p.t - p.grow - p.next + 0.25) / 0.25);
+        paint(1, p.x, p.y - 37, 255 + 90 * w, 82, 0, 0.95 - w);
+        petals(p.x, p.y - 25, w, 7, 135);
+      }
     }
     if (f.bind && o.held === 'vine') {
       for (let j = 0; j < 3; j++) {
@@ -320,15 +332,7 @@ function foreground() {
         vine(o.x - 51, y, o.x + 51, y - 18, 24, 1, true);
       }
     }
-    if (f.a?.k === 'atk') {
-      const s = f.a,
-        u = unit((s.t - s.at + 0.083) / 0.146),
-        x = f.x + f.d * s.reach * u,
-        y = f.y - 110;
-      if (s.n >= 3) vine(f.x + f.d * 52, f.y - 15, x, y, s.n === 3 ? 58 : -84, u);
-      if (u > 0 && u < 1) orb(x, y - 50 * (1 - u), 13, false);
-      burst(f.x + f.d * s.reach, y, 85, (s.t - s.at) / 0.2, 9);
-    }
+    if (f.a?.k === 'atk') comboFX(f, f.a);
   }
 }
 module.exports = { background, props, foreground, ground, orb, botanical };

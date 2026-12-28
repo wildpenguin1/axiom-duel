@@ -1,5 +1,5 @@
 'use strict';
-const { seed, cd } = require('./garden.js');
+const { seed, cd, capacity } = require('./garden.js');
 const fx = require('./effects.js');
 function practice(mode) {
   start(true, true);
@@ -18,53 +18,39 @@ function practice(mode) {
   }
   if (mode === 3) {
     game.refillOpponent = false;
-    o.hp = 3300;
+    o.hp = 2700;
     game.start(p, 'ult');
   }
 }
 function icon(f, i, r) {
-  rect(-r, -r, 2 * r, 2 * r, grad(-r, r, '#205e49', '#0b1726'));
-  c.save();
-  c.scale(r / 50, r / 50);
-  if (i === 0) {
-    for (let j = 0; j < 3; j++) fx.orb(-21 + 20 * j, 11 - j * 13, 10, false);
-  }
-  if (i === 1) fx.botanical(f.traits & 2, 0, 27, 60);
-  if (i === 2) fx.orb(0, -4, 24, !!(f.traits & 1));
-  if (i === 3) {
-    for (let j = -2; j <= 2; j++) {
-      rect(j * 13 - 1, -30, 2, 53, gold);
-      rect(-26, j * 13 - 4, 52, 2, gold);
-    }
-    fx.orb(0, -4, 13, false);
-  }
-  if (i === 4)
-    for (let j = -1; j <= 1; j++)
-      path(
-        [
-          [j * 20 - 8, -19],
-          [j * 20 + 8, -4],
-          [j * 20 - 8, 11],
-        ],
-        null,
-        gold,
-        5,
-      );
-  c.restore();
+  const cell = [5, f.traits & 2 ? 1 : 0, f.traits & 1 ? 3 : 2, 4, 6][i];
+  const size = images.meIcons.width / 3;
+  const scale = [1.73, 1.56, 1.77, 1.79, 1.9][i] * r;
+  rect(-r, -r, 2 * r, 2 * r, '#070c0e');
+  c.drawImage(images.meIcons, (cell % 3) * size + 2, Math.floor(cell / 3) * size + 2,
+    size - 4, size - 4, -scale / 2, -scale / 2 - (cell === 1 ? 0.28 : cell === 5 ? 0.025 : cell === 0 ? 0.09 : 0.14) * r, scale, scale);
 }
 function badge(f, r, i) {
-  for (let j = 0; j < 3; j++)
+  const short = f.traits & 2, wrinkled = f.traits & 1;
+  const stem = short ? '#ffc35c' : '#67efbd', seed = wrinkled ? '#eba0ff' : '#c8f858';
+  ring(0, 0, r - 3, r - 3, i === 1 ? stem : seed, 2.5);
+  for (let j = 0; j < capacity; j++)
     ring(15 + j * 14, -r * 0.78, 5.6, 5.6, gold, 1.6, j < f.stock ? '#cbf970' : ink);
   if (f.cd[0]) ring(0, 0, r + 3, r + 3, '#adff8b', 3, null, -pi / 2, tau * (1 - f.cd[0] / cd));
   if (i === 2 && f.a?.k !== 'cross') {
-    const msg =
-      f.notice?.label ||
-      '在场 ' + f.plants.length + '/3  ·  ' + (f.cd[0] ? Math.ceil(f.cd[0]) + '秒' : '满储');
-    rect(-75, -101, 150, 28, '#0a251fdb');
-    txt(msg, 0, -87, 16, paper);
+    const full = f.plants.length >= capacity;
+    const warn = f.notice && (f.notice.label === '场上已有三株' || f.notice.label === '种子恢复中');
+    rect(-101, -103, 174, 32, '#081222ed');
+    txt(short ? '矮茎' : '高茎', -77, -87, 19, stem);
+    txt(wrinkled ? '皱粒' : '圆粒', -35, -87, 19, seed);
+    rect(-11, -96, 1, 18, '#ffffff50');
+    const status = full ? '已满' : f.cd[0] ? Math.ceil(f.cd[0]) + '秒' : '满储';
+    txt(f.plants.length + '/' + capacity + ' ' + status, 31, -87, 15, full ? gold : paper);
+    if (warn) txt(f.notice.label, -10, -121, 17, gold);
   }
 }
 module.exports = {
+  skillCD: (_, i) => i === 1 || i === 2 ? 0 : undefined,
   ...require('./motion.js'),
   ...fx,
   icon,
@@ -119,8 +105,9 @@ module.exports = {
     }
     if (k === 'trait') tone(550 + 75 * f.traits, 0.12, 0.07);
     if (k === 'pod') {
-      noiseBurst(0.11, 1730, 0.09);
-      tone(370, 0.15, 0.07);
+      const i = (f.a?.n || 1) - 1;
+      noiseBurst(0.08 + 0.02 * i, [2120, 1460, 1850, 880][i], 0.085);
+      tone([494, 392, 587, 196][i], 0.14 + i * 0.02, 0.06);
     }
     if (k === 'cross') {
       tone(196, 0.95, 0.17);

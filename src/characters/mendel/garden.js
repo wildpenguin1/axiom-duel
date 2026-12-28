@@ -113,12 +113,12 @@ function tall(g, f, o, p, age) {
   if (u < 1) return true;
   if (!p.shots) {
     p.shots = 1;
-    if (!grab) g.strikeProps(f, (q) => near(p.aim, q, 105), 1200);
+    if (!grab) g.strikeProps(f, (q) => near(p.aim, q, 105), 1100);
     if (near(p.aim, o, 108) && Math.abs(o.z - p.aim.z) < 125) {
       if (grab) {
-        if (!resists(o, { grab: true }) && hit(g, f, o, p, 500, { high: true, grab: true }))
+        if (!resists(o, { grab: true }) && hit(g, f, o, p, 460, { high: true, grab: true }))
           bind(f, o, p, 1.16, true);
-      } else hit(g, f, o, p, 1200, { high: true, vz: 450, push: 255 });
+      } else hit(g, f, o, p, 1100, { high: true, vz: 450, push: 255 });
     }
   }
   return f.bind?.p === p || age < p.shotAt + p.flight + 0.13;
@@ -134,7 +134,7 @@ function patch(g, f, o, p, age) {
       !o.held &&
       !resists(o, { grab: true })
     ) {
-      if (hit(g, f, o, p, 250, { grab: true, pin: true })) {
+      if (hit(g, f, o, p, 230, { grab: true, pin: true })) {
         p.shots++;
         p.next = age + 1.4;
         bind(f, o, p, 0.8, false);
@@ -145,10 +145,10 @@ function patch(g, f, o, p, age) {
   if (p.shots < 10 && age + 1e-8 >= p.next) {
     p.next = ++p.shots * 0.25;
     const last = p.shots === 10;
-    g.strikeProps(f, (q) => near(p, q), 120);
+    g.strikeProps(f, (q) => near(p, q), 110);
     if (ground(o) && near(p, o)) {
       const bound = o.held === 'vine';
-      hit(g, f, o, p, 120, {
+      hit(g, f, o, p, 110, {
         periodic: !!p.award && !last,
         stun: 0.25,
         vz: last && !bound ? 410 : 0,
