@@ -52,6 +52,8 @@
 !/src/feedback.js
 !/src/finish.js
 !/src/play.js
+!/src/touch.js
+!/tests/touch.cjs
 !/src/music.js
 !/assets/scholar.webp
 !/assets/hawking-cambridge.webp

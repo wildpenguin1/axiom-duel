@@ -417,7 +417,7 @@ function controller() {
       ready = ult && canUltimate(f);
     const age = time - (pressAt.get(key) ?? -1),
       pulse = clamp(1 - age / 0.24, 0, 1);
-    const held = keys.has(k.toLowerCase()) || Array.from(pointers.values()).some((v) => v.key === key);
+    const held = keys.has(k.toLowerCase()) || heldByPointer(key);
     const press = Math.max(held ? 0.65 : 0, pulse * pulse);
     c.save();
     c.translate(x, y);
@@ -836,6 +836,7 @@ function move() {
     if (v.key === 'joy') {
       x = (v.x - joy.x) / 62;
       y = (v.y - joy.y) / 62;
+      break; // Keep the first thumb in control until it lifts.
     }
   let len = Math.max(1, Math.hypot(x, y));
   f.dx = x / len;
@@ -871,7 +872,11 @@ function point(e) {
   let r = canvas.getBoundingClientRect();
   return { x: ((e.clientX - r.left) * 1280) / r.width, y: ((e.clientY - r.top) * 720) / r.height };
 }
-canvas.onpointerdown = (e) => {
+function heldByPointer(key) {
+  for (const v of pointers.values()) if (v.key === key) return true;
+  return false;
+}
+function pressControl(id, e) {
   unlock();
   const { x, y } = point(e);
   let h = hot.find((h) => abs(x - h.x) <= h.w / 2 && abs(y - h.y) <= h.h / 2);
@@ -887,19 +892,21 @@ canvas.onpointerdown = (e) => {
   const v = { x, y, key },
     f = game.f[0],
     before = f.a;
-  canvas.setPointerCapture(e.pointerId);
-  pointers.set(e.pointerId, v);
+  const alreadyHeld = heldByPointer(key);
+  pointers.set(id, v);
   move();
-  if (key !== 'joy') action(key, true);
+  if (alreadyHeld || key === 'joy') return true;
+  action(key, true);
   if (lan.playing && key === 'dodge') {
     v.netSwipe = true;
-    return;
+    return true;
   }
   if (key === 'dodge' && f.a !== before && f.a?.k === 'dodge') {
     v.slide = f.a;
     f.a.awaitSwipe = Math.hypot(f.dx, f.dy) < 0.15;
   }
-};
+  return true;
+}
 function steerSwipe(v, pos) {
   if (v.netSwipe) {
     if (!v.sent && Math.hypot(pos.x - v.x, pos.y - v.y) > 22) {
@@ -912,8 +919,8 @@ function steerSwipe(v, pos) {
   if (v.slide && f.a === v.slide && Math.hypot(pos.x - v.x, pos.y - v.y) > 22)
     game.steerDodge(f, pos.x - v.x, pos.y - v.y);
 }
-canvas.onpointermove = (e) => {
-  const v = pointers.get(e.pointerId);
+function dragControl(id, e) {
+  const v = pointers.get(id);
   if (!v || scene !== 'fight') return;
   const pos = point(e);
   if (v.key === 'joy') {
@@ -921,22 +928,17 @@ canvas.onpointermove = (e) => {
     move();
   }
   if (v.slide || v.netSwipe) steerSwipe(v, pos);
-};
-canvas.onpointerup =
-  canvas.onpointercancel =
-  canvas.onlostpointercapture =
-    (e) => {
-      const v = pointers.get(e.pointerId);
-      if (!v) return;
-      if (v.netSwipe && e.type === 'pointerup') steerSwipe(v, point(e));
-      if (v.slide) {
-        if (e.type === 'pointerup') steerSwipe(v, point(e));
-        v.slide.awaitSwipe = false;
-      }
-      pointers.delete(e.pointerId);
-      move();
-      action(v.key, false);
-    };
+}
+function liftControl(id, end) {
+  const v = pointers.get(id);
+  if (!v) return;
+  if (end && (v.netSwipe || v.slide)) steerSwipe(v, point(end));
+  if (v.slide) v.slide.awaitSwipe = false;
+  pointers.delete(id);
+  move();
+  if (v.key !== 'joy' && !heldByPointer(v.key)) action(v.key, false);
+}
+bindSurfaceInput(canvas, pressControl, dragControl, liftControl);
 window.onkeydown = (e) => {
   if (e.repeat) return;
   unlock();
