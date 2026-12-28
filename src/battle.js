@@ -2,11 +2,16 @@
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v)), abs=Math.abs;
 const form=f=>f.g?'万有引力':'经典力学';
 const change=f=>!f.g&&f.hp<5000;
+const protectedNow=f=>f.safe>0||f.wake>0||f.rising>0||f.forced;
+const weight=f=>f.damage>=3500?2.28:f.damage>=2500?1.48:f.damage>=1500?1.18:1;
+const skills=['dash','smash','press','drop','lift','spin'];
+const interruptible=a=>a.k==='atk'||skills.includes(a.k);
 const labels={dash:'惯性冲撞',charge:'蓄力',smash:'动量爆发',press:'重力压制',drop:'重力坠落',lift:'失重',rise:'升空',spin:'引力弹弓',shift:'苹果落下之时',grab:'擒抱',rush:'绝对作用力',meteor:'天体坠落',escape:'脱身',dodge:'闪避'};
 const titles=['力能改变物体的状态，这在你身上得到了很好的印证','你看，苹果已经落下了'];
 function fighter(id){
  return {id,x:id?854:426,y:530,z:0,d:id?-1:1,g:false,air:0,hp:10000,mp:0,cd:[0,0,0],a:null,walk:0,moving:false,
- stun:0,down:0,vx:0,vz:0,safe:0,held:false,combo:0,damage:0,grace:0,wall:false,seq:0,chain:0,flash:0,dx:0,dy:0,auto:false,hold:0,q:'',queue:0,think:0};
+ stun:0,down:0,rising:0,wake:0,bounce:0,hang:0,forced:false,juggled:false,chase:0,
+ vx:0,vz:0,safe:0,held:false,combo:0,damage:0,grace:0,wall:false,seq:0,chain:0,flash:0,dx:0,dy:0,auto:false,hold:0,q:'',queue:0,think:0};
 }
 class Battle{
  constructor(train=false,fx=()=>{}){
@@ -20,17 +25,17 @@ class Battle{
  if(labels[k])this.emit(k,f);
  }
  start(f,key){
- if(this.end)return false;
+ if(this.end||f.rising||f.forced||f.down)return false;
  const o=this.f[1-f.id],a=f.a;
  if(key==='dodge'){
  if(f.cd[2]>0||f.held==='rush'||a||f.down>0)return false;
  const hurt=f.held||f.stun>0;
  if(hurt&&f.mp<1)return false;
  if(hurt){
- f.mp--;f.stun=0;f.held=false;f.vz=f.vx=f.z=f.air=0;f.grace=0;f.wall=false;
+ f.mp--;f.stun=0;f.held=false;f.vz=f.vx=f.z=f.air=f.hang=f.bounce=0;f.grace=0;f.wall=f.juggled=false;
  if(o.a?.k==='spin')o.a.detached=true;
  if(f.g){f.x=clamp(o.x-o.d*122,62,1218);f.y=o.y;f.d=o.d}
- else if(abs(f.x-o.x)<240&&abs(f.y-o.y)<100&&!o.safe){o.vx=(o.x>=f.x?1:-1)*640}
+ else if(abs(f.x-o.x)<240&&abs(f.y-o.y)<100&&!protectedNow(o)){o.vx=(o.x>=f.x?1:-1)*640}
  this.act(f,'escape',.26);f.safe=1.6;
  }else{
  this.act(f,'dodge',.31,0,{x:f.dx||(!f.dy?-f.d:0),y:f.dy});f.safe=.33;
@@ -38,7 +43,13 @@ class Battle{
  f.cd[2]=15;return true
  }
  if(f.stun||f.held||f.down)return false;
- if(a&&!(a.k==='atk'&&a.hit&&a.t>=a.at+.045&&['one','two','ult'].includes(key)&&!(key==='ult'&&change(f))))return false;
+ if(a){
+ // Only another skill can cut a confirmed hit's recovery. Complete grabs first.
+ if(!interruptible(a)||!a.hit||a.t<(a.confirm??a.at)+.055||o.held||!['one','two','ult'].includes(key)||key==='ult'&&change(f))return false;
+ if(key==='one'&&f.cd[0]||key==='two'&&f.cd[1]||key==='ult'&&f.mp<4)return false;
+ if(a.k==='spin')this.up(f);
+ if(a.k==='atk'&&a.n===6)f.air=f.z=0
+ }
  f.d=o.x>=f.x?1:-1;
  if(key==='ult'){
  if(change(f)){
@@ -55,7 +66,7 @@ class Battle{
  let n=f.air?(f.seq===4||f.seq===5?f.seq+1:4):(f.chain?f.seq+1:1);
  if(n>(f.g?6:5))n=1;
  f.seq=n;f.chain=0;
- this.act(f,'atk',n===(f.g?6:5)?.54:.32,n>=4?.15:.105,{n});return true
+ this.act(f,'atk',n===(f.g?6:5)?.54:.32,n>=4?.15:.105,{n,pursue:!!(f.chase&&o.grace&&!f.air)});f.chase=0;return true
  }
  if(key==='one'&&!f.cd[0]){
  f.cd[0]=f.g?10:8;
@@ -72,29 +83,40 @@ class Battle{
  return false
  }
  input(f,key){
- if(!this.start(f,key)&&f.a&&f.a.k==='atk'&&key!=='dodge'){f.q=key;f.queue=.19}
+ if(this.start(f,key)){f.queue=0;return}
+ if(f.a&&interruptible(f.a)&&key!=='dodge'){f.q=key;f.queue=key==='atk'?.34:.26}
  }
  up(f){f.air=1.5;f.seq=3;f.vz=0}
  win(f,ult=false){if(!this.end)this.end={id:f?.id??-1,art:ult?+f.g:-1}}
  hurt(f,o,dmg,opts={}){
- if(this.end||o.safe>0||o.held&&!opts.lock||o.down&&!opts.sweep||o.air&&!opts.high)return false;
+ if(this.end||protectedNow(o)||o.held&&!opts.lock||o.down&&!opts.sweep||o.air&&!opts.high)return false;
+ f.wake=0;
  const a=f.a;
- if(a){a.hit=true;if(opts.skill&&!a.award){f.mp=Math.min(4,f.mp+1);a.award=true}}
+ if(a){a.hit=true;a.confirm=a.t;if(opts.skill&&!a.award){f.mp=Math.min(4,f.mp+1);a.award=true;f.chase=1.25}}
  if(!o.grace){o.combo=0;o.damage=0}
- const amount=Math.round(dmg*(opts.ult?1:Math.max(.52,1-o.combo*.043)));
- o.hp=Math.max(0,o.hp-amount);o.combo++;o.damage+=amount;o.grace=.94;o.flash=.105;
+ const amount=Math.round(dmg*(opts.ult?1:Math.max(.79,1-o.combo*.015)));
+ o.hp=Math.max(0,o.hp-amount);o.combo++;o.damage+=amount;o.grace=1.25;o.flash=.14;
  // The grab already guarantees the KO. Let its closing blow cue the finisher.
  if(!o.hp){
  if(opts.lock&&a?.k==='rush')a.lethal=true;
  else this.win(f,opts.ult);
  }
- this.emit('hit',o,amount);this.stop=amount>=400?.053:.021;
- if(o.a?.k==='charge'&&!o.g&&!opts.grab&&!opts.ult)return true;
- o.a=null;o.q='';o.chain=0;o.down=0;o.air=0;o.wall=false;
- o.stun=opts.stun??.42;o.vx=(opts.push??55)*f.d;
- o.vz=opts.vz??(o.z>0?240:0);
- if(!opts.ult&&!opts.lock&&(o.combo>=12||o.damage>2900)){
- o.vz=-800;o.safe=.85;o.stun=.32;o.vx=f.d*370;o.grace=0
+ this.emit('hit',o,amount);this.stop=amount>=400?.076:amount>=145?.052:.029;
+ if(o.a?.k==='charge'&&!o.g&&!opts.grab&&!opts.ult&&o.damage<=4500)return true;
+ o.a=null;o.q='';o.queue=o.chain=o.down=o.air=o.chase=o.hang=0;o.wall=false;
+ o.stun=opts.stun??.58;o.vx=(opts.push??55)*(o.x>=f.x?1:-1);
+ if(opts.pin)o.z=0;
+ o.bounce=opts.bounce||0;
+ o.vz=opts.vz??0;
+ if(!opts.ult&&o.vz>=0&&o.z>0&&!opts.pin){
+ // Float a struck airborne target without adding unlimited height.
+ o.vz=Math.min(Math.max(o.vz,315),Math.sqrt(Math.max(0,2*1180*(170-o.z))));
+ if(o.vz===0)o.hang=.085/weight(o)
+ }
+ o.juggled=!!(o.z||o.vz);
+ if(!opts.ult&&o.damage>4500){
+ o.forced=o.juggled=true;o.z=Math.max(2,o.z);o.vz=-890;o.bounce=o.hang=0;o.stun=.4;o.vx=f.d*285;
+ this.emit('guard',o)
  }
  return true
  }
@@ -113,10 +135,15 @@ class Battle{
  }
  if(k==='dodge'){f.x+=a.x*725*dt;f.y+=a.y*388*dt}
  if(k==='dash'&&t>.065&&t<.36&&!a.hit){
+ if(t>=(a.trail||0)){this.emit('skid',f);a.trail=t+.06}
  f.x+=f.d*1460*dt;
- if(near(116,55)&&hit(600,{vz:725,push:410}))a.hit=true
+ if(near(116,55)&&hit(600,{vz:635,push:158}))a.hit=true
  }
  if(k==='drop')f.z=a.height*Math.max(0,1-t/a.at);
+ if(k==='atk'&&a.pursue&&t<a.at&&o.grace&&!o.down){
+ const step=Math.min(2550*dt,Math.max(0,dx-(f.g?193:107)));
+ f.x+=f.d*step;f.y+=clamp(o.y-f.y,-1100*dt,1100*dt)
+ }
  if(k==='shift'&&t>=1.28)f.g=true;
  if(k==='rush'){
  if(!a.final){o.x=clamp(f.x+f.d*110,62,1218);o.y=f.y}
@@ -132,38 +159,42 @@ class Battle{
  a.done=true;
  switch(k){
  case 'atk':{
- let far=f.g&&n>3,reach=far?780:f.g?248:151;
+ let far=f.g&&n>3,reach=far?810:f.g?256:155;
  if(n===3&&f.g)this.up(f);
  if(!far&&dx>85)f.x+=f.d*Math.min(32,dx-82);
- if(far)this.emit('star',f,n);
+ if(far)this.emit('star',f,n);else this.emit('swing',f,n);
  if(near(reach,far?90:57)){
- const launch=f.g?[0,0,680,365,350,-830]:[0,0,0,705,-880];
+ const launch=f.g?[0,0,635,375,365,-1180]:[0,0,0,618,-1450];
  const v=launch[n-1];
  hit((f.g?[90,100,110,130,160,210]:[90,100,110,150,200])[n-1],
- {high:far||n===4||(n===3&&f.g),vz:v||(o.z>0?300:0),push:f.g&&n===2?-320:65,stun:.46});
+ {high:far||n===4||(n===3&&f.g),vz:v,push:f.g&&n===2?-200:79,stun:.54,
+ bounce:v<0?(f.g?490:134):0});
  }
  break}
  case 'smash':this.emit('wave',f,155+140*a.power);
- if(near(155+140*a.power,68+45*a.power,true))hit(450+450*a.power,{sweep:true,vz:490+420*a.power,push:134});break;
- case 'lift':this.emit('wave',f,488);if(near(488,140,true))hit(550,{high:true,vz:1000,stun:1.08,push:0});break;
- case 'press':this.emit('pressWave',f);if(near(440,104))hit(700,{grab:true,sweep:true,high:true,vz:-840,stun:.68,push:0});break;
- case 'drop':f.z=f.air=0;this.emit('wave',f,285);if(near(285,110,true))hit(805,{sweep:true,high:true,vz:740,push:160});break;
+ if(near(155+140*a.power,68+45*a.power,true))hit(450+450*a.power,{sweep:true,vz:551+151*a.power,push:60});break;
+ case 'lift':this.emit('wave',f,488);if(near(488,140,true))hit(550,{high:true,vz:705,stun:1.08,push:0});break;
+ case 'press':this.emit('pressWave',f);if(near(440,104))hit(700,{grab:true,sweep:true,high:true,pin:true,stun:.98,push:0});break;
+ case 'drop':f.z=f.air=0;this.emit('wave',f,285);if(near(285,110,true))hit(805,{sweep:true,high:true,vz:642,push:86});break;
  case 'grab':
- if(near(161,60)&&!o.safe&&!o.air&&!o.held&&!o.down&&o.z<118){
- o.held='rush';o.a=null;o.z=o.vz=o.vx=0;f.safe=3.62;this.act(f,'rush',3.58,0,{n:0});return
+ if(near(161,60)&&!protectedNow(o)&&!o.air&&!o.held&&!o.down&&o.z<118){
+ f.wake=0;o.held='rush';o.a=null;o.z=o.vz=o.vx=o.bounce=o.hang=0;f.safe=3.62;this.act(f,'rush',3.58,0,{n:0});return
  }break;
  case 'spin':
- if(near(a.auto?245:375,110,true)&&hit(850,{grab:true,high:true,push:0})){o.held='spin';o.vz=0}
+ if(near(a.auto?245:375,110,true)&&hit(850,{grab:true,high:true,push:0})&&!o.forced){o.held='spin';o.vz=0}
  break;
  }
  }
  if(k==='spin'&&a.hit&&!a.detached&&o.held==='spin'){
  let r=(t-a.at)/.81*Math.PI*2;
  o.x=clamp(f.x+Math.cos(r)*170*f.d,62,1218);o.y=f.y+Math.sin(r)*60;o.z=f.z+Math.sin(r)*48;
- if(t>=.94){o.held=false;o.vx=1620*f.d;o.vz=410;o.stun=.83;o.wall=true}
+ if(t>=.94){o.held=false;o.vx=1620*f.d;o.vz=255;o.stun=.83;o.wall=o.juggled=true;o.grace=1.25}
  }
  if(t>=len){
- if(k==='atk'){f.chain=.51;if(f.g&&n===6)f.air=f.z=0;else if(f.air)f.air=1.5}
+ if(k==='atk'){
+ f.chain=(!f.g&&n===4) ? .23 : .51;
+ if(f.g&&n===6){f.air=f.z=0;this.emit('skid',f)}else if(f.air)f.air=1.5
+ }
  if(k==='spin'||k==='rise')this.up(f);
  if(k==='meteor')f.z=f.air=0;
  f.a=null;
@@ -190,27 +221,44 @@ class Battle{
  this.t+=dt;if(!this.train&&!this.f.some(f=>f.a?.lethal)&&(this.time-=dt)<=0){let [p,b]=this.f;this.win(p.hp===b.hp?null:p.hp>b.hp?p:b);return}
  for(const f of this.f){
  const o=this.f[1-f.id];
- if(this.bot&&f.id)this.ai(f,o,dt);
+ if(this.bot&&f.id&&!f.down&&!f.rising)this.ai(f,o,dt);
  for(let j=0;j<3;j++)f.cd[j]=this.free&&j<2?0:Math.max(0,f.cd[j]-dt);
- for(let name of ['flash','stun','safe','grace','chain','queue'])f[name]=Math.max(0,f[name]-dt);
+ for(let name of ['flash','stun','safe','wake','grace','chain','queue','chase'])f[name]=Math.max(0,f[name]-dt);
  if(f.held)continue;
- if(f.down){f.down-=dt;if(f.down<=0||f.down<.52&&(f.dx||f.dy)){
- f.down=0;f.safe=.48;f.x+=f.dx*99;f.y+=f.dy*58
- }}
+ if(f.down){
+ f.down=Math.max(0,f.down-dt);
+ if(!f.down){f.rising=.4;f.grace=0;this.emit('recover',f)}
+ continue
+ }
+ if(f.rising){
+ f.rising=Math.max(0,f.rising-dt);
+ if(!f.rising)f.wake=1.5;
+ continue
+ }
  if(f.air){
  if(f.a?.k!=='drop')f.z=Math.min(174,f.z+dt*820);
  if(!f.a){f.air=Math.max(0,f.air-dt);if(!f.air){f.stun=.31;f.seq=0}}
  }else if(f.z||f.vz){
- f.vz-=dt*(1810+Math.min(f.combo,10)*66);f.z+=f.vz*dt;
+ const w=f.juggled?weight(f):1;
+ if(f.hang>0)f.hang=Math.max(0,f.hang-dt);
+ else{
+ const old=f.vz;
+ f.vz-=dt*(f.juggled?1180*w:1810);f.z+=f.vz*dt;
+ if(old>0&&f.vz<=0&&f.juggled&&f.z>28){f.hang=.115/w;f.vz=0}
+ }
  if(f.z>0)f.stun=Math.max(f.stun,.02);
  if(f.z<=0){
  f.z=f.vz=0;f.wall=false;
- if(f.grace>0&&o.a?.k!=='meteor'&&o.a?.k!=='rush'){f.down=.72;f.stun=0}
- else if(!f.grace)f.stun=0
+ if(f.bounce){
+ this.emit('slam',f,1);f.vz=f.bounce;f.bounce=0;f.stun=.4
+ }else if(f.juggled&&o.a?.k!=='meteor'&&o.a?.k!=='rush'){
+ this.emit('land',f,1);f.down=1.5;f.stun=f.vx=f.hang=0;f.juggled=false;
+ f.safe=f.forced?1.5:0;f.forced=false;continue
+ }else{f.juggled=false;if(!f.grace)f.stun=0}
  }
  }
  if(f.vx){f.x+=f.vx*dt;f.vx*=Math.exp(-dt*(f.wall?.44:5));
- if(f.wall&&(f.x<=62||f.x>=1218)){f.vx*=-.71;f.vz=480;f.wall=false;this.emit('hit',f,340)}}
+ if(f.wall&&(f.x<=62||f.x>=1218)){f.x=clamp(f.x,62,1218);f.vx*=-.71;f.vz=245;f.wall=false;this.emit('wall',f,1)}}
  f.moving=false;
  if(!f.stun&&!f.down&&!f.held){
  if(!f.a)f.d=o.x>=f.x?1:-1;
