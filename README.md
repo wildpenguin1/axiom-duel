@@ -1,6 +1,6 @@
-# 公理之外 0.3
+# 公理之外 0.3.1
 
-- 加入开场准备、倒地起身与连击保护。调整普攻衔接、击飞和落地反弹，增加命中顿帧与碎石特效。
+- 游戏定名《公理之外》，加入标题字标和游戏图标。
 
 ## 源码来源
 
@@ -10,6 +10,6 @@
 
 在此目录运行 node build.cjs，再用浏览器打开 play/index.html。无需 npm 依赖。
 
-构建页面 SHA-256 为 37e1acce39fd6b45f1d24ff20413a0ae241f87863d196e704dfa9c2e5cbf600b。
+构建页面 SHA-256 为 59c1e64d44fab554470e000caa0bf0a356d1b61dd22eb95dd75670f0823d684c。
 
 [代码许可](LICENSE) · [素材许可](assets/LICENSE.md) · [免责声明](DISCLAIMER.md)
