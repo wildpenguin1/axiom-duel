@@ -131,7 +131,7 @@ function planHorizon(g, f, o, dt) {
     seed(false);
     return;
   }
-  if (hs.length && !f.cd[1]) {
+  if (hs.length && f.radiation) {
     const [a, b] = hs,
       sum = b ? a.m + b.m : a.m;
     const center = b ? { x: (a.x * a.m + b.x * b.m) / sum, y: (a.y * a.m + b.y * b.m) / sum } : a;
@@ -170,13 +170,13 @@ function planHorizon(g, f, o, dt) {
     hs.length < 2 &&
     abs((expected.x - f.x) * d - horizon.reach) < 128 &&
     abs(expected.y - f.y) < 78 &&
-    (!hs.length || separation(hs[0], expected) > 200 || !!f.cd[1]) &&
+    (!hs.length || separation(hs[0], expected) > 200 || !f.radiation) &&
     (d > 0 ? field.right - f.x : f.x - field.left) > 420
   ) {
     seed(true);
     return;
   }
-  if (!hs.length && !f.cd[1] && r < 140) {
+  if (!hs.length && f.radiation && r < 140) {
     go('two');
     return;
   }
@@ -194,7 +194,7 @@ function planHorizon(g, f, o, dt) {
   if (
     g.difficulty >= 2 &&
     hs.length === 1 &&
-    !f.cd[1] &&
+    f.radiation &&
     !o.stun &&
     r > 250 &&
     r < 535 &&

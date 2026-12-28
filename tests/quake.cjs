@@ -4,7 +4,7 @@ function wave(dist=385,power=0,d=1,dy=0){
  const g=new Battle(true),[f,o]=g.f;
  f.d=d;f.x=d===1?303:977;o.x=f.x+dist*d;f.y=480;o.y=480+dy;
  const tick=n=>{for(let i=0;i<n;i++)g.tick(1/120)};
- f.hold=!!power;g.start(f,'two');if(power)tick(180);f.hold=false;
+ f.hold=!!power;g.start(f,'two');if(power)tick(Math.round(f.a.len*120));f.hold=false;
  tick(1);assert.equal(f.a.k,'smash');
  while(!g.waves.length)tick(1);
  assert.equal(g.waves[0].p,power);

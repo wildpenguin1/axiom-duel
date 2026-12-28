@@ -22,7 +22,7 @@ const classic = {
   },
   smash: {
     cd: 12,
-    charge: 1.5,
+    charge: 1.0,
     duration: 0.65,
     start: 0.16,
     damage: 450,
@@ -62,6 +62,15 @@ const gravity = {
     throwAt: 0.94,
     returnTime: 0.42,
   },
-  meteor: { cost: 4, duration: 4.25, start: 0.85, interval: 0.6, hits: 6, damage: 500, finishAt: 2.28 },
+  meteor: {
+    radius: require('../../core/rules.js').field.width / 2,
+    cost: 4,
+    duration: 4.25,
+    start: 0.85,
+    interval: 0.6,
+    hits: 6,
+    damage: 500,
+    finishAt: 2.28,
+  },
 };
 module.exports = { classic, gravity };

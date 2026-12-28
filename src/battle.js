@@ -180,7 +180,7 @@ class Battle {
         return false;
       if (
         (key === 'one' && (f.character.oneReady ? !f.character.oneReady(f) : f.cd[0])) ||
-        (key === 'two' && f.cd[1]) ||
+        (key === 'two' && (f.character.twoReady ? !f.character.twoReady(f) : f.cd[1])) ||
         (key === 'ult' && f.mp < f.character.cost(f))
       )
         return false;

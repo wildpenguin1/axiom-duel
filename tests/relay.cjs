@@ -50,13 +50,27 @@ for (const winners of [
     if (i === winners.length - 1) assert.equal(last, null);
     else {
       assert.equal(last.hp, Math.max(1300, winner.hp));
-      assert.equal(last.mp[w], i);
+      assert.equal(last.mp[w], Math.min(4, i + 1));
       assert.equal(last.mp[1 - w], 4 - i);
       r.advance(last);
       assert.equal(r.lineup()[w], winner.character.id);
       assert.notEqual(r.lineup()[1 - w], loser.character.id);
     }
   }
+}
+for (const w of [0, 1]) {
+  const r = new Relay([['einstein', 'hawking', 'newton'], ['einstein', 'newton', 'hawking']], [[], []]);
+  const g = new Battle(false, undefined, r.lineup());
+  r.enter(g);
+  const f = g.f[w];
+  Object.assign(f, { space: true, mp: 2, travelCD: 5, gates: [{ x: 620 }], stun: 1 });
+  g.hurt(f, g.f[1 - w], 16000);
+  r.advance(r.settle(g));
+  const next = new Battle(false, undefined, r.lineup());
+  r.enter(next);
+  const kept = next.f[w];
+  assert(kept.space && !kept.travelCD && !kept.gates.length && !kept.stun);
+  assert.equal(kept.mp, 2);
 }
 assert.equal(new Battle().time, 90);
 console.log('Relay lineups, locks, health, meter and elimination passed');

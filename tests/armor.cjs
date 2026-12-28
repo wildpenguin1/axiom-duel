@@ -81,7 +81,7 @@ test('meteor wave hurts but cannot launch dash',()=>{
  assert.equal(p.hp,12500);assert.equal(p.a.k,'dash');assert(!p.vz&&!p.stun)
 });
 test('hard armor ends when switching to normal attack',()=>{
- p.g=true;b.x=1080;p.hold=1;g.start(p,'two');run(.42);assert.equal(p.a.k,'rise');assert.equal(armorOf(p),HARD);
+ p.g=true;b.x=1080;p.hold=1;g.start(p,'two');run(p.character.longPress+.22);assert.equal(p.a.k,'rise');assert.equal(armorOf(p),HARD);
  assert(g.start(p,'atk'));assert.equal(p.a.n,4);assert.equal(armorOf(p),NONE);
  assert(g.hurt(b,p,99,{high:true}));assert(!p.air&&!p.a)
 });

@@ -11,35 +11,43 @@ function openRelay(previous) {
   scene = 'select';
 }
 function randomize(side) {
-  for (const i of side === undefined ? [0, 1] : [side]) {
-    const row = draft.teams[i],
-      locks = draft.locks[i];
-    draft.teams[i] = shuffleTeam(heroes, row, locks);
-  }
+  for (const i of side === undefined ? [0, 1] : [side]) draft.locks[i].fill(false);
   tone(520);
 }
 function setSeat(side, n) {
   const row = draft.teams[side],
     locks = draft.locks[side];
-  openPicker((side ? '对手' : '玩家') + ' · 第 ' + (n + 1) + ' 位', heroes.indexOf(row[n]), (idx) => {
-    const other = row.indexOf(heroes[idx]);
-    if (other !== -1) row[other] = row[n];
-    row[n] = heroes[idx];
-    locks[n] = true;
-  });
+  openPicker(
+    (side ? '对手' : '玩家') + ' · 第 ' + (n + 1) + ' 位',
+    locks[n] ? heroes.indexOf(row[n]) : -1,
+    (idx) => {
+      if (idx < 0) {
+        locks[n] = false;
+        return;
+      }
+      const other = row.indexOf(heroes[idx]);
+      if (other !== -1) {
+        row[other] = row[n];
+        if (!locks[n]) locks[other] = false;
+      }
+      row[n] = heroes[idx];
+      locks[n] = true;
+    },
+    true,
+  );
 }
 function relayDraft() {
   sky();
   rect(0, 0, 1280, 720, grad(0, 720, '#06132acc', '#050f20fa'));
   btn('‹   返回', 104, 50, 146, 48, menuBack);
   txt('3v3   /   接 力 对 战', 640, 48, 34, paper, 'center', true);
-  btn('双方随机', 1151, 50, 177, 48, () => randomize());
-  txt('点头像换人或交换顺序，手选后自动固定。随机只改变未固定的位置。', 640, 99, 19, '#bfdbf3');
+  btn('全部随机', 1151, 50, 177, 48, () => randomize());
+  txt('点头像选定角色，点「改为随机」隐藏该位置。进场揭晓随机结果，同队不重复。', 640, 99, 19, '#bfdbf3');
   for (let side = 0; side < 2; side++) {
     const base = side ? 665 : 40,
       color = side ? '#ff957e' : '#75d9ff';
     txt(side ? 'P2   /   人机' : 'P1   /   玩家', base + 4, 152, 25, color, 'left');
-    btn('本队随机', base + 498, 151, 145, 42, () => randomize(side), false, 18);
+    btn('全队随机', base + 498, 151, 145, 42, () => randomize(side), false, 18);
     for (let j = 0; j < 3; j++) {
       const x = base + 194 * j,
         y = 191,
@@ -56,9 +64,10 @@ function relayDraft() {
         [x, y + 15],
       ];
       c.save();
-      path(shape, views[i].tile[0]);
+      path(shape, locked ? views[i].tile[0] : ink);
       c.clip();
-      portrait(i, 0, x, y, w, h, 0.5, 0.36, 1.16);
+      if (locked) portrait(i, 0, x, y, w, h, 0.5, 0.36, 1.16);
+      else mystery(x, y, w, h);
       rect(x, y, w, h, grad(y + 112, y + h, '#06172b00', '#020c1c'));
       path(
         [
@@ -70,18 +79,19 @@ function relayDraft() {
         color,
       );
       txt(['首发', '接力', '压阵'][j], x + 41, y + 17, 18, ink);
-      fitName(heroNames[i], x + w / 2, y + h - 30, w - 12, 29);
+      fitName(locked ? heroNames[i] : '随机', x + w / 2, y + h - 30, w - 12, 29);
       c.restore();
       path(shape, null, locked ? gold : color, 1.6);
       hot.push({ x: x + w / 2, y: y + h / 2, w, h, fn: () => setSeat(side, j) });
       btn(
-        locked ? '已固定' : '可随机',
+        locked ? '改为随机' : '选择角色',
         x + w / 2,
         488,
         w,
         46,
         () => {
-          draft.locks[side][j] = !locked;
+          if (locked) draft.locks[side][j] = false;
+          else setSeat(side, j);
         },
         locked,
         20,

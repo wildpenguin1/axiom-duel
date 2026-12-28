@@ -13,7 +13,7 @@ const { tactics } = require('../../core/bot.js');
 const { botDecision } = require('../../core/difficulty.js');
 const {
   classic,
-  gravity: { airShot },
+  gravity: { airShot, meteor },
 } = require('./config.js');
 const { cost } = require('./skills.js');
 module.exports = function planNewton(game, f, o, dt) {
@@ -225,7 +225,7 @@ module.exports = function planNewton(game, f, o, dt) {
   }
   // Avoid trading into invulnerability or a live ultimate, and don't spend on a knockdown.
   if (protectedFoe || (armor === Armor.DIAMOND && move !== 'horizon')) {
-    if (move === 'meteor' && f.g && f.mp >= cost(f) && !protectedFoe) {
+    if (move === 'meteor' && r <= meteor.radius && f.g && f.mp >= cost(f) && !protectedFoe) {
       go('ult');
       return;
     }
@@ -252,7 +252,7 @@ module.exports = function planNewton(game, f, o, dt) {
     return;
   }
   if (!team.save && f.mp >= cost(f)) {
-    if (f.g && (!canBreak || stagger || o.hp <= 2000 || urgent || team.push || r > 490)) {
+    if (f.g && r <= meteor.radius && (!canBreak || stagger || o.hp <= 2000 || urgent || team.push || r > 490)) {
       go('ult');
       return;
     }

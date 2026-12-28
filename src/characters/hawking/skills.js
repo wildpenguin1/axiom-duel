@@ -4,12 +4,16 @@ const { forwardPoint, addWell, detonate } = require('./blackhole.js');
 const { abs, field, precision, resists, protectedNow, Armor } = require('../../core/rules.js');
 function recharge(f) {
   f.stock = horizon.capacity;
-  f.cd[0] = 0;
+  f.radiation = horizon.controlCapacity;
+  f.cd[0] = f.cd[1] = 0;
 }
 function cooldown(g, f) {
+  if (g.free) return recharge(f);
+  if (f.radiation < horizon.controlCapacity && !f.cd[1]) {
+    if (++f.radiation < horizon.controlCapacity) f.cd[1] = horizon.control;
+  }
   if (f.stock < horizon.capacity && !f.cd[0]) {
-    if (g.free) recharge(f);
-    else if (++f.stock < horizon.capacity) f.cd[0] = horizon.stock;
+    if (++f.stock < horizon.capacity) f.cd[0] = horizon.stock;
   }
 }
 function castHorizon(g, f, key) {
@@ -17,8 +21,9 @@ function castHorizon(g, f, key) {
     if (f.stock === horizon.capacity) f.cd[0] = horizon.stock;
     f.stock--;
     g.act(f, 'seed', horizon.seedDuration, horizon.seedStart, { released: false, point: forwardPoint(f) });
-  } else if (key === 'two' && !f.cd[1]) {
-    f.cd[1] = horizon.control;
+  } else if (key === 'two' && f.radiation) {
+    if (f.radiation === horizon.controlCapacity) f.cd[1] = horizon.control;
+    f.radiation--;
     g.act(f, 'radiate', horizon.controlDuration, horizon.controlStart);
   } else if (key === 'atk') {
     const n = f.chain && f.seq < 4 ? f.seq + 1 : 1;
@@ -60,7 +65,7 @@ function stepHorizon(g, f, o, dt) {
     a.x = forward ? a.point.x : f.x;
     a.y = forward ? a.point.y : f.y;
 
-    a.at = Math.max(horizon.seedStart, a.t + 0.045);
+    a.at = Math.max(horizon.seedStart, a.t + 0.025);
     a.len = a.at + 0.21;
   }
 

@@ -12,6 +12,7 @@ function recall(g, f) {
   if (!s) return false;
   f.watch = null;
   f.recalled++;
+  f.notice = { label: '已回溯', left: 0.85 };
   const o = g.f[1 - f.id];
   if (o.implosion) o.implosion = null;
   if (f.held && ['spin', 'rush', 'silence'].includes(o.a?.k)) o.a = null;

@@ -1,7 +1,7 @@
 'use strict';
 const {
   classic,
-  gravity: { airShot, spin },
+  gravity: { airShot, spin, meteor: impactZone },
 } = require('./config.js');
 const meteor = require('./meteor.js');
 function inertia(a, front) {
@@ -572,9 +572,19 @@ module.exports = {
     const met = game.f.find((f) => f.a?.k === 'meteor');
     if (met) {
       c.save();
+      const radius = impactZone.radius;
+      c.beginPath();
+      c.rect(met.x - radius, -1600, 2 * radius, 3400);
+      c.clip();
       c.setTransform(1, 0, 0, 1, 0, 0);
       meteor(met.a);
       c.restore();
+      for (const x of [met.x - radius, met.x + radius]) {
+        if (x > field.left && x < field.right) {
+          rect(x - 7, field.top, 14, field.bottom - field.top, '#ff883455');
+          rect(x - 2, field.top, 4, field.bottom - field.top, '#ffda87');
+        }
+      }
     }
     if (game.f.some((f) => f.a?.k === 'rush')) rect(-300, -300, field.width + 600, 1400, '#0509229a');
   },

@@ -20,6 +20,7 @@ function command(g, f, key) {
     if (f.watch) return timeKit.recall(g, f);
     if (f.cd[1] || f.stun || f.held || f.down || f.rising || f.forced) return false;
     timeKit.save(f);
+    f.notice = { label: '已记录', left: 0.85 };
     return true;
   }
 }
@@ -67,10 +68,17 @@ function attack(g, f, o, dt) {
       if (f.hold && !f.twoLong && a.t + 1e-8 < f.character.longPress) return;
       if ((a.t + 1e-8 >= f.character.longPress || f.twoLong) && f.gates.length && !f.travelCD) {
         f.travelCD = 8;
+        f.notice = { label: '穿越启动', left: 0.85 };
         g.act(f, 'travel', 1.3, 0.45);
         return;
       }
-      if (a.t + 1e-8 < f.character.longPress && !f.twoLong) spaceKit.deploy(g, f);
+      if (f.gates.length && (f.twoLong || a.t + 1e-8 >= f.character.longPress)) {
+        f.notice = { label: '穿越冷却中', left: 0.85 };
+      } else {
+        const count = f.gates.length;
+        spaceKit.deploy(g, f);
+        f.notice = { label: ['入口已放置', '双门已连通', '入口已替换'][count], left: 0.85 };
+      }
       a.len = a.t + 0.08;
     }
     if (a.k === 'atk') {
@@ -107,6 +115,7 @@ function attack(g, f, o, dt) {
 }
 function beforeClock(g, f, dt) {
   fade(f, dt);
+  if (f.notice && (f.notice.left -= dt) <= 0) f.notice = null;
   f.pocket = f.pocket.map((v) => Math.max(0, v - dt));
   timeKit.normal(g, f, g.f[1 - f.id], dt);
 }
@@ -114,6 +123,10 @@ module.exports = {
   id: 'einstein',
   name: '爱因斯坦',
   createState,
+  saveForm: (f) => f.space,
+  restoreForm(f, space) {
+    f.space = !!space;
+  },
   command,
   cast,
   attack,

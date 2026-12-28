@@ -132,7 +132,7 @@ try {
       if (f.domain?.charging != null && f.oneHeld) charged++;
       if (o.locked?.kind === 'pull' && o.locked.t > 0.5) locked = true;
     }
-    assert(charged >= 22 && locked);
+    assert(charged >= Math.floor(f.character.longPress * 120) - 2 && locked);
   }
   {
     seed(21);

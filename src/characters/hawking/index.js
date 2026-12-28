@@ -3,7 +3,13 @@ const { Armor } = require('../../core/rules.js');
 const { speed, pulse, horizon, ultimate } = require('./config.js');
 const { updateWells, addWell, influence } = require('./blackhole.js');
 module.exports = {
-  createState: () => ({ hawking: true, stock: horizon.capacity, wells: [], implosion: null }),
+  createState: () => ({
+    hawking: true,
+    stock: horizon.capacity,
+    radiation: horizon.controlCapacity,
+    wells: [],
+    implosion: null,
+  }),
   id: 'hawking',
   name: '霍金',
   form: () => '黑洞物理',
@@ -17,6 +23,7 @@ module.exports = {
   cost: () => ultimate.cost,
   longPress: horizon.hold,
   oneReady: (f) => !!f.stock,
+  twoReady: (f) => !!f.radiation,
   cooldowns: () => [horizon.stock, horizon.control],
   art: () => 2,
   unbreakableHold: 'void',

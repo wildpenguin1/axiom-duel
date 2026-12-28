@@ -29,7 +29,7 @@ function resists(f, attack) {
       return false;
   }
 }
-const holdThreshold = 0.2;
+const holdThreshold = 0.12;
 const perfectWindow = 0.1;
 function windup(f) {
   const a = f.a;

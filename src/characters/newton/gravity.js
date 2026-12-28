@@ -149,6 +149,8 @@ function stepMeteor(game, f, hit) {
   }
   if (a.n < meteor.hits && t >= a.at + a.n * meteor.interval) {
     a.n++;
+    const target = game.f[1 - f.id];
+    if (abs(target.x - f.x) > meteor.radius) return;
     hit(meteor.damage, { ult: true, high: true, sweep: true, stun: 0.67, vz: 145, push: 0 });
     game.emit('impact', game.f[1 - f.id]);
   }

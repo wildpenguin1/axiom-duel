@@ -267,7 +267,7 @@ for (const role of ['newton', 'einstein', 'hawking'])
     o.oneHeld = o.hold = true;
     assert.equal(o.character.longPress, holdThreshold);
     g.input(o, o.g ? 'two' : 'one');
-    run(long ? 0.21 : 0.12);
+    run(long ? holdThreshold + 0.01 : holdThreshold - 0.04);
     o.oneHeld = o.hold = false;
     run(0.095);
     if (o.g) assert.equal(!!o.air, long);

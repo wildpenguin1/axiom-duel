@@ -386,7 +386,7 @@ function controller() {
             : f.space
               ? 0
               : f.cd[i - 1]
-          : i === 1 && f.character.oneReady?.(f)
+          : (i === 1 && f.character.oneReady?.(f)) || (i === 2 && f.character.twoReady?.(f))
             ? 0
             : f.cd[[3, 0, 1, 3, 2][i]] || 0,
       ult = i === 3,
@@ -399,7 +399,7 @@ function controller() {
     c.translate(x, y);
     c.scale(1 - 0.13 * press, 1 - 0.13 * press);
     skillButton(f, i, 0, 0, r, k, names[i], cd, ready);
-    if (i === 1) view.badge?.(f, r);
+    if (i === 1 || i === 2) view.badge?.(f, r, i);
     if (i === 4) evasionButton(r);
     if (press) ring(0, 0, r - 2, r - 2, white, 4, 'rgba(255,224,150,' + 0.29 * press + ')');
     c.restore();
@@ -755,7 +755,9 @@ function clearInput() {
 }
 function start(train, reset = false, relay = null) {
   if (!relay && !train && (scene === 'pause' || scene === 'end') && game?.relay)
-    relay = new Relay(game.relay.teams, game.relay.locks);
+    relay = rollRelay(game.relay);
+  else if (!relay && !reset && scene === 'end' && draft?.pair)
+    choices.splice(0, 2, ...rollPair(draft.pair));
   intro = train && reset ? 0 : relay?.round > 1 ? 1 : 3.5;
   debris.length = 0;
   if (bus) bus.gain.value = sound ? 0.88 : 0;
@@ -809,7 +811,7 @@ function action(key, on) {
     if (on) {
       f.twoSince = performance.now();
       f.twoLong = false;
-    } else if (f.hold) f.twoLong = performance.now() - f.twoSince >= (f.character.longPress || 0.2) * 1000;
+    } else if (f.hold) f.twoLong = performance.now() - f.twoSince >= f.character.longPress * 1000;
     f.hold = on;
   }
   if (on) game.input(f, key);

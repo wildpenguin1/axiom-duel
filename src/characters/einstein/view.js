@@ -58,9 +58,7 @@ function finish(art, t, id) {
   );
   c.globalAlpha = progress(t, 0.38, 0.5);
   txt(
-    space
-      ? '哪怕逼近光速，你这一拳也得绕过我。'
-      : '我不必超越光速。胜负已分，你的秒针还没动。',
+    space ? '哪怕逼近光速，你这一拳也得绕过我。' : '我不必超越光速。胜负已分，你的秒针还没动。',
     640,
     553,
     32,
@@ -100,15 +98,42 @@ function status() {
     );
     rect(440, 200, (400 * d.left) / (d.space ? 6 : 4), 3, d.space ? blue : gold);
   }
-  if (p.gates && p.space && !p.domain) {
-    rect(961, 368, 161, 27, '#07132fca');
-    txt(
-      '桥口 ' + p.gates.length + '   穿越 ' + (p.travelCD ? p.travelCD.toFixed(1) : '就绪'),
-      1040,
-      381,
-      16,
-      white,
-    );
+  // Private confirmation belongs on the local controls, never above the fighter.
+  if (!p.gates || p.domain) return;
+  const color = p.space ? '#86edff' : '#ffdc84';
+  const cue = p.notice;
+  if (cue && !cue.played) {
+    cue.played = true;
+    tone(p.space ? 415 : 880, 0.14, 0.13);
+    tone(p.space ? 622 : 1320, 0.24, 0.08);
+  }
+  if (p.watch || p.space || cue) {
+    const detail = p.watch
+      ? '回溯  ' + p.watch.left.toFixed(1) + ' s'
+      : p.space
+        ? '桥口 ' +
+          p.gates.length +
+          '/2   ' +
+          (p.travelCD ? '穿越 ' + p.travelCD.toFixed(1) : p.gates.length ? '可穿越' : '待放置')
+        : '';
+    const text = cue ? cue.label + (p.watch ? '  ' + p.watch.left.toFixed(1) + ' s' : '') : detail;
+    rect(915, 363, 192, 35, '#041028ee');
+    rect(915, 396, 192 * (p.watch ? p.watch.left / 5 : 1), 3, color);
+    txt(text, 1011, 380, cue ? 21 : 18, color, 'center', true);
+    if (cue || p.watch) {
+      const pulse = cue ? cue.left / 0.85 : 0;
+      ring(
+        1042,
+        473,
+        61 + pulse * 9,
+        61 + pulse * 9,
+        color,
+        2 + 3 * pulse,
+        null,
+        -pi / 2,
+        tau * (p.watch ? p.watch.left / 5 : 1),
+      );
+    }
   }
 }
 module.exports = {
@@ -131,7 +156,7 @@ module.exports = {
     f.space
       ? f.domain
         ? ['掌击', '度规', '测地线', '曲率']
-        : ['掌击', '收缩', '桥', '曲率']
+        : ['掌击', '收缩', '虫洞', '曲率']
       : [
           '连拳',
           f.domain ? '青年' : f.young ? '老年' : f.elder ? '青年' : '双生',
@@ -143,7 +168,11 @@ module.exports = {
       '以相对论为灵感的虚构招式。初始为时间形态，奥义结束后进入空间形态。',
       ['相对运动', '五段', '近身连击，第三段上挑。老年在场时每段都有远程支援。'],
       ['双生子效应', '硬体 / 9 秒', '青年遇敌三连击飞，落空到墙折返。长按老年协攻。已有一人则召另一人。'],
-      ['固有时 · 回溯', '5 秒记录 / 18 秒冷却', '再按、到期或致命伤回溯，豆取高值。落点保护 0.1 秒，出招即解除。'],
+      [
+        '固有时 · 回溯',
+        '5 秒记录 / 18 秒冷却',
+        '再按、到期或致命伤回溯，豆取高值。落点保护 0.1 秒，出招即解除。',
+      ],
       ['时间膨胀', '4 豆 / 4 秒', '时停后统一结算。就绪技能自动放，冷却结束可手动补青年或老年。'],
     ],
     [

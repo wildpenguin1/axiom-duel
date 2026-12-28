@@ -12,19 +12,28 @@ function openDraft(train) {
   draft = { train, pair: [heroes[featured], choices[1]], level: selectedLevel };
   scene = 'select';
 }
+function rollPair(pair) {
+  return pair.map((id) => id ?? heroes[Math.floor(Math.random() * heroes.length)]);
+}
+function rollRelay({ teams, locks }) {
+  return new Relay(
+    teams.map((row, i) => shuffleTeam(heroes, row, locks[i])),
+    locks,
+  );
+}
 function acceptDraft() {
   if (draft.teams) {
     selectedLevel = draft.level;
-    return start(false, false, new Relay(draft.teams, draft.locks));
+    return start(false, false, rollRelay(draft));
   }
-  choices.splice(0, 2, ...draft.pair);
+  choices.splice(0, 2, ...rollPair(draft.pair));
   selectedLevel = draft.level;
   featured = heroes.indexOf(choices[0]);
   start(draft.train);
 }
 function openRoster() {
   const selected = scene === 'select' ? heroes.indexOf(draft.pair[0]) : featured;
-  openPicker('角色列表', selected, (i) => {
+  openPicker('角色列表', Math.max(0, selected), (i) => {
     returnTo = scene;
     profile = i;
     chapter = 0;
@@ -92,6 +101,51 @@ function portrait(i, page, x, y, w, h, focus = 0.49, face = 0.29, scale = 1) {
     py = y + h * face - height * art.y;
   c.drawImage(img, px, py, width, height);
 }
+function mystery(x, y, w, h, mirror = false) {
+  c.save();
+  c.translate(x + w / 2, y);
+  c.scale(h / 300, h / 300);
+  const half = (w * 150) / h;
+  rect(-half, 0, half * 2, 300, grad(0, 300, '#112343', '#44719a'));
+  for (const r of [65, 80, 110]) ring(0, 103, r, r, '#9fe5ff55', 0.7);
+  for (let j = 0; j < 36; j++) {
+    const a = (j * tau) / 36;
+    path(
+      [
+        [83 * Math.cos(a), 103 + 83 * Math.sin(a)],
+        [88 * Math.cos(a), 103 + 88 * Math.sin(a)],
+      ],
+      null,
+      '#d6faff88',
+      1,
+    );
+  }
+  c.beginPath();
+  c.moveTo(-133, 300);
+  c.lineTo(-115, 198);
+  c.quadraticCurveTo(-111, 171, -69, 159);
+  c.lineTo(-27, 143);
+  c.lineTo(-24, 125);
+  c.bezierCurveTo(-37, 119, -47, 87, -41, 76);
+  c.bezierCurveTo(-54, 3, 51, 4, 41, 76);
+  c.bezierCurveTo(47, 87, 37, 119, 24, 125);
+  c.lineTo(27, 143);
+  c.lineTo(69, 159);
+  c.quadraticCurveTo(111, 171, 115, 198);
+  c.lineTo(133, 300);
+  c.closePath();
+  c.shadowColor = '#70dfff';
+  c.shadowBlur = 16;
+  c.strokeStyle = '#a0dafe';
+  c.lineWidth = 1.4;
+  c.stroke();
+  c.fillStyle = '#02050b';
+  c.fill();
+  c.shadowBlur = 0;
+  if (mirror) c.scale(-1, 1);
+  txt('?', 0, 87, 61, '#ffe0a0', 'center', true, 900);
+  c.restore();
+}
 function duelArt(pair) {
   for (let side = 0; side < 2; side++) {
     const i = heroes.indexOf(pair[side]);
@@ -112,8 +166,11 @@ function duelArt(pair) {
       ink,
     );
     c.clip();
-    backdrop(plate(i).background);
-    portrait(i, 0, 0, 0, 640, 650, ...views[i].duel);
+    if (i < 0) mystery(-80, 0, 800, 720, side);
+    else {
+      backdrop(plate(i).background);
+      portrait(i, 0, 0, 0, 640, 650, ...views[i].duel);
+    }
     c.restore();
   }
   path(
@@ -144,7 +201,7 @@ function draftScreen() {
     c.shadowBlur = 9;
     c.shadowOffsetY = 2;
     txt(side ? 'AI   /   对手' : 'P1   /   玩家', x, 337, 20, side ? '#ffc485' : '#9ce9ff');
-    fitName(heroNames[idx], x, 390, 410, 56);
+    fitName(heroNames[idx] ?? '随机', x, 390, 410, 56);
     c.restore();
     btn(
       '随机',
@@ -153,15 +210,20 @@ function draftScreen() {
       102,
       53,
       () => {
-        pair[side] = heroes[Math.floor(Math.random() * heroes.length)];
+        pair[side] = null;
       },
       false,
       19,
     );
     chooseButton(x, 476, side ? '选择对手' : '选择玩家', () =>
-      openPicker(side ? '选择对手' : '选择玩家', idx, (i) => {
-        pair[side] = heroes[i];
-      }),
+      openPicker(
+        side ? '选择对手' : '选择玩家',
+        idx,
+        (i) => {
+          pair[side] = heroes[i] ?? null;
+        },
+        true,
+      ),
     );
   }
   c.save();

@@ -10,6 +10,34 @@ function mirror() {
   g.f[1].x = 910;
   return g;
 }
+{
+  const g = mirror(),
+    [f, o] = g.f;
+  o.x = 1600;
+  assert.equal(f.radiation, 2);
+  assert(g.start(f, 'two'));
+  step(g, 0.7);
+  assert.equal(f.radiation, 1);
+  assert(g.start(f, 'two'));
+  assert(f.cd[1] < 6.4);
+  step(g, 6.2);
+  assert(!f.radiation && !g.start(f, 'two'));
+  step(g, 0.2);
+  assert.equal(f.radiation, 1);
+  step(g, 7);
+  assert.equal(f.radiation, 2);
+  assert.equal(f.cd[1], 0);
+}
+{
+  const g = mirror(),
+    [f] = g.f;
+  f.radiation = 1;
+  f.cd[1] = 5;
+  assert(g.start(f, 'atk'));
+  step(g, 0.23);
+  assert(f.a.hit && g.start(f, 'two'));
+  assert.equal(f.radiation, 0);
+}
 // All four normals use the same reduced travel speed, with an immediate stop on release.
 for (const dir of [
   [1, 0],

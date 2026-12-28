@@ -348,8 +348,8 @@ function chooseButton(x, y, title, fn) {
   txt(title, x + 15, y, 23, paper);
   hot.push({ x, y, w, h: 62, fn });
 }
-function openPicker(title, index, choose) {
-  picker = { title, choose, index, focus: index };
+function openPicker(title, index, choose, random = false) {
+  picker = { title, choose, index, focus: Math.max(0, index), random };
 }
 function pickCharacter(i) {
   const pick = picker.choose;
@@ -390,8 +390,7 @@ function pickerScreen() {
   btn('‹   返回', 107, 62, 145, 52, () => {
     picker = null;
   });
-  if (scene === 'select' && !draft.teams)
-    btn('随机选择', 960, 60, 164, 48, () => pickCharacter(Math.floor(Math.random() * heroes.length)));
+  if (picker.random) btn('随机', 960, 60, 164, 48, () => pickCharacter(-1));
   txt(picker.title, 640, 60, 37, paper, 'center', true);
   txt('共 ' + heroes.length + ' 位', 1216, 61, 21, '#afcce9', 'right');
   path(

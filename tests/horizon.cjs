@@ -92,7 +92,7 @@ console.log('Horizon checks passed');
 }
 {
  const {g,f,o,step}=setup();o.x=630;g.start(f,'one');f.oneHeld=true;
- step(.045);assert(g.start(o,'atk'));step(.32);
+ step(.008);assert(g.start(o,'atk'));step(.32);
  assert(!f.a&&!f.wells.length);assert.equal(o.mp,3)
 }
 {

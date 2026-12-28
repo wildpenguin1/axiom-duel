@@ -433,14 +433,18 @@ function horizonIcon(f, i, r) {
   }
   c.restore();
 }
-function stockBadge(f, r) {
+function stockBadge(f, r, index) {
+  const second = index === 2;
+  const count = second ? f.radiation : f.stock;
+  const capacity = second ? horizon.controlCapacity : horizon.capacity;
+  const cd = f.cd[index - 1],
+    interval = second ? horizon.control : horizon.stock;
   c.save();
   c.translate(0, -r + 2);
-  for (let i = 0; i < horizon.capacity; i++) {
-    const x = (i - (horizon.capacity - 1) / 2) * 22;
-    ring(x, 0, 9, 9, white, 1.5, i < f.stock ? gold : ink);
-    if (i === f.stock && f.cd[0])
-      ring(x, 0, 8, 8, blue, 3, null, -pi / 2, (1 - f.cd[0] / horizon.stock) * tau);
+  for (let i = 0; i < capacity; i++) {
+    const x = (i - (capacity - 1) / 2) * 22;
+    ring(x, 0, 9, 9, white, 1.5, i < count ? gold : ink);
+    if (i === count && cd) ring(x, 0, 8, 8, blue, 3, null, -pi / 2, (1 - cd / interval) * tau);
   }
   c.restore();
 }
