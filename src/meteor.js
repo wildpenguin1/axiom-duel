@@ -119,7 +119,7 @@ function meteor(a){
  }
  for(let j=0;j<4;j++)shock(640,516,1010,progress(t,.84+j*.6,.87),false);
  rect(0,541,1280,179,grad(541,720,'#fd592700','#5a1b2c'));
- if(burn>.6)glow(640,565,730,hotOrange,.55*(1-burn),.12)
+ if(burn>.6)glow(640,565,730,'#ff5a1c',.55*(1-burn),.12)
  }
  c.restore()
 }

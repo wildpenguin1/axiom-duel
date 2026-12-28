@@ -15,7 +15,11 @@ function pose(f){
  if(f.held)return [fall,[0,1,2,1][game.f[1-f.id].a.n%4]];
  return sample(fall,f.combo%2?[1,0,2,0,15]:[2,3,0,1,15],1-f.stun/.55)
  }
- if(k==='dodge'||k==='escape')return sample(run,[8,9,10,10,9,11]);
+ if(k==='escape'&&t>=a.at){
+ if(f.moving)return [run,Math.floor(f.walk*16)%8];
+ return sample(run,[11,11,15,15],(t-a.at)/(a.len-a.at))
+ }
+ if(k==='dodge'||k==='escape')return sample(run,[8,9,10,10,9,11],k==='escape'?t/a.at:u);
  if(k==='rush'){
  if(t<.2)return sample('power',[13,14,15],t/.2);
  if(t<2.42)return a.n%2?sample('boxing',[4,6,7,3],(t-.2)% .091/.091):sample('hooks',[2,1,0,1],(t-.2)% .091/.091);
@@ -32,6 +36,7 @@ function pose(f){
  if(k==='meteor')return a.fly?sample('aerial',[6,7,10,10,11,11,12,7,6,7,13,14]):sample('arcana',[1,9,10,11,11,5,6,7,7,6,8,0]);
  if(k==='press')return strike('arcana',[1,2,4,5],[6,7,7,8,0]);
  if(k==='lift')return strike('arcana',[7,8,9],[10,11,4,9,8,0]);
+ if(k==='atk'&&t<a.approach)return sample(run,[0,1,2,3],t/a.approach);
  if(k==='atk'&&!f.g){
  switch(a.n){
  case 1:return strike('hooks',[0,1],[2,2,1,3]);
@@ -55,7 +60,7 @@ function pose(f){
  if(f.moving)return [run,Math.floor(f.walk*16)%8];
  return f.g?['aerial',0]:['hooks',0]
 }
-const scales={aerial:.79,arcana:.79,crash:.83,tumble:.8,run:.79,coatRun:.79,hooks:.79,boxing:.597,power:.9};
+const scales={aerial:.834,arcana:.834,crash:.84,tumble:.84,run:.81,coatRun:.83,hooks:.82,boxing:.61,power:.938};
 const pivots={
  hooks:[.48,.44,.36,.47,.48,.48,.47,.48,.48,.47,.47,.48,.49,.48,.49,.48],
  boxing:[.49,.49,.49,.47,.39,.39,.46,.49,.49],
@@ -69,7 +74,7 @@ function drawF(f){
  const breath=!f.stun&&!a&&!f.moving&&!f.air&&!f.down&&!f.rising?2*Math.sin(game.t*4+f.id):0;
  ring(x,f.y,65-f.z*.075,10,b,1.5,'#080f2266');
  c.save();c.translate(x,y);c.scale(f.d,1);
- if(f.rising||f.wake)c.globalAlpha=.42+.09*Math.sin(game.t*17);
+ if(f.rising||f.wake||f.escapeSafe)c.globalAlpha=.42+.09*Math.sin(game.t*17);
  const transfer=k==='atk'&&!f.air?Math.sin(pi*t/a.len)*10:k==='rush'&&t>3?18*Math.sin(pi*progress(t,3,.58)):0;
  c.drawImage(images[sheet],sx-1,sy-1,w+2,h+2,-w*s*pivot+transfer,-h*s+breath,(w+2)*s,(h+2)*s);
  c.restore();

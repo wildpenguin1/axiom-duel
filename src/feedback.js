@@ -38,7 +38,13 @@ function breakGround(x,y,p,drift=0,z=0){
 }
 function combatFeedback(k,f,v){
  const {x,y,z,d}=f;
- if(k==='hit'){
+ if(k==='quake'){
+ breakGround(x+62*d,y,.92+v*.3);shake=Math.max(shake,9+v*4);
+ tone(87,.41,.24);noiseBurst(.51,435,.51)
+ }else if(k==='fracture'){
+ breakGround(x+d*(f.front-22),y,.36+.1*f.p,d);
+ shake=Math.max(shake,3+f.p*2);noiseBurst(.19,510-v*37,.21)
+ }else if(k==='hit'){
  const src=game.f[1-f.id],heavy=v>=380;
  const dir=x>=src.x?1:-1;
  const h=z+(f.down?58:f.z>20?85:136);
@@ -110,7 +116,7 @@ function drawDebris(front){
  case 'grit':ring(0,0,r,r*.83,null,0,'#8e5732');break;
  case 'spark':{
  c.rotate(Math.atan2(-p.vz,p.vx));const l=r*11*(1-u);
- path([[0,0],[-l*.29,-r],[-l,0],[-l*.28,r]],'#fff4a0','#ec7521',1);break
+ path([[0,0],[-l*.29,-r],[-l,0],[-l*.28,r]],'#f6fcff','#6095b9',1);break
  }
  case 'protect':txt('连击保护',0,-u*60,26,'#671f12');break
  }

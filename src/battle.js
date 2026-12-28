@@ -28,16 +28,17 @@ const interruptible=a=>a.k==='atk'||skills.includes(a.k);
 const labels={dash:'惯性冲撞',charge:'蓄力',smash:'动量爆发',press:'重力压制',drop:'重力坠落',lift:'失重',rise:'升空',spin:'引力弹弓',shift:'苹果落下之时',grab:'擒抱',rush:'绝对作用力',meteor:'天体坠落',escape:'脱身',dodge:'闪避'};
 const titles=['力能改变物体的状态，这在你身上得到了很好的印证','你看，苹果已经落下了'];
 function fighter(id){
- return {id,x:id?854:426,y:530,z:0,d:id?-1:1,g:false,air:0,hp:10000,mp:0,cd:[0,0,0],a:null,practiceArmor:Armor.NONE,armorFlash:0,walk:0,moving:false,
+ return {id,x:id?854:426,y:530,z:0,d:id?-1:1,g:false,air:0,hp:10000,mp:2,cd:[0,0,0],a:null,practiceArmor:Armor.NONE,armorFlash:0,walk:0,moving:false,
  stun:0,down:0,rising:0,wake:0,bounce:0,hang:0,forced:false,juggled:false,chase:0,ascent:0,recoil:0,
- vx:0,vz:0,safe:0,held:false,combo:0,damage:0,grace:0,wall:false,seq:0,chain:0,flash:0,dx:0,dy:0,auto:false,hold:0,q:'',queue:0,think:0};
+ vx:0,vz:0,safe:0,escapeSafe:false,held:false,combo:0,damage:0,grace:0,wall:false,seq:0,chain:0,flash:0,dx:0,dy:0,auto:false,hold:0,q:'',queue:0,think:0};
 }
 class Battle{
  constructor(train=false,fx=()=>{}){
- this.f=[fighter(0),fighter(1)];this.train=train;this.bot=!train;this.free=false;this.fx=fx;this.time=90;this.t=0;this.stop=0;this.end=null;
+ this.waves=[];this.f=[fighter(0),fighter(1)];this.train=train;this.bot=!train;this.free=false;this.fx=fx;this.time=90;this.t=0;this.stop=0;this.end=null;
  }
  emit(k,f,v=0){this.fx(k,f,v)}
  act(f,k,len,at=0,data={}){
+ if(f.escapeSafe&&k!=='escape'){f.safe=0;f.escapeSafe=false}
  f.armorFlash=0;
  f.a={k,len,at,armor:moveArmor[k]||Armor.NONE,t:0,done:false,hit:false,...data};
  if(k!=='atk'){f.chain=0;f.seq=0}
@@ -56,7 +57,7 @@ class Battle{
  if(o.a?.k==='spin')o.a.detached=true;
  if(f.g){f.x=clamp(o.x-o.d*122,62,1218);f.y=o.y;f.d=o.d}
  else if(abs(f.x-o.x)<240&&abs(f.y-o.y)<100&&!protectedNow(o)&&!resists(o,{skill:true})){o.vx=(o.x>=f.x?1:-1)*640}
- this.act(f,'escape',.26);f.safe=1.6;
+ f.queue=0;f.q='';this.act(f,'escape',.58,.26);f.safe=1.6;f.escapeSafe=true;
  }else{
  this.act(f,'dodge',.31,0,{x:f.dx||(!f.dy?-f.d:0),y:f.dy});f.safe=.33;
  }
@@ -74,7 +75,7 @@ class Battle{
  if(key==='ult'){
  if(change(f)){
  if(f.mp<2)return false;
- f.mp-=2;f.cd[0]/=2;f.cd[1]/=2;f.safe=2.21;this.act(f,'shift',2.2);return true
+ f.mp-=2;f.cd[0]/=2;f.cd[1]/=2;this.act(f,'shift',2.2);f.safe=2.21;return true
  }
  if(f.mp<4)return false;
  if(f.g){f.mp-=4;this.act(f,'meteor',4.25,.85,{n:0,fly:!!f.air})}
@@ -85,7 +86,9 @@ class Battle{
  let n=f.air?(f.seq===4||f.seq===5?f.seq+1:4):(f.chain?f.seq+1:1);
  if(n>(f.g?6:5))n=1;
  f.seq=n;f.chain=0;
- this.act(f,'atk',n===(f.g?6:5)?.54:.32,n>=4?.15:.105,{n,pursue:!!(f.chase&&o.grace&&!f.air)});f.chase=0;return true
+ const pursue=!!(f.chase&&o.grace&&!f.air);
+ const approach=pursue&&!f.g&&o.juggled?clamp((abs(o.x-f.x)-348)/2350,0,.125):0;
+ this.act(f,'atk',(n===(f.g?6:5)?.54:.32)+approach,(n>=4?.15:.105)+approach,{n,pursue,approach});f.chase=0;return true
  }
  if(key==='one'&&!f.cd[0]){
  f.cd[0]=f.g?10:8;
@@ -110,10 +113,10 @@ class Battle{
  f.air=1.5;f.seq=3;f.vz=0
  }
  win(f,ult=false){if(!this.end)this.end={id:f?.id??-1,art:ult?+f.g:-1}}
- hurt(f,o,dmg,opts={}){
+ hurt(f,o,dmg,opts={},a=f.a){
  if(this.end||protectedNow(o)||o.held&&!opts.lock||o.down&&!opts.sweep||o.air&&!opts.high)return false;
  f.wake=0;
- const a=f.a,armored=resists(o,opts);
+ const armored=resists(o,opts);
  if(a){a.hit=true;a.confirm=a.t;if(opts.skill&&!a.award){f.mp=Math.min(4,f.mp+1);a.award=true;f.chase=1.25}}
  if(!o.grace){o.combo=0;o.damage=0}
  const amount=Math.round(dmg*(opts.ult?1:Math.max(.79,1-o.combo*.015)));
@@ -143,6 +146,27 @@ class Battle{
  }
  return true
  }
+ quake(f,a){
+ const p=a.power;
+ const w={owner:f.id,action:a,x:f.x,y:f.y,d:f.d,p,t:0,front:150,range:440+150*p,depth:68+39*p,step:1};
+ this.waves.push(w);
+ this.emit('quake',f,p);
+ this.advanceWave(w,0)
+ }
+ advanceWave(w,dt){
+ const f=this.f[w.owner],o=this.f[1-w.owner],last=w.front;
+ w.t+=dt;
+ // The contact band moves with the fault. Its wake stays visible but cannot hit.
+ if(last>=w.range)return;
+ w.front=Math.min(w.range,150+w.t*1330);
+ const dx=(o.x-w.x)*w.d;
+ if(w.front>=150+w.step*82){
+  this.emit('fracture',w,w.step++);
+ }
+ if(!w.action.hit&&dx>=(dt?last-62:-96)&&dx<=w.front&&abs(o.y-w.y)<=w.depth){
+  this.hurt(f,o,450+450*w.p,{skill:true,sweep:true,vz:551+151*w.p,push:60},w.action)
+ }
+ }
  attack(f,o,dt){
  const a=f.a;if(!a)return;
  a.t+=dt;const {k,t,len,n}=a,dx=(o.x-f.x)*f.d,dy=abs(f.y-o.y);
@@ -151,7 +175,7 @@ class Battle{
  if(k==='charge'){
  if(f.hold&&t<len)return;
  f.cd[1]=f.g?13:12;
- if(!f.g)this.act(f,'smash',.65,.16,{power:Math.min(1,t/len)});
+ if(!f.g)this.act(f,'smash',.65,.16,{power:clamp((t-.04)/(len-.04),0,1)});
  else if(t<len)this.act(f,'lift',.62,.17);
  else {this.up(f);if(near(228,98,true))this.act(f,'spin',1.07,.13,{auto:true});else this.act(f,'rise',.26)}
  return
@@ -207,8 +231,7 @@ class Battle{
  bounce:v<0?(f.g?490:134):0});
  }
  break}
- case 'smash':this.emit('wave',f,155+140*a.power);
- if(near(155+140*a.power,68+45*a.power,true))hit(450+450*a.power,{sweep:true,vz:551+151*a.power,push:60});break;
+ case 'smash':this.quake(f,a);break;
  case 'lift':this.emit('wave',f,488);if(near(488,140,true))hit(550,{high:true,vz:705,stun:1.08,push:0});break;
  case 'press':this.emit('pressWave',f);if(near(440,104))hit(700,{grab:true,sweep:true,high:true,pin:true,stun:.98,push:0});break;
  case 'drop':f.z=f.air=0;this.emit('wave',f,285);if(near(285,110,true))hit(805,{sweep:true,high:true,vz:642,push:86});break;
@@ -236,30 +259,139 @@ class Battle{
  }
  }
  ai(f,o,dt){
- f.think-=dt;if(f.think>0)return;
- f.think=.12+Math.random()*.14;
- const x=o.x-f.x,y=o.y-f.y,r=abs(x);
- f.dx=r>106?Math.sign(x):0;f.dy=abs(y)>29?Math.sign(y):0;
- if(f.stun||f.held){if(Math.random()<.14)this.start(f,'dodge');return}
- if(f.a?.k==='charge'){if(Math.random()<.4)f.hold=0;return}
- if(f.a)return;
- if(change(f)&&f.mp>=2||f.mp>=4&&(f.g||r<143))this.start(f,'ult');
- else if(abs(y)<65){
- if(!f.cd[0]&&r<470&&(r>180||Math.random()<.23))this.start(f,'one');
- else if(!f.cd[1]&&r<(f.g?435:200)&&Math.random()<.48){f.hold=Math.random()<.56;this.start(f,'two')}
- else if(r<(f.air?700:f.g?230:150))this.start(f,'atk')
+ // Commit to a short footwork plan. Decisions read visible actions, never buffered inputs.
+ const mind=f.mind??={until:0,plan:'',side:1};
+ const dx=o.x-f.x,dy=o.y-f.y,r=abs(dx),lane=abs(dy),toward=Math.sign(dx)||f.d;
+ const gap=f.g?212:123,wall=f.x<152&&toward>0||f.x>1128&&toward<0;
+ const side=o.y<541?1:-1;
+ const plan=(name,duration,flank=side)=>{
+  mind.plan=name;mind.until=this.t+duration;mind.side=flank
+ };
+ const walk=(dir,targetY=f.y)=>{
+  f.dx=dir;f.dy=abs(targetY-f.y)>10?Math.sign(targetY-f.y):0
+ };
+ const withdraw=(space)=>{
+  if(wall&&r<space)walk(lane>72?toward:0,o.y+side*125);
+  else walk(r<space?-toward:0,o.y+side*107)
+ };
+ if(f.a?.k==='charge'){
+  f.hold=f.a.t<mind.release;
+  return
  }
+ f.hold=0;
+ f.think-=dt;if(f.think>0)return;
+ f.think=.105+Math.random()*.085;
+ walk(0);
+ const active=o.a,move=active?.k;
+ const canBreak=!o.cd[2]&&o.mp>0;
+ const canEvade=!f.cd[2]&&f.mp>0;
+ const winning=f.hp>o.hp+700,urgent=!this.train&&this.time<12&&!winning;
+ const go=key=>{if(!this.start(f,key))return false;mind.until=0;return true};
+ const second=(hold=0)=>{mind.release=hold;f.hold=hold>0;return go('two')};
+ if(f.stun||f.held){
+  // Keep the shared cooldown for a committed string, launcher or a dangerous low-HP hit.
+  if(canEvade&&f.held!=='rush'&&
+    (f.held==='spin'||move==='meteor'||f.hp<1650||f.combo>=3||f.damage>=600||f.juggled&&f.combo>=2)){
+   if(go('dodge'))plan('reset',.77)
+  }
+  return
+ }
+ if(f.a?.k==='escape'){withdraw(315);return}
+ if(f.a&&!f.air){
+  // Commit resources only after confirming a real opening.
+  if(f.a.k==='atk'&&f.a.hit&&f.a.t>=f.a.confirm+.07&&o.stun&&!protectedNow(o)&&o.cd[2]>0){
+   if(f.mp===4&&!change(f)&&r<150&&lane<55){go('ult');return}
+   if(!f.g&&!f.cd[1]&&f.a.n>=2&&r<400&&lane<63)second()
+  }
+  return
+ }
+ const protectedFoe=protectedNow(o)||o.down;
+ const stagger=o.stun>0||o.juggled;
+ const armor=armorOf(o);
+ const punish=active&&!active.hit&&active.t>(move==='dash'?.36:active.at)&&
+   ['atk','smash','press','lift','grab','drop','spin','dash'].includes(move);
+ if(f.a){walk(r<355?-toward:r>665?toward:0,o.y);return}
+ if(change(f)&&f.mp>=2){go('ult');return}
+ // Avoid trading into invulnerability or a live ultimate, and don't spend on a knockdown.
+ if(protectedFoe||armor===Armor.DIAMOND){
+  if(move==='meteor'&&f.g&&f.mp===4&&!protectedFoe){go('ult');return}
+  withdraw(f.g?490:380);plan('reset',.16);return
+ }
+ if(mind.plan==='reset'&&this.t<mind.until){withdraw(330);return}
+ if(f.mp===4){
+  if(f.g&&(!canBreak||stagger||o.hp<=2000||urgent||r>490)){go('ult');return}
+  if(!f.g&&!o.air&&lane<59&&r<(stagger||punish?236:148)&&
+     (stagger||punish||armor||o.hp<=2500||urgent)){go('ult');return}
+ }
+ if(f.air){
+  if(!f.cd[1]&&r<335&&lane<92&&(armor||!canBreak||stagger)){second();return}
+  if(!f.cd[0]&&r<238&&lane<90&&armor!==Armor.SUPER){go('one');return}
+  walk(r<380&&!wall?-toward:r>650?toward:0,o.y);
+  if(lane<=75&&r<770)go('atk');
+  return
+ }
+ // Grab through super armor. A classic fighter must leave the attack lane instead.
+ if(armor===Armor.SUPER||o.air){
+  if(f.g&&r<430&&lane<100&&!f.cd[0]){go('one');return}
+  if(f.g&&o.air&&r<465&&lane<132&&!f.cd[1]&&!armor){second();return}
+  if(lane<63&&r<435&&!f.cd[2]&&(!canEvade||f.hp<2600||wall)){
+   walk(0,o.y+side*130);go('dodge');return
+  }
+  withdraw(285);return
+ }
+ // Convert real openings. Save long cooldowns when the opponent still has an escape.
+ if(stagger||punish||armor===Armor.HARD){
+  if(f.g&&r<424&&lane<95&&!f.cd[0]&&(armor||r>245||!canBreak)){go('one');return}
+  if(!f.cd[1]&&r<(f.g?465:414)&&lane<(f.g?134:63)&&(armor||!canBreak||punish)){
+   second(!f.g&&stagger&&o.stun>.43?.18:0);return
+  }
+  if(!f.g&&!f.cd[0]&&lane<51&&r<480&&(r>150||armor)){go('one');return}
+  if(!armor&&lane<53&&r<gap+30){go('atk');return}
+  if(armor){withdraw(245);return}
+  walk(r>gap?toward:0,o.y);return
+ }
+ if(move==='atk'&&lane<63&&r<(o.g?289:200)&&!f.cd[0]){go('one');return}
+ if(this.t>=mind.until){
+  const roll=Math.random(),cautious=!urgent&&(winning||!canEvade||canBreak);
+  const choice=wall||urgent||r>580||!canBreak&&!winning?'close':
+   roll<(cautious?.29:.12)?'bait':roll<(cautious?.55:.33)?'flank':'close';
+  plan(choice,.39+Math.random()*.49)
+ }
+ if(mind.plan==='bait'){
+  if(r<276)withdraw(260);else walk(r>355?toward:0,o.y+mind.side*64);
+  return
+ }
+ if(mind.plan==='flank'){
+  walk(r>gap+68?toward:0,o.y+mind.side*96);return
+ }
+ if(r<gap+28&&lane<51){
+  if(!f.cd[1]&&!canBreak&&Math.random()<.48)second(f.g?.4:.16);
+  else go('atk');
+  return
+ }
+ if(!f.g&&r>248&&r<410&&lane<58&&!f.cd[1]&&(f.cd[0]||!canBreak)&&!o.air){
+  second(canBreak?0:.2);return
+ }
+ if(f.g&&r<466&&lane<132&&!f.cd[1]&&(lane>66||!canBreak)){second();return}
+ if(!f.cd[0]&&r>(f.g?233:185)&&r<(f.g?400:465)&&lane<(f.g?86:39)&&
+    (!canBreak||urgent||o.cd[0]>0||Math.random()<.22)){go('one');return}
+ walk(r>gap?toward:0,o.y)
  }
  tick(dt){
  if(this.end)return;
  if(this.stop>0){this.stop-=dt;return}
  this.t+=dt;if(!this.train&&!this.f.some(f=>f.a?.lethal)&&(this.time-=dt)<=0){let [p,b]=this.f;this.win(p.hp===b.hp?null:p.hp>b.hp?p:b);return}
+ if(this.waves.length){
+ for(const wave of this.waves){this.advanceWave(wave,dt);if(this.end)return}
+ this.waves=this.waves.filter(w=>w.t<1.03)
+ }
  for(const f of this.f){
  const o=this.f[1-f.id];
  if(this.bot&&f.id&&!f.down&&!f.rising)this.ai(f,o,dt);
  for(let j=0;j<3;j++)f.cd[j]=this.free&&j<2?0:Math.max(0,f.cd[j]-dt);
  for(let name of ['armorFlash','flash','stun','safe','wake','grace','chain','queue','chase'])f[name]=Math.max(0,f[name]-dt);
  f.recoil+=dt;
+ if(!f.safe)f.escapeSafe=false;
  if(f.held||!f.hp)continue;
  if(f.down){
  f.down=Math.max(0,f.down-dt);
@@ -301,11 +433,12 @@ class Battle{
  if(f.wall&&(f.x<=62||f.x>=1218)){f.x=clamp(f.x,62,1218);f.vx*=-.71;f.vz=245;f.wall=false;this.emit('wall',f,1)}}
  f.moving=false;
  if(!f.stun&&!f.down&&!f.held){
- if(!f.a)f.d=o.x>=f.x?1:-1;
+ const recovering=f.a?.k==='escape'&&f.a.t>=f.a.at;
+ if(!f.a||recovering)f.d=o.x>=f.x?1:-1;
  if(f.queue&&this.start(f,f.q))f.queue=0;
  if((!f.a||f.a.k==='rise')&&f.auto)this.start(f,'atk');
- if((!f.a||f.air&&['atk','spin','rise','meteor'].includes(f.a.k))&&(f.dx||f.dy)){
- const speed=dt*(f.air?.85:1)/Math.max(1,Math.hypot(f.dx,f.dy));
+ if((!f.a||recovering||f.air&&['atk','spin','rise','meteor'].includes(f.a.k))&&(f.dx||f.dy)){
+ const speed=dt*(recovering?.7:f.air?.85:1)/Math.max(1,Math.hypot(f.dx,f.dy));
  f.x+=f.dx*377*speed;f.y+=f.dy*216*speed;f.walk+=dt;f.moving=true;
  }
  }
