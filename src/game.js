@@ -42,12 +42,21 @@ class Battle{
  }
  emit(k,f,v=0){this.fx(k,f,v)}
  act(f,k,len,at=0,data={}){
- if(f.escapeSafe&&k!=='escape'){f.safe=0;f.escapeSafe=false}
  f.armorFlash=0;
  f.a={k,len,at,armor:moveArmor[k]||Armor.NONE,t:0,done:false,hit:false,...data};
  if(k!=='atk'){f.chain=0;f.seq=0}
  f.moving=false;
  if(labels[k])this.emit(k,f);
+ }
+ behind(f,x=f.x,y=f.y){
+ const o=this.f[1-f.id];
+ if(abs(o.x-x)>240||abs(o.y-y)>100)return false;
+ // At a wall resolve only the minimum body separation. Neither fighter can leave the arena.
+ const target=clamp(o.x-o.d*118,62,1218);
+ this.emit('blink',f,target);
+ if((o.x-target)*o.d<89)o.x=target+o.d*89;
+ f.x=target;f.y=o.y;f.d=o.d;
+ return true
  }
  start(f,key){
  if(this.end||!f.hp||f.rising||f.forced||f.down)return false;
@@ -59,9 +68,8 @@ class Battle{
  if(hurt){
  f.mp--;f.stun=0;f.held=false;f.vz=f.vx=f.z=f.air=f.hang=f.bounce=0;f.grace=0;f.wall=f.juggled=false;
  if(o.a?.k==='spin')o.a.detached=true;
- if(f.g){f.x=clamp(o.x-o.d*122,62,1218);f.y=o.y;f.d=o.d}
- else if(abs(f.x-o.x)<240&&abs(f.y-o.y)<100&&!protectedNow(o)&&!resists(o,{skill:true})){o.vx=(o.x>=f.x?1:-1)*640}
- f.queue=0;f.q='';this.act(f,'escape',.58,.26);f.safe=1.6;f.escapeSafe=true;
+ this.behind(f);
+ f.queue=0;f.q='';this.act(f,'escape',.58,.26);f.safe=.6;f.escapeSafe=true;
  }else{
  const x=f.dx||(!f.dy?-f.d:0);if(f.dx)orient(f);
  this.act(f,'dodge',.31,0,{x,y:f.dy,ox:f.x,oy:f.y,eligible:!protectedNow(f)});f.safe=.33;
@@ -121,7 +129,7 @@ class Battle{
  win(f,ult=false){if(!this.end)this.end={id:f?.id??-1,art:ult?+f.g:-1}}
  perfect(o){
  if(!precision(o))return false;
- o.a.perfect=true;o.wake=1.5;o.mp=Math.min(4,o.mp+1);
+ o.a.perfect=true;o.a.crossed=this.behind(o,o.a.ox,o.a.oy);o.wake=1.5;o.mp=Math.min(4,o.mp+1);
  for(let j=0;j<o.cd.length;j++)o.cd[j]*=.5;
  this.slow=.43;this.emit('perfect',o);return true
  }
@@ -203,7 +211,7 @@ class Battle{
  else {this.up(f);if(near(228,98,true))this.act(f,'spin',1.07,.13,{auto:true});else this.act(f,'rise',.26)}
  return
  }
- if(k==='dodge'){f.x+=a.x*725*dt;f.y+=a.y*388*dt}
+ if(k==='dodge'&&!a.crossed){f.x+=a.x*725*dt;f.y+=a.y*388*dt}
  if(k==='dash'&&t>=a.at&&t<.36&&!a.hit){
  if(t>=(a.trail||0)){this.emit('skid',f);a.trail=t+.06}
  f.x+=f.d*1460*dt;
@@ -276,6 +284,7 @@ class Battle{
  f.chain=(!f.g&&n===4) ? .23 : .51;
  if(f.g&&n===6){f.air=f.z=0;this.emit('skid',f)}else if(f.air)f.air=1.5
  }
+ if(k==='escape'){f.safe=0;f.escapeSafe=false;f.wake=1.5}
  if(k==='spin'||k==='rise')this.up(f);
  if(k==='meteor')f.z=f.air=0;
  f.a=null;
@@ -589,7 +598,7 @@ function event(k,f,v){
  const target=game.f[1-f.id],src=k==='hit'?target:f;
  if(k==='counter'){noiseBurst(.16,1860,.25);tone(245,.18,.26);tone(607,.17,.23)}
  if(k==='perfect'){noiseBurst(.45,2920,.16);tone(618,.38,.23);tone(930,.5,.17)}
- const life=({counter:.8,perfect:.94,hit:.46,swing:.24,wave:.88,impact:.7,star:.29,pressWave:.8,miss:.65,escape:.46,takeoff:.65,slam:.48,land:.41,wall:.43,skid:.2})[k];
+ const life=({blink:.34,counter:.8,perfect:.94,hit:.46,swing:.24,wave:.88,impact:.7,star:.29,pressWave:.8,miss:.65,escape:.46,takeoff:.65,slam:.48,land:.41,wall:.43,skid:.2})[k];
  if(life)fx.push({k,x:f.x,y:f.y,z:f.z,d:src.d,v,t:0,id:f.id,serial:f.combo,g:src.g,skill:src.a?.k,life,tx:target.x,ty:target.y-target.z-112});
 }
 function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
@@ -734,7 +743,11 @@ function arena(){
  if(!intro)txt(game.bot?'人机':'木桩',640,145,16,ink)
  }
  controller();
- if(game.drill&&!fx.some(e=>e.k==='counter'||e.k==='perfect')&&(b.a?.k==='charge'||b.a?.k==='smash'&&!b.a.hit&&b.a.t<.39)){
+ if(game.drill==='near'&&game.t<1.34&&!p.a){
+ rect(398,165,484,45,'#0a1930dc');
+ txt('对方抬手下压时闪避，或挨打后脱身',640,188,22,paper)
+ }
+ if(game.drill&&game.drill!=='near'&&!fx.some(e=>e.k==='counter'||e.k==='perfect')&&(b.a?.k==='charge'||b.a?.k==='smash'&&!b.a.hit&&b.a.t<.39)){
   const counter=game.drill==='counter';
   const ready=counter||b.a.k==='smash'||b.a.t>=1.37;
   rect(400,165,480,45,'#0a1930dc');
@@ -773,12 +786,13 @@ function panel(){
  txt('长按二技能蓄力，生命低于一半时用 2 点奥义变身',640,351,21,gold);
  }
  if(!train||game.bot)txt('普攻打断技能前摇可破招　·　命中前一瞬闪避可触发完美闪避',640,431,19,paper);
- if(train){btn('破招练习',402,490,192,42,()=>preset('counter'),false,18);btn('完美闪避练习',878,490,192,42,()=>preset('perfect'),false,18)}
- btn(sound?'音效开启':'音效关闭',640,490,182,42,()=>{sound=!sound;if(bus)bus.gain.value=sound?.88:0},false,18);
+ if(train){btn('破招练习',333,490,150,42,()=>preset('counter'),false,18);btn('近身绕背',498,490,156,42,()=>preset('near'),false,18);btn('完美闪避练习',925,490,194,42,()=>preset('perfect'),false,18)}
+ btn(sound?'音效开启':'音效关闭',train?700:640,490,182,42,()=>{sound=!sound;if(bus)bus.gain.value=sound?.88:0},false,18);
  btn('返回首页',400,573,207,56,()=>scene='menu');btn('重新开始',640,573,207,56,()=>start(train,train));btn('继续游戏',880,573,207,56,pause,true)
 }
 function preset(mode){
  start(true,true);const [p,o]=game.f;p.mp=4;p.x=580;o.x=700;
+ if(mode==='near'){p.mp=o.mp=2;o.x=p.x+197;o.g=true;game.drill=mode;return}
  if(mode==='counter'||mode==='perfect'){
  p.mp=2;p.cd=[8,12,mode==='counter'?12:0];o.mp=2;o.hold=true;
  o.x=mode==='counter'?712:952;game.drill=mode;game.start(o,'two');return
@@ -848,7 +862,8 @@ function loop(now){
  if(before>2.5&&intro<=2.5){tone(143,.55,.28);noiseBurst(.19,550,.22)}
  if(before>1&&intro<=1){tone(97,.52,.36);tone(755,.34,.13);noiseBurst(.36,1640,.21)}
  }else if(game.end){if(game.end.art>=0)replayFinish();else{freeze+=dt;if(freeze>.4)scene='end'}}
- else{for(let t=0;t<dt;t+=1/120)game.tick(Math.min(1/120,dt-t))}
+ else{if(game.drill==='near'&&game.t>=1.12&&!game.sent){game.sent=true;game.start(game.f[1],'one')}
+ for(let t=0;t<dt;t+=1/120)game.tick(Math.min(1/120,dt-t))}
  fx=fx.filter(e=>(e.t+=dt)<e.life);shake*=Math.exp(-dt*9);flash-=dt
  stepDebris(dt)
  }
@@ -1539,6 +1554,16 @@ function stream(f,front){
 function trail(e){
  const {x,y,z,k,d,t,v,g}=e,u=t/e.life,col=g?ice:steel;
  c.save();c.translate(x,y-z);c.scale(d,1);
+ if(k==='blink'){
+  const dist=(v-x)*d,dy=game.f[e.id].y-y+z;
+  c.globalAlpha*=1-u;
+  for(let i=0;i<7;i++){
+   const sign=i%2?1:-1,offset=(i-3)*23;
+   const arc=s=>[dist*s,-114+offset+dy*s+sign*43*Math.sin(pi*s)];
+   pressureStroke(arc,u*.96,Math.min(1,.64+u*3),i%2?3:6,.8)
+  }
+  glow(0,-119,95,ice,.53*(1-u),1.4);
+ }
  if(k==='swing'){
  const fn=s=>v===4?[24+84*Math.sin(s*2.24),-62-s*192]:v===5?[99*Math.sin(s*pi*.78),-240+219*s]:[s*(g?229:149),-(v===3?102:162)+Math.sin(pi*s)*(v===2?-20:15)];
  current(fn,Math.max(0,u*1.44-.44),.74+.26*out(u),13*(1-u),col)
