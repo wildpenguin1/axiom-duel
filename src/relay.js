@@ -136,6 +136,7 @@ function captureImpact() {
   game.impact.height = canvas.height;
   game.impact.getContext('2d').drawImage(canvas, 0, 0);
   game.next = game.relay?.settle(game) ?? null;
+  if (lan.playing) lan.nextFighter();
   hot = [];
 }
 function showImpact() {
@@ -232,6 +233,7 @@ function resolveTick(dt) {
   if (state.ground >= 2.2) {
     if (game.next) {
       const r = game.relay;
+      if (lan.playing && !lan.canAdvance()) return;
       r.advance(game.next);
       start(false, true, r);
     } else scene = 'end';

@@ -63,6 +63,9 @@
 !/android/AndroidManifest.xml
 !/android/build.ps1
 !/android/Main.java
+!/android/LocalDuel.java
+!/src/lan.js
+!/tests/lan.cjs
 !/android/res/drawable-nodpi/emblem.png
 !/android/res/mipmap-anydpi-v26/ic_launcher.xml
 !/android/res/values/brand.xml

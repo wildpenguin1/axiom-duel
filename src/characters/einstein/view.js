@@ -81,7 +81,7 @@ function practice(space, ult) {
 }
 function status() {
   const f = game.f.find((x) => x.domain),
-    p = game.f[0];
+    p = game.f[localSide()];
   if (f) {
     const d = f.domain;
     rect(440, 165, 400, 36, '#07132fdd');

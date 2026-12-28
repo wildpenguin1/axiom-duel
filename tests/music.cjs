@@ -32,6 +32,8 @@ const first=score.playing;
 assert.equal(sources[0].offset,.5);assert.equal(sources[0].loop,true);
 assert.equal(sources[0].loopStart,.5);assert.equal(sources[0].loopEnd,48.5);
 const level=gains[0].value;
+ctx.scene='finishing';ctx.game={end:{art:2}};score.update();
+assert.equal(gains[0].value,level);assert.equal(score.playing,first);assert(!sources[0].stopped);
 ctx.scene='pause';score.update();assert(gains[0].value<level);
 score.toggle();assert.equal(gains[0].value,0);score.toggle();
 score.background(true);assert.equal(gains[0].value,0);

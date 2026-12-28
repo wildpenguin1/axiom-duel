@@ -345,7 +345,18 @@ function hud(f) {
   c.restore();
   let x = f.id ? 1238 : 42,
     align = f.id ? 'right' : 'left';
-  txt((f.id ? 'P2' : 'P1') + '    ' + f.character.name + '   /   ' + form(f), x, 37, 21, white, align);
+  txt(
+    (lan.playing && f.id === localSide() ? '我' : f.id ? 'P2' : 'P1') +
+      '    ' +
+      f.character.name +
+      '   /   ' +
+      form(f),
+    x,
+    37,
+    21,
+    white,
+    align,
+  );
   txt(f.hp + '   /   ' + maxHp, f.id ? 773 : 507, 37, 18, paper, f.id ? 'left' : 'right');
   armorBadge(f);
   const name =
@@ -372,7 +383,7 @@ function hud(f) {
   }
 }
 function controller() {
-  let f = game.f[0];
+  let f = game.f[localSide()];
   ring(joy.x, joy.y, 94, 94, '#fff8db', 2, '#08173368');
   ring(joy.x, joy.y, 77, 77, '#fff9', 1);
   ring(joy.x + f.dx * 55, joy.y + f.dy * 55, 39, 39, gold, 3, '#122442cc');
@@ -513,7 +524,8 @@ function offscreen(b) {
   c.restore();
 }
 function arena() {
-  const [p, b] = game.f;
+  const p = game.f[localSide()],
+    b = game.f[1 - localSide()];
   const framing = game.f.map((f) => viewFor(f).camera?.(f, p));
   if (game.fall) finishCamera();
   else
@@ -603,6 +615,7 @@ function arena() {
 }
 function pause() {
   if (game.end) return;
+  if (lan.playing) return lan.pause();
   scene = scene === 'pause' ? 'fight' : 'pause';
   clearInput();
 }
@@ -739,6 +752,10 @@ function result() {
     'center',
     true,
   );
+  if (lan.playing) {
+    btn('返回联机大厅', 939, 639, 295, 62, () => lan.leave(), true);
+    return;
+  }
   if (art >= 0) btn('重看奥义', 617, 639, 202, 58, replayFinish);
   btn('再来一局', 844, 639, 202, 58, () => start(game.train), true);
   btn('返回首页', 1071, 639, 202, 58, () => (scene = 'menu'));
@@ -747,6 +764,10 @@ function clearInput() {
   pressAt.clear();
   keys.clear();
   pointers.clear();
+  if (lan.playing) {
+    lan.release();
+    return;
+  }
   if (game) {
     let p = game.f[0];
     p.auto = p.oneHeld = p.oneLong = p.twoLong = false;
@@ -756,14 +777,14 @@ function clearInput() {
 function start(train, reset = false, relay = null) {
   if (!relay && !train && (scene === 'pause' || scene === 'end') && game?.relay)
     relay = rollRelay(game.relay);
-  else if (!relay && !reset && scene === 'end' && draft?.pair)
-    choices.splice(0, 2, ...rollPair(draft.pair));
+  else if (!relay && !reset && scene === 'end' && draft?.pair) choices.splice(0, 2, ...rollPair(draft.pair));
   intro = train && reset ? 0 : relay?.round > 1 ? 1 : 3.5;
   debris.length = 0;
   if (bus) bus.gain.value = sound ? 0.88 : 0;
   game = new Battle(train, event, relay?.lineup() ?? choices, selectedLevel);
   game.refillOpponent = train;
   relay?.enter(game);
+  if (lan.playing) lan.beginRound();
   scene = 'fight';
   fx = [];
   if (!reset) music.round();
@@ -779,7 +800,7 @@ function start(train, reset = false, relay = null) {
   tone(580);
 }
 function move() {
-  let f = game.f[0],
+  let f = lan.playing ? lan.pad : game.f[0],
     x = +keys.has('d') - keys.has('a'),
     y = +keys.has('s') - keys.has('w');
   for (let v of pointers.values())
@@ -795,6 +816,7 @@ function action(key, on) {
   if (scene !== 'fight' || game.end) return;
   if (on) pressAt.set(key, time);
   if (intro) return;
+  if (lan.playing) return lan.button(key, on);
   const f = game.f[0];
   if (key === 'one') {
     // Hit stop and slow motion must not turn an actual long press into a tap.
@@ -840,12 +862,23 @@ canvas.onpointerdown = (e) => {
   pointers.set(e.pointerId, v);
   move();
   if (key !== 'joy') action(key, true);
+  if (lan.playing && key === 'dodge') {
+    v.netSwipe = true;
+    return;
+  }
   if (key === 'dodge' && f.a !== before && f.a?.k === 'dodge') {
     v.slide = f.a;
     f.a.awaitSwipe = Math.hypot(f.dx, f.dy) < 0.15;
   }
 };
 function steerSwipe(v, pos) {
+  if (v.netSwipe) {
+    if (!v.sent && Math.hypot(pos.x - v.x, pos.y - v.y) > 22) {
+      lan.swipe(pos.x - v.x, pos.y - v.y);
+      v.sent = true;
+    }
+    return;
+  }
   const f = game.f[0];
   if (v.slide && f.a === v.slide && Math.hypot(pos.x - v.x, pos.y - v.y) > 22)
     game.steerDodge(f, pos.x - v.x, pos.y - v.y);
@@ -858,7 +891,7 @@ canvas.onpointermove = (e) => {
     Object.assign(v, pos);
     move();
   }
-  if (v.slide) steerSwipe(v, pos);
+  if (v.slide || v.netSwipe) steerSwipe(v, pos);
 };
 canvas.onpointerup =
   canvas.onpointercancel =
@@ -866,6 +899,7 @@ canvas.onpointerup =
     (e) => {
       const v = pointers.get(e.pointerId);
       if (!v) return;
+      if (v.netSwipe && e.type === 'pointerup') steerSwipe(v, point(e));
       if (v.slide) {
         if (e.type === 'pointerup') steerSwipe(v, point(e));
         v.slide.awaitSwipe = false;
@@ -878,6 +912,7 @@ window.onkeydown = (e) => {
   if (e.repeat) return;
   unlock();
   let k = e.key.toLowerCase();
+  if (scene === 'lan' || (lan.playing && ['pause', 'end'].includes(scene))) return lan.key(k);
   if (['menu', 'select', 'roster', 'art'].includes(scene)) {
     lobbyKey(k);
     return;
@@ -904,7 +939,7 @@ window.onkeydown = (e) => {
 window.onkeyup = (e) => {
   let k = e.key.toLowerCase();
   keys.delete(k);
-  if (game) {
+  if (scene === 'fight' && game) {
     move();
     if (bind[k]) action(bind[k], false);
   }
@@ -917,11 +952,14 @@ function loop(now) {
   last = now;
   time += dt;
   hot = [];
-  if (scene === 'fight') {
+  if (lan.active) lan.pump();
+  if (scene === 'fight' && !lan.playing) {
     const lead = game.f[0],
       threshold = lead.character.longPress * 1000;
     if (lead.oneHeld && performance.now() - lead.oneSince >= threshold) lead.oneLong = true;
     if (lead.hold && performance.now() - lead.twoSince >= threshold) lead.twoLong = true;
+  }
+  if (scene === 'fight') {
     if (intro > 0) {
       const before = intro;
       intro = Math.max(0, intro - dt);
@@ -947,9 +985,12 @@ function loop(now) {
           clearInput();
         }
       } else {
-        if (!game.end) viewFor(game.f[1]).runDrill?.();
-        // A rounding-only final tick would reset moving after a full stride.
-        for (let t = 0; dt - t > 1e-8 && !game.end; t += 1 / 120) game.tick(Math.min(1 / 120, dt - t));
+        if (lan.playing) lan.step(dt);
+        else {
+          if (!game.end) viewFor(game.f[1]).runDrill?.();
+          // A rounding-only final tick would reset moving after a full stride.
+          for (let t = 0; dt - t > 1e-8 && !game.end; t += 1 / 120) game.tick(Math.min(1 / 120, dt - t));
+        }
       }
     }
     if (!game.end) {
@@ -966,14 +1007,12 @@ function loop(now) {
     const w = game.f[game.end.id];
     if (w) w.victory += dt;
   }
-  const muteScene =
-    ((scene === 'fight' || scene === 'pause') &&
-      game.f.some((f) => f.character.isExclusive?.(f) && !f.a.done)) ||
-    (scene === 'finishing' && freeze < winnerView().muteUntil);
+  const muteScene = scene === 'finishing' && freeze < winnerView().muteUntil;
   music.silence(muteScene || (scene === 'fight' && !!game?.frozenBy));
   music.update();
   if (scene === 'menu' && bus && sound && !bus.gain.value) bus.gain.value = 0.88;
   if (picker) pickerScreen();
+  else if (scene === 'lan') lan.draw();
   else if (scene === 'menu') opening();
   else if (scene === 'select') draftScreen();
   else if (scene === 'roster') rosterScreen();
@@ -983,9 +1022,11 @@ function loop(now) {
     arena();
     if (scene === 'pause') {
       hot = [];
-      panel();
+      if (lan.playing) lan.pausePanel();
+      else panel();
     }
   }
+  if (scene === 'fight' && lan.playing && !game.end) lan.status();
   if (scene === 'fight') captureImpact();
   roundFade();
   requestAnimationFrame(loop);

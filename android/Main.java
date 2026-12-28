@@ -6,6 +6,26 @@ import android.view.View;
 
 public final class Main extends Activity {
     private WebView game;
+    private final Bridge bridge = new Bridge();
+
+    public static final class Bridge {
+        private LocalDuel link;
+        @JavascriptInterface public synchronized void open(String request) {
+            close();
+            link = new LocalDuel();
+            link.start(request);
+        }
+        @JavascriptInterface public synchronized void send(String data) {
+            if (link != null) link.send(data);
+        }
+        @JavascriptInterface public synchronized String poll() {
+            return link == null ? "" : link.poll();
+        }
+        @JavascriptInterface public synchronized void close() {
+            if (link != null) link.close();
+            link = null;
+        }
+    }
     public void onCreate(Bundle state) {
         super.onCreate(state);
         game=new WebView(this);
@@ -22,6 +42,7 @@ public final class Main extends Activity {
         game.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req){return true;}
         });
+        game.addJavascriptInterface(bridge,"LocalMatch");
         setContentView(game);
         game.loadUrl("file:///android_asset/index.html");
     }
@@ -37,5 +58,5 @@ public final class Main extends Activity {
         game.onPause();super.onPause();
     }
     @Override public void onResume(){super.onResume();game.onResume();game.evaluateJavascript("if(typeof music!=='undefined')music.background(false)",null);}
-    @Override public void onDestroy(){game.destroy();super.onDestroy();}
+    @Override public void onDestroy(){bridge.close();game.destroy();super.onDestroy();}
 }

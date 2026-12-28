@@ -105,7 +105,6 @@ module.exports = {
   cutscene: fractureScreen,
   finish: (art, t, id) => singularFinish(t, id),
   skip: ultimate.silence,
-  muteUntil: ultimate.shatter,
   finishSound(from, to) {
     if (from < ultimate.shatter && to >= ultimate.shatter) effects.event('shatter');
   },

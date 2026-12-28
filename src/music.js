@@ -63,7 +63,7 @@ function createScore(files){
   }
   if(enabled&&!failed.has(track)&&current?.id!==track&&loading!==track)play(track);
   const target=quiet||hidden||document.hidden||!enabled?0:
-    ['menu','select','roster','art'].includes(scene)?.48:scene==='pause'?.12:scene==='finishing'?.085:
+    ['menu','select','roster','art'].includes(scene)?.48:scene==='pause'?.12:scene==='finishing'?(game.end.art===2 ? .34 : .085):
     scene==='end'?.17:intro>1?.23:.34;
   if(level!==target){
    level=target;fade(bus,target,target===0?.06:.29)

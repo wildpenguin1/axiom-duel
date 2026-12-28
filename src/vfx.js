@@ -299,7 +299,7 @@ function evasionButton(r) {
   let event;
   for (let i = fx.length - 1; i >= 0; i--) {
     const e = fx[i];
-    if (e.id === 0 && ['dodge', 'escape', 'perfect'].includes(e.k)) {
+    if (e.id === localSide() && ['dodge', 'escape', 'perfect'].includes(e.k)) {
       event = e;
       break;
     }

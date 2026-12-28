@@ -176,7 +176,7 @@ function drawSpace() {
   c.restore();
 }
 function props(f, add) {
-  const col = f.id ? '#ff7566' : '#60ddff';
+  const col = f.id !== localSide() ? '#ff7566' : '#60ddff';
   f.gates.forEach((m, i) => add(m.y, () => gate(m, i, f.gates.length, col)));
   for (const v of f.traces) {
     if (v.type !== 'portal') continue;
@@ -191,9 +191,9 @@ function props(f, add) {
 function ground() {
   for (const f of game.f) {
     if (!f.gates) continue;
-    if (f.watch && !f.id) anchor(f.watch);
+    if (f.watch && f.id === localSide()) anchor(f.watch);
     const d = f.domain;
-    if (d?.space && !f.id && !d.used[0]) segment([f.x, f.y], [d.avatar.x, d.avatar.y], '#90eeff9e', 2);
+    if (d?.space && f.id === localSide() && !d.used[0]) segment([f.x, f.y], [d.avatar.x, d.avatar.y], '#90eeff9e', 2);
     const e = f.elder || d?.old;
     if (e && !d) dial(e.x, e.y - 209, 64, game.t * 1.3, gold, '#4c321d59');
   }

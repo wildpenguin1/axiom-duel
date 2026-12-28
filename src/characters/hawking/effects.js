@@ -11,7 +11,7 @@ const teams = [
 function drawField() {
   for (const f of game.f)
     for (const h of f.wells || []) {
-      const { glow: color, sign, shade } = teams[h.id];
+      const { glow: color, sign, shade } = teams[h.id ^ localSide()];
       const t = game.t,
         r = influence(h.m),
         theta = sign * t;
@@ -19,7 +19,7 @@ function drawField() {
       c.save();
       c.translate(h.x, h.y);
       ring(0, 0, r, r * fieldForce.depthScale, '#08152a99', 3, shade + '24');
-      c.setLineDash(h.id ? [14, 7] : []);
+      c.setLineDash(h.id !== localSide() ? [14, 7] : []);
       ring(0, 0, r, r * fieldForce.depthScale, color, nearEnd ? 3.2 : 2);
       c.setLineDash([]);
       for (let j = 0; j < 16; j++) {
@@ -43,7 +43,7 @@ function drawConvergence(a, b) {
     dy = b.y - a.y;
   const length = Math.hypot(dx, dy);
   if (length < core(a.m) + core(b.m)) return;
-  const team = teams[a.id],
+  const team = teams[a.id ^ localSide()],
     bow = Math.min(0.19, 46 / length);
   c.save();
   c.globalAlpha *= Math.min(1, a.age * 4, b.age * 4);
@@ -65,7 +65,7 @@ function drawCores() {
   const t = game.t;
   for (const f of game.f)
     for (const h of f.wells || []) {
-      const { glow: color, sign, bright } = teams[h.id],
+      const { glow: color, sign, bright } = teams[h.id ^ localSide()],
         r = core(h.m);
       const hurry = h.m < 0.17 || h.forced;
       const tilt = sign * (-0.28 + 0.06 * Math.sin(t * 2));
@@ -96,9 +96,9 @@ function drawCores() {
       c.translate(x, y);
       c.rotate(sign * t * 1.6);
       const orbit = r + 11;
-      for (let i = 0; i < (h.id ? 3 : 2); i++) {
-        c.rotate(tau / (h.id ? 3 : 2));
-        if (h.id) {
+      for (let i = 0; i < (h.id !== localSide() ? 3 : 2); i++) {
+        c.rotate(tau / (h.id !== localSide() ? 3 : 2));
+        if (h.id !== localSide()) {
           const blade = [
             [orbit - 2, -12],
             [orbit + 7, -6],
@@ -125,7 +125,7 @@ function drawCores() {
 // A contracting shadow breaks open into a ragged wave. Keep the centre clear
 // after impact so the opponent's launch and the new well remain visible.
 function shockFront(e, u, R, merge) {
-  const { glow: color, shade, bright, sign } = teams[e.id];
+  const { glow: color, shade, bright, sign } = teams[e.id ^ localSide()];
   const wind = progress(e.t, 0, 0.066),
     p = progress(u, 0.07, 0.41);
   if (wind < 1) {
@@ -175,7 +175,7 @@ function shockFront(e, u, R, merge) {
   glow(0, 0, R * 1.88, bright, (1 - p) ** 2, 0.065);
 }
 function blastFX(e, front) {
-  const { glow: color, shade, bright, sign } = teams[e.id],
+  const { glow: color, shade, bright, sign } = teams[e.id ^ localSide()],
     merge = e.k === 'merger';
   const u = e.t / e.life,
     R = e.v,
@@ -359,7 +359,7 @@ function drawCosmicEffects() {
       continue;
     }
     if (k === 'wellPull') {
-      const color = teams[e.id].glow;
+      const color = teams[e.id ^ localSide()].glow;
       c.save();
       c.translate(x, y - 76);
       c.rotate(v);
@@ -379,7 +379,7 @@ function drawCosmicEffects() {
       const source = e.n > 2 ? game.f[e.id] : e;
       pulseArt(source.x, source.y, d, e.n, v, 1, u);
     } else if (k === 'birth') {
-      ring(x, y - 82, (1 - u) * 97, (1 - u) * 94, teams[e.id].glow, 2 + u * 4);
+      ring(x, y - 82, (1 - u) * 97, (1 - u) * 94, teams[e.id ^ localSide()].glow, 2 + u * 4);
     }
     c.restore();
   }

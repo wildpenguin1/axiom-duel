@@ -185,7 +185,7 @@ function companions(f, add) {
     clock = d?.age ?? game.t;
   if (d?.space) {
     const p = d.avatar;
-    if (!f.id || d.shown > 0)
+    if (f.id === localSide() || d.shown > 0)
       add(p.y, () => {
         const z = p.y - 32 + Math.sin(clock * 4) * 6;
         c.save();

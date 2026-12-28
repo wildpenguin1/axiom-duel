@@ -290,6 +290,7 @@ function opening() {
   homeAction(3, 438, '3v3  接力', '3', () => openRelay());
   homeAction(1, 518, '自由训练', 'T', () => openDraft(true));
   homeAction(2, 598, '角色列表', 'C', openRoster);
+  if (window.LocalMatch) btn('局域网对战', 596, 351, 196, 64, () => lan.open(), false, 23);
   musicButton(1164, 50);
   const cx = 946;
   c.save();

@@ -41,6 +41,7 @@ function openRoster() {
   });
 }
 function menuBack() {
+  if (lan.active) { lan.back(); return; }
   if (scene === 'fight') {
     pause();
     return;

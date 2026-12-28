@@ -9,7 +9,7 @@ $j=(Get-ChildItem .build/jdk-17* -Directory | Select-Object -First 1).FullName+'
 $b='.build\android-15'
 $api='.build\android-35\android.jar'
 New-Item -Type Directory -Force .build/classes,.build/dex | Out-Null
-Invoke-BuildStep "$j\javac.exe" -encoding UTF-8 -source 8 -target 8 -bootclasspath $api -d .build/classes android/Main.java
+Invoke-BuildStep "$j\javac.exe" -encoding UTF-8 -source 8 -target 8 -bootclasspath $api -d .build/classes android/Main.java android/LocalDuel.java
 Invoke-BuildStep "$j\jar.exe" cf .build/code.jar -C .build/classes .
 Invoke-BuildStep "$j\java.exe" -cp "$b\lib\d8.jar" com.android.tools.r8.D8 --min-api 26 --lib $api --output .build/dex .build/code.jar
 Invoke-BuildStep "$b\aapt2.exe" compile --dir android/res -o .build/brand.zip
