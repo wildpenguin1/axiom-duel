@@ -17,11 +17,7 @@ function command(g, f, k) {
   }
   if (!f.orb) return;
   if (f.a && !['atk', 'seed'].includes(f.a.k)) return false;
-  if (k === 'one') {
-    orb.detonate(g, f, f.orb);
-    return true;
-  }
-  if (f.cd[1]) return false;
+  if (k === 'one' || f.cd[1]) return false;
   return disk.open(g, f, true);
 }
 function cast(g, f, key) {

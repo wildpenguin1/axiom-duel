@@ -38,8 +38,9 @@ try{
  assert(g.start(p,'one')&&g.start(b,'one'));
  for(let i=0;i<22;i++)g.tick(1/120);
  assert(p.orb&&b.orb&&p.orb!==b.orb);
- assert(g.start(b,'one'));
- assert(!b.orb&&p.orb);
+ assert(!g.start(b,'one'));
+ assert(g.start(b,'two'));
+ assert(b.disk.remote && p.orb && !p.disk);
  // A failed input costs nothing. A launched throw spends four even if blocked.
  const match=new Battle(true),[f,o]=match.f;
  f.mp=3;assert(!match.start(f,'ult'));assert.equal(f.mp,3);

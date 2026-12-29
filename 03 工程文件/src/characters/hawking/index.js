@@ -16,7 +16,7 @@ module.exports = {
   armor: { seed: Armor.HARD, radiate: Armor.HARD, horizon: Armor.DIAMOND, silence: Armor.DIAMOND },
   cost: () => ultimate.cost,
   longPress: holdThreshold,
-  oneReady: (f) => !f.disk && (!!f.orb || !f.cd[0]),
+  oneReady: (f) => !f.disk && !f.orb && !f.cd[0],
   twoReady: (f) => !f.disk && !f.cd[1],
   cooldowns: () => [shot.cd, 10],
   art: () => 2,

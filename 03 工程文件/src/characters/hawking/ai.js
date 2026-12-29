@@ -19,9 +19,6 @@ module.exports = function plan(g, f, o, dt) {
   f.dy = lane > 12 ? Math.sign(y) : 0;
   if (f.orb && !f.disk) {
     const dx = (o.x - f.orb.x) * f.orb.d;
-    if (Math.abs(dx) < mass.radius(f.mass) * 0.93 && lane < 78 && (!expert || f.cd[1])) {
-      if (go('one')) return;
-    }
     if (dx < (expert ? 330 : 180) && !f.cd[1] && Math.abs(dx) < 425 && go('two')) {
       f.hold = true;
       return;

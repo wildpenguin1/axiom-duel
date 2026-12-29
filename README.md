@@ -4,6 +4,13 @@
 
 [当前版本](01%20当前版本/)　·　[历史版本](02%20历史版本/)　·　[工程文件](03%20工程文件/)　·　[测试记录](04%20测试记录/)　·　[项目资料](05%20项目资料/)
 
+# 0.15.1
+
+- 霍金一技能碰到对手立即爆炸，取消二次按键引爆。未碰到人时仍在板边或最远距离 850 处爆炸。飞行中接二技能仍可远程吸附，爆炸与抓取同时命中获得两豆。
+- 零质量飞行速度从 2600 降到 2000，满质量保持 1200，速度随质量平滑变化。
+
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.15.1/AxiomDuel-0.15.1-android-51-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.15.1/AxiomDuel-0.15.1.1-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.15.1)
+
 # 0.15.0
 
 - 重做霍金，保留四段移动普攻。黑洞质量每秒增加 2，移动速度随质量从 100% 平滑降至 65%。质量 50 开启被动引力，75 时飞行物伤害减半，满质量时普攻第三段抓取。

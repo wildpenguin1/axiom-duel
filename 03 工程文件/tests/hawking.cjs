@@ -10,6 +10,52 @@ function setup(side = 0, m = 0, dx = 800) {
   const run = (n) => { for (let i = 0; i < n; i++) g.tick(1 / 120); };
   return { g, f, o, run };
 }
+// A single tap must hit on the first contact, including when a large step
+// carries the entire core past the opponent. There is no later second blast.
+assert.equal(mass.flight(0), 2000);
+assert.equal(mass.flight(50), 1600);
+assert.equal(mass.flight(100), 1200);
+for (const side of [0, 1]) for (const hz of [15, 30, 60, 120]) {
+  for (const m of [0, 50, 100]) for (const gap of [0, 65, 90, 320, 500, 800]) {
+    const { g, f, o } = setup(side, m, gap);
+    const blasts = [];
+    g.fx = (key, h) => {
+      if (key === 'evaporation') blasts.push((o.x - h.x) * h.d);
+    };
+    f.mp = 0;
+    assert(g.start(f, 'one'));
+    for (let i = 0; i < hz * 2; i++) g.tick(1 / hz);
+    assert.equal(blasts.length, 1);
+    assert(blasts[0] >= 0 && blasts[0] <= 63.001);
+    assert(o.hp < maxHp && !f.orb);
+    assert.equal(f.mp, 1);
+  }
+}
+for (const side of [0, 1]) {
+  for (const state of [{ down: 1 }, { z: 105, juggled: true, vz: 40 }, { safe: 1 }]) {
+    const { g, f, o, run } = setup(side, 0, 320);
+    Object.assign(o, state);
+    assert(g.start(f, 'one'));
+    run(38);
+    assert(!f.orb);
+    assert.equal(o.hp < maxHp, !state.safe);
+    assert.equal(f.mp, state.safe ? 2 : 3);
+  }
+  for (const wall of [false, true]) {
+    const { g, f, o, run } = setup(side, 0, 320);
+    o.y = f.y + 80;
+    if (wall) f.x = side ? 625 : 1175;
+    const start = f.x;
+    const blasts = [];
+    g.fx = (key, h) => { if (key === 'evaporation') blasts.push(h.x); };
+    assert(g.start(f, 'one'));
+    run(16);
+    assert(!g.start(f, 'one') && f.orb && !f.character.oneReady(f));
+    run(130);
+    assert.deepEqual(blasts, [wall ? (side ? 62 : 1738) : start + f.d * 850]);
+    assert.equal(o.hp, maxHp);
+  }
+}
 for (const side of [0, 1]) {
   for (const m of [0, 24.5, 50, 74.9, 75, 100]) {
     const { g, f, o, run } = setup(side, m);

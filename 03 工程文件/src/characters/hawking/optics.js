@@ -144,7 +144,7 @@ function props(f, add) {
   const x = h ? h.x : f.x + f.d * (d ? 70 : -95);
   const y = h ? h.y : f.y;
   const z = h || d ? 92 : 153 + f.z + Math.sin(t * 3.4) * 7;
-  const r = 11 + m * 0.19 + (d ? 14 + d.flash * 64 : h ? 7 : 0);
+  const r = mass.coreRadius(m) + (d ? 7 + d.flash * 64 : h ? 0 : -7);
   add(y - 0.2, () => {
     if (h && !d) {
       for (let i = 0; i < 6; i++) {
@@ -162,7 +162,6 @@ function props(f, add) {
   });
 }
 function badge(f, r, i) {
-  if (i === 1 && f.orb && !f.disk) ring(0, 0, r + 2, r + 2, gold, 3);
   if (i === 2 && f.disk) ring(0, 0, r + 3, r + 3, '#95faff', 4, null, -pi / 2, (1 - f.disk.used) * tau);
 }
 module.exports = { ground, props, badge, resource, lens };

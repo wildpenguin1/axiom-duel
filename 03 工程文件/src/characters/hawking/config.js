@@ -10,7 +10,7 @@ module.exports = {
     launch: [0, 0, 440, 540],
     stun: 0.55,
   },
-  shot: { cd: 7, range: 850, windup: 0.1, duration: 0.28 },
+  shot: { cd: 7, range: 850, bodyRadius: 26, windup: 0.1, duration: 0.28 },
   disk: { min: 0.3, baseCD: 2, extraCD: 8, core: 80, depth: 1.38, cap: 15 },
   comboLimits: { normal: 4500, ultimate: 6000 },
   ultimate: { cost: 4, duration: 1.32, start: 0.46, comboStart: 0.25, depth: 78, silence: 2.64, shatter: 2.02 },

@@ -1,7 +1,7 @@
 'use strict';
 const { field, clamp, precision, protectedNow, resists } = require('../../core/rules.js');
 const shots = require('../../core/projectiles.js');
-const { shot } = require('./config.js');
+const { shot, disk: diskConfig } = require('./config.js');
 const mass = require('./mass.js');
 const disk = require('./accretion.js');
 const orb = shots.define('hawking.orb');
@@ -45,6 +45,18 @@ function collapse(f, o, dt) {
   p.left = next;
   if (!next) f.implosion = null;
 }
+// Sweep the visible core against the opponent's footprint. The wider blast
+// ring shows the area after detonation and must not trigger premature hits.
+function contactX(h, x, target, m) {
+  if (target.phased) return null;
+  const r = mass.coreRadius(m) + shot.bodyRadius;
+  const dy = (h.y - target.y) * diskConfig.depth;
+  if (Math.abs(dy) > r) return null;
+  const extent = Math.sqrt(r * r - dy * dy);
+  const ahead = (target.x - h.x) * h.d;
+  if (ahead < -extent || ahead - extent > (x - h.x) * h.d) return null;
+  return h.x + h.d * Math.max(0, ahead - extent);
+}
 function tick(g, f, dt) {
   const o = g.f[1 - f.id];
   mass.add(f, 2 * dt);
@@ -56,7 +68,10 @@ function tick(g, f, dt) {
   h.t += dt;
   h.travel = Math.min(shot.range, h.travel + dt * mass.flight(f.mass));
   const x = clamp(h.origin.x + h.d * h.travel, field.left, field.right);
-  if (!shots.advance(g, h, x)) { f.orb = null; return; }
-  if (h.travel >= shot.range || x === field.left || x === field.right) detonate(g, f, h);
+  const impact = contactX(h, x, o, f.mass);
+  // Give interception priority, but never sweep past the point of impact.
+  if (!shots.advance(g, h, impact ?? x)) { f.orb = null; return; }
+  if (impact !== null || h.travel >= shot.range || x === field.left || x === field.right)
+    detonate(g, f, h);
 }
 module.exports = { fire, detonate, tick };

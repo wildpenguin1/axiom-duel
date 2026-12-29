@@ -7,7 +7,8 @@ function add(f, n) {
 }
 // No intermediate rounding. The HUD rounds down; damage rounds in Battle.hurt.
 const speed = (m) => 1 - m * 0.0035;
-const flight = (m) => 2600 - 14 * m;
+const flight = (m) => 2000 - 8 * m;
+const coreRadius = (m) => 18 + 0.19 * m;
 const radius = (m) => 130 + m;
 const blast = (m) => 450 + 4 * m;
 const slow = (m) => 0.15 + 0.002 * m;
@@ -21,5 +22,5 @@ const grip = (m) => 300 + 2 * m;
 const passive = (m) => m < 50 ? 0 : 180 + (m - 50) * 3.2;
 const range = (m) => 400 + 5 * m;
 const release = (m) => Math.round(2000 + 18 * m - 0.01 * m * m);
-module.exports = { add, speed, flight, radius, blast, slow, linger, reach, force, duration, angle,
+module.exports = { add, speed, flight, coreRadius, radius, blast, slow, linger, reach, force, duration, angle,
   capture, grip, passive, range, release };
