@@ -1,6 +1,7 @@
 'use strict';
 const { release } = require('./garden.js');
 // frame data: total duration, release, base damage, tip distance, forward travel.
+const depth = 34;
 const steps = [
   [0.31, 0.10, 205, 224, 0.070],
   [0.34, 0.12, 245, 236, 0.075],
@@ -30,7 +31,7 @@ function advance(g, f, o, a) {
   const { tip } = stroke(a);
   const inside = (p) => {
     const x = (p.x - f.x) * f.d;
-    return x >= -34 && x <= tip + 20 && Math.abs(p.y - f.y) <= 74;
+    return x >= -34 && x <= tip + 20 && Math.abs(p.y - f.y) <= depth;
   };
   g.strikeProps(f, inside, a.power, a);
   if (a.done || !inside(o)) return;
@@ -51,4 +52,4 @@ function advance(g, f, o, a) {
     a.contact = point;
   }
 }
-module.exports = { start, advance, stroke };
+module.exports = { start, advance, stroke, depth };

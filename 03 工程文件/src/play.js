@@ -381,10 +381,10 @@ function hud(f) {
   txt(f.hp + '   /   ' + maxHp, f.id ? 773 : 507, 37, 18, paper, f.id ? 'left' : 'right');
   armorBadge(f);
   const name =
-    f.a?.k === 'escape' && f.a.t >= f.a.at
-      ? '替身收招 ' + (f.a.len - f.a.t).toFixed(1)
-      : f.escapeSafe && !f.a
-        ? '替身保护 ' + f.safe.toFixed(1)
+    f.escapeLag > 0
+      ? '替身后摇 ' + (Math.ceil(f.escapeLag * 10) / 10).toFixed(1)
+      : f.a?.k === 'escape' && f.a.t >= f.a.at
+        ? '替身收招'
         : f.rising
           ? '起身'
           : f.wake
@@ -744,7 +744,7 @@ function panel() {
         pad ? '方向 + ' + dodge + ' 闪避，受击时按同一键替身。' : '方向 + I 闪避，也可上下滑动闪避键。',
       ],
       ...(viewFor(game.f[localSide()]).pauseGuide ?? [
-        ['替身', '受击时按闪避（I），消耗 1 豆替身，与闪避共用 10 秒冷却。'],
+        ['替身', '受击按 I 耗 1 豆，共用 10 秒冷却。落地后 0.2 秒无敌，只能移动。'],
         ['破招', '在对手技能前摇时用普攻命中，回 1 豆并刷新技能冷却。'],
         ['完美闪避', '命中前一瞬闪避，回 1 豆，技能剩余冷却减半，闪避立即可用。'],
       ]),

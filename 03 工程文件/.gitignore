@@ -125,6 +125,7 @@
 !/tests/quake.cjs
 !/tests/sling.cjs
 !/tests/spacing.cjs
+!/tests/footwork.cjs
 !/tests/tactics.cjs
 !/tests/difficulty.cjs
 !/src/roster.js

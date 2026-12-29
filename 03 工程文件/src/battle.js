@@ -8,6 +8,7 @@ const {
   maxHp,
   dodgeCD,
   protection,
+  escapeLag,
   moveSpeed,
   escapeRecovery,
   moveScale,
@@ -64,6 +65,7 @@ function fighter(id, character) {
     vz: 0,
     safe: 0,
     escapeSafe: false,
+    escapeLag: 0,
     held: false,
     combo: 0,
     damage: 0,
@@ -136,6 +138,8 @@ class Battle {
   }
   start(f, key) {
     if (this.end || !f.hp || (this.frozenBy && f !== this.frozenBy)) return false;
+    // Check before character commands (including instant casts and held attacks).
+    if (f.escapeLag > 0 || f.a?.k === 'escape') return false;
     const special = f.character.command?.(this, f, key);
     if (special != null) return special;
     if (f.rising || f.forced || f.down) return false;
@@ -351,6 +355,7 @@ class Battle {
         f.safe = 0;
         f.escapeSafe = false;
         f.wake = protection;
+        f.escapeLag = escapeLag;
       }
       f.a = null;
     }
@@ -498,6 +503,8 @@ class Battle {
           if (!f.air) f.walk += 1.65 * moved;
         }
       }
+      // Spend the entire landing window on movement. Held input retries next tick.
+      if (f.escapeLag > 0) f.escapeLag = f.escapeLag <= dt + 1e-8 ? 0 : f.escapeLag - dt;
       this.attack(f, o, dt);
       if (this.frozenBy || f.character.isExclusive?.(f)) return;
       f.x = clamp(f.x, field.left, field.right);

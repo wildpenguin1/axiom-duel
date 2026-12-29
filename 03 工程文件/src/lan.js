@@ -15,6 +15,7 @@ function duelSignature(g) {
       Math.round(f.y * 100),
       Math.round(f.z * 100),
       f.a?.k,
+      Math.round(f.escapeLag * 120),
       f.cd.map((n) => Math.round(n * 120)),
       f.g,
       f.space,

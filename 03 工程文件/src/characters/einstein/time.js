@@ -1,6 +1,6 @@
 'use strict';
 const { field, clamp } = require('../../core/rules.js');
-const { mark, near, place, pos, unlock } = require('./common.js');
+const { mark, near, place, pos, unlock, rayDepth } = require('./common.js');
 const buffs = ['safe', 'wake', 'escapeSafe', 'chase', 'practiceArmor', 'dragTime', 'dragScale', 'seriesTicks', 'seriesDelay', 'surveySlow'];
 function save(f) {
   const state = { ...pos(f), hp: f.hp, mp: f.mp, cd: f.cd[0], escape: f.cd[2], left: 5 };
@@ -105,9 +105,9 @@ function normal(g, f, o, dt) {
   f.rays = f.rays.filter((r) => {
     if ((r.delay -= dt) > 0) return true;
     r.x += dt * 1060 * r.d;
-    g.strikeProps(f, (p) => near(p, r, 35, 61), r.damage, r);
+    g.strikeProps(f, (p) => near(p, r, 35, rayDepth), r.damage, r);
     if (
-      near(o, r, 35, 61) &&
+      near(o, r, 35, rayDepth) &&
       g.hurt(
         f,
         o,

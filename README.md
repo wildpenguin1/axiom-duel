@@ -4,6 +4,13 @@
 
 [当前版本](01%20当前版本/)　·　[历史版本](02%20历史版本/)　·　[工程文件](03%20工程文件/)　·　[测试记录](04%20测试记录/)　·　[项目资料](05%20项目资料/)
 
+# 0.14.5
+
+- 替身落地后的前 0.2 秒只能走位，保持无敌，不能普攻、放技能或开奥义。保持按住普攻会等到后摇结束再起手，保护总时长不变。
+- 缩窄五名角色普攻的纵向判定，远程普攻需要更精确地对线。保留正面距离、伤害和技能范围，同步调整人机出手判断。
+
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.14.5/AxiomDuel-0.14.5-android-47-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.14.5/AxiomDuel-0.14.5.1-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.14.5)
+
 # 0.14.4
 
 - 孟德尔的高茎皱粒、矮茎皱粒和奥义藤蔓均按抓取处理。缠绕期间对手无法替身，孟德尔和豌豆可以继续造成伤害。

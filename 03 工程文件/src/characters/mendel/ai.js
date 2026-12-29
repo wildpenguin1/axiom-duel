@@ -1,6 +1,7 @@
 'use strict';
 const { botDecision } = require('../../core/difficulty.js');
 const { tactics } = require('../../core/bot.js');
+const { depth } = require('./combo.js');
 const { near, capacity } = require('./garden.js');
 function plan(g, f, o, dt) {
   if (!botDecision(g, f, o, dt)) return;
@@ -21,7 +22,7 @@ function plan(g, f, o, dt) {
     go('ult')
   )
     return;
-  if (r < 218 && lane < 63 && !o.down && go('atk')) return;
+  if (r < 218 && lane <= depth && !o.down && go('atk')) return;
   if (
     f.stock &&
     f.plants.length < capacity &&
@@ -34,7 +35,7 @@ function plan(g, f, o, dt) {
     if (go('sow')) return;
   }
   f.dx = r > 130 ? Math.sign(o.x - f.x) : 0;
-  f.dy = lane > 30 ? Math.sign(o.y - f.y) : 0;
+  f.dy = lane > 16 ? Math.sign(o.y - f.y) : 0;
 }
 plan.avoid = (g, f, o) => {
   if (g.difficulty < 2 || f.stun || f.held || f.a || f.think > 0) return false;

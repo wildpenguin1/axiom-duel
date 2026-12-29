@@ -1,6 +1,6 @@
 'use strict';
 const { Armor } = require('../../core/rules.js');
-const { mark, near, place, fade } = require('./common.js');
+const { mark, near, place, fade, basicDepth, projectionDepth } = require('./common.js');
 const timeKit = require('./time.js'),
   spaceKit = require('./space.js'),
   domain = require('./domain.js');
@@ -85,7 +85,7 @@ function attack(g, f, o, dt) {
       const n = a.n,
         d = f.domain,
         p = d?.space ? d.avatar : f;
-      if (d && !d.space && n === 1 && !near(f, o, 150, 60)) {
+      if (d && !d.space && n === 1 && !near(f, o, 150, basicDepth)) {
         mark(f, 'thread', f, o);
         f.d = Math.sign(o.x - f.x) || f.d;
         place(f, o.x - f.d * 112, o.y);
@@ -94,8 +94,10 @@ function attack(g, f, o, dt) {
       const end = { x: p.x + p.d * (d?.space ? 222 : 152), y: p.y };
       mark(f, f.space ? 'edge' : 'arc', p, end, 0.18);
       const damage = [200, 225, 310, 290, 460][n - 1];
-      g.strikeProps(f, (q) => (q.x - p.x) * p.d >= -32 && near(p, q, d?.space ? 235 : 184, 75), damage);
-      if ((o.x - p.x) * p.d >= -32 && near(p, o, d?.space ? 235 : 184, 75)) {
+      const inside = (q) => (q.x - p.x) * p.d >= -32 &&
+        near(p, q, d?.space ? 235 : 184, d?.space ? projectionDepth : basicDepth);
+      g.strikeProps(f, inside, damage);
+      if (inside(o)) {
         if (d && !d.space) domain.accrue(f, o, Math.round(damage * 0.36));
         else
           g.hurt(f, o, damage, {

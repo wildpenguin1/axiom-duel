@@ -19,7 +19,7 @@ for(const id of [0,1]){
   p.cd=[0,0,0];assert(g.start(p,key));assert.equal(p.wake,0);assert.equal(p.safe,0);
   assert(g.hurt(o,p,80,{skill:true,high:true}));assert.equal(p.hp,maxHp-80);count++
  }
- for(const segment of [4,5,6])for(const [dist,y,hit] of [[-115,0,false],[160,31,false],[160,-31,false],[360,30,true],[361,0,false],[700,0,false],[220,0,true]]){
+ for(const segment of [4,5,6])for(const [dist,y,hit] of [[-115,0,false],[160,31,false],[160,-31,false],[360,30,false],[360,22,true],[360,-23,false],[361,0,false],[700,0,false],[220,0,true]]){
   const {g,p,o,tick}=duel(id);o.x=p.x+p.d*dist;o.y+=y;p.g=true;g.up(p);p.seq=segment-1;
   assert(g.start(p,'atk'));tick(19);assert.equal(o.hp,maxHp);assert.equal(g.shots.length,1);
   const shot=g.shots[0];assert.equal(shot.action.n,segment);

@@ -1,5 +1,6 @@
 'use strict';
 const { field, clamp, protectedNow, resists } = require('../../core/rules.js');
+const basicDepth = 36, projectionDepth = 30, rayDepth = 22;
 const pos = (f) => ({ x: f.x, y: f.y, d: f.d });
 const near = (a, b, x, y) => Math.abs(a.x - b.x) <= x && Math.abs(a.y - b.y) <= y;
 const place = (f, x, y) => {
@@ -41,4 +42,4 @@ function grab(g, f, o, damage, a, extra = {}) {
     !!o.hp
   );
 }
-module.exports = { pos, near, place, mark, fade, lock, unlock, grab };
+module.exports = { basicDepth, projectionDepth, rayDepth, pos, near, place, mark, fade, lock, unlock, grab };

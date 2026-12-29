@@ -13,7 +13,7 @@ const { tactics } = require('../../core/bot.js');
 const { botDecision } = require('../../core/difficulty.js');
 const {
   classic,
-  gravity: { airShot, meteor },
+  gravity: { airShot, meteor, basic: gravityBasic },
 } = require('./config.js');
 const { cost } = require('./skills.js');
 module.exports = function planNewton(game, f, o, dt) {
@@ -157,7 +157,8 @@ module.exports = function planNewton(game, f, o, dt) {
       abs(f.y - w.y) < w.depth + 4 &&
       (f.x - w.x) * w.d > w.front,
   );
-  const canJab = !o.air && r < (f.g ? 245 : 147) && lane < 53;
+  const jabDepth = (f.g ? gravityBasic : classic.basic).depth;
+  const canJab = !o.air && r < (f.g ? 245 : 147) && lane <= jabDepth;
   const slip = () => {
     walk(0, o.y + side * 132);
     if (go('dodge')) {
@@ -318,7 +319,7 @@ module.exports = function planNewton(game, f, o, dt) {
       go('one');
       return;
     }
-    if (!armor && lane < 53 && r < gap + 30) {
+    if (!armor && lane <= jabDepth && r < gap + 30) {
       go('atk');
       return;
     }

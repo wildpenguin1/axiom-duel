@@ -1,6 +1,7 @@
 'use strict';
 const { botDecision, abilityRoll } = require('../../core/difficulty.js');
 const { field, protectedNow, resists, clamp } = require('../../core/rules.js');
+const { basicDepth, projectionDepth, rayDepth } = require('./common.js');
 const { tactics } = require('../../core/bot.js');
 
 // The stopped world does not advance g.t, so use the domain's own clock.
@@ -59,7 +60,7 @@ function project(g, f, o) {
     if (!cross || forward < -56) f.dx = side;
     return;
   }
-  if (gap < 212 && lane < 70 && (!cross || o.held || forward < 0)) use('atk');
+  if (gap < 212 && lane <= projectionDepth && (!cross || o.held || forward < 0)) use('atk');
 }
 function plan(g, f, o, dt) {
   if (f.a?.k === 'twins' || f.a?.k === 'bridge' || f.domain?.charging != null) return;
@@ -99,7 +100,7 @@ function plan(g, f, o, dt) {
   const aimY = o.y + o.vy * lead * 0.17;
   const targetX = o.x + o.vx * lead * 0.26;
   const punish = o.stun || o.a?.done || o.escapeSpent;
-  const near = r < 177 && lane < 68;
+  const near = r < 177 && lane <= basicDepth;
   walk(r > 119 ? dir : 0, aimY);
 
   if (team.cheap && near && !resists(o, {}) && use('atk')) return;
@@ -130,7 +131,7 @@ function plan(g, f, o, dt) {
       if (use('one')) return;
       f.oneHeld = false;
     }
-    if (f.elder && expert && lane < 54 && r < 425 && (!o.moving || punish) && use('atk')) return;
+    if (f.elder && expert && lane <= rayDepth && r < 425 && (!o.moving || punish) && use('atk')) return;
     if (f.young?.back && expert && !near) walk(dir, o.y + (o.y - f.young.y) * 0.45);
   } else {
     const doors = f.gates;

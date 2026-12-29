@@ -44,7 +44,7 @@ const series = {
   confirmReach: 570,
   depth: 80,
 };
-const normal = { melee: 192, ruler: 61, ranged: 478, returnReach: 284, returnGap: 108 };
+const normal = { depth: 36, rangedDepth: 22, melee: 192, ruler: 61, ranged: 478, returnReach: 284, returnGap: 108 };
 const strikes = [
   { len: 0.3, hits: [0.13], power: 205 },
   { len: 0.36, hits: [0.105, 0.22], power: 124 },

@@ -4,7 +4,7 @@ const { protectedNow, resists } = require('../../core/rules.js');
 const { tactics } = require('../../core/bot.js');
 const { covered, ready } = require('./survey.js');
 const { reach } = require('./summation.js');
-const { sum, series } = require('./config.js');
+const { sum, series, normal } = require('./config.js');
 function plan(g, f, o, dt) {
   if (f.a?.k !== 'curve') f.hold = false;
   if (!botDecision(g, f, o, dt)) return;
@@ -44,7 +44,8 @@ function plan(g, f, o, dt) {
     if (go('two')) return;
     f.hold = false;
   }
-  if (team.cheap && lane < 55 && !o.air && r < 185 && go('atk')) return;
+  const depth = f.count >= series.unit * 3 ? normal.rangedDepth : normal.depth;
+  if (team.cheap && lane <= depth && !o.air && r < 185 && go('atk')) return;
   const [a, b] = f.nodes;
   if (
     ready(f) &&
@@ -54,7 +55,7 @@ function plan(g, f, o, dt) {
   ) {
     if (go('one')) return;
   }
-  if (!o.air && lane < 50 && r < (f.count >= 75 ? 440 : 245) && (!resists(o, {}) || o.stun)) {
+  if (!o.air && lane <= depth && r < (f.count >= 75 ? 440 : 245) && (!resists(o, {}) || o.stun)) {
     go('atk');
     return;
   }

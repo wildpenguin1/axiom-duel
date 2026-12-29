@@ -77,7 +77,7 @@ function planHorizon(g, f, o, dt) {
     return;
   }
   const threat = o.a?.k;
-  if (team.cheap && r < 230 && lane < 46 && !resists(o, {}) && go('atk')) return;
+  if (team.cheap && r < 230 && lane <= pulse.depth && !resists(o, {}) && go('atk')) return;
   if (g.difficulty >= 2) {
     // Cover an approach with a local well, then circle off the lane of a twin or pull.
     const closing = o.vx * d < -160 && lane < 80;
@@ -103,7 +103,7 @@ function planHorizon(g, f, o, dt) {
       (threat === 'horizon' && o.a.t > 0.2 && !o.a.missed && lane < 70 && r < 770)) &&
     abilityRoll(g.level.defend)
   ) {
-    if (threat === 'charge' && r < 215 && lane < 45 && o.a.t > 0.08 && g.difficulty >= 2) {
+    if (threat === 'charge' && r < 215 && lane <= pulse.depth && o.a.t > 0.08 && g.difficulty >= 2) {
       go('atk');
       return;
     }
@@ -206,7 +206,7 @@ function planHorizon(g, f, o, dt) {
     walk(-d, hs[0].y);
     return;
   }
-  if (lane < 46 && r < 233 && !resists(o, {}) && (!o.air || f.seq >= 2)) {
+  if (lane <= pulse.depth && r < 233 && !resists(o, {}) && (!o.air || f.seq >= 2)) {
     go('atk');
     return;
   }

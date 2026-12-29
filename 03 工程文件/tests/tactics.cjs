@@ -18,11 +18,11 @@ for(const gravity of [true,false]){
    g.input(f,button);assert.equal(f.a.k,'escape');assert.equal(f.queue,0)
   }
   run(.16);assert(!f.a&&f.wake>.71);
-  assert(g.start(f,'atk'));assert.equal(f.safe,0);assert(!f.escapeSafe&&!f.wake);
+  assert(!g.start(f,'atk'));run(.2);assert(g.start(f,'atk'));assert.equal(f.safe,0);assert(!f.escapeSafe&&!f.wake);
  });
  scenario('holding attack through escape respects lock',({g,p,run})=>{
   p.g=gravity;p.stun=.25;p.auto=true;g.start(p,'dodge');
-  run(.56);assert.equal(p.a.k,'escape');run(.05);assert.equal(p.a.k,'atk');assert(!p.safe)
+  run(.56);assert.equal(p.a.k,'escape');run(.05);assert(!p.a&&p.escapeLag);run(.2);assert.equal(p.a.k,'atk');assert(!p.safe)
  });
  scenario('bot respects wake-up and down',({p,b,decide})=>{
   b.g=gravity;b.mp=4;p.down=.32;decide();assert(!b.a&&b.dx>0);
@@ -31,7 +31,7 @@ for(const gravity of [true,false]){
  });
 }
 scenario('escape into shift retains transformation protection',({g,p,run})=>{
- p.hp=3760;p.mp=3;p.stun=.55;g.start(p,'dodge');run(.6);assert(g.start(p,'ult'));assert(p.safe>2)
+ p.hp=3760;p.mp=3;p.stun=.55;g.start(p,'dodge');run(.6);assert(!g.start(p,'ult'));run(.2);assert(g.start(p,'ult'));assert(p.safe>2)
 });
 scenario('hold escape for a string',({b,decide})=>{
  b.stun=.4;b.combo=1;b.damage=90;decide();assert(!b.a&&b.mp===2);

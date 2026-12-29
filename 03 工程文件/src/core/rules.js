@@ -4,7 +4,8 @@ const clamp = (v, l, h) => Math.max(l, Math.min(h, v)),
 const field = { width: 1800, left: 62, right: 1738, top: 430, bottom: 650 };
 const maxHp = 13000,
   dodgeCD = 10,
-  protection = 0.75;
+  protection = 0.75,
+  escapeLag = 0.2; // First part of the existing post-substitution protection.
 const moveSpeed = { x: 490, y: 280 };
 const escapeRecovery = (f) => f.a?.k === 'escape' && f.a.t >= f.a.at;
 const moveScale = (f) =>
@@ -69,6 +70,7 @@ module.exports = {
   maxHp,
   dodgeCD,
   protection,
+  escapeLag,
   moveSpeed,
   escapeRecovery,
   moveScale,

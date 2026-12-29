@@ -54,7 +54,7 @@ function progress(a, i) {
 // Projection uses the same vertices as the artwork, including the two distinct compass arcs.
 function contact(a, i, f, o) {
   const dx = (o.x - f.x) * f.d;
-  if (Math.abs(f.y - o.y) > (a.melee ? 75 : 65)) return false;
+  if (Math.abs(f.y - o.y) > (a.melee ? normal.depth : normal.rangedDepth)) return false;
   if (!a.melee && (dx < 0 || dx > a.range)) return false;
   const x = dx - a.center;
   const pts = diagrams[a.n - 1][i];

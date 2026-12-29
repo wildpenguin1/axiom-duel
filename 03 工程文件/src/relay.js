@@ -167,7 +167,7 @@ function beginResolve() {
   for (const f of game.f) {
     f.moving = f.auto = f.phased = false;
     f.held = f.sling = f.locked = null;
-    f.safe = f.wake = f.escapeSafe = f.rising = 0;
+    f.safe = f.wake = f.escapeSafe = f.rising = f.escapeLag = 0;
   }
   loser.a = null;
   loser.stun = 1;

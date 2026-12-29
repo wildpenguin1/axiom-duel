@@ -6,7 +6,7 @@ module.exports = {
     moveScale: 0.6,
     damage: [110, 118, 142, 204],
     range: [244, 258, 280, 317],
-    depth: 49,
+    depth: 26,
     duration: [0.31, 0.32, 0.36, 0.49],
     start: [0.1, 0.12, 0.14, 0.18],
     launch: [0, 0, 440, 540],

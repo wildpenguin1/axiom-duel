@@ -27,11 +27,11 @@ for(let id of [0,1])for(let gravity of [true,false])for(let perfect of [false,tr
 }
 {
  const {g,f,o,frames}=setup(0,false,130);f.stun=.8;g.start(f,'dodge');frames(70);
- assert(!f.a&&f.wake>.74);g.start(f,'atk');frames(14);assert.equal(o.hp,12910);assert.equal(f.wake,0);checks++
+ assert(!f.a&&f.wake>.74);assert(!g.start(f,'atk'));frames(24);assert(g.start(f,'atk'));frames(14);assert.equal(o.hp,12910);assert.equal(f.wake,0);checks++
 }
 {
- const {g,f,o,frames}=setup(0,false,370);f.stun=.3;g.start(f,'dodge');frames(80);
- g.start(f,'atk');assert.equal(f.wake,0);assert(g.hurt(o,f,20));checks++
+ const {g,f,o,frames}=setup(0,false,370);f.stun=.3;g.start(f,'dodge');frames(94);
+ assert(g.start(f,'atk'));assert.equal(f.wake,0);assert(g.hurt(o,f,20));checks++
 }
 {
  const {g,f,o,frames}=setup(1,true,186);o.g=true;g.start(o,'one');frames(20);g.start(f,'dodge');frames(18);
