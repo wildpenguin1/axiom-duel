@@ -1,6 +1,6 @@
 'use strict';
 const { moves, slot, state } = require('./forms.js');
-const { draw } = require('./motion.js');
+const { draw, companions } = require('./motion.js');
 const recasts = {
   perch: [1, '下砸'],
   eagle: [2, '扑击'],
@@ -99,6 +99,8 @@ const guide = [
 ];
 module.exports = {
   draw,
+  companions,
+  camera: (f) => (f.a?.k === 'swoop' ? { wide: true, topY: f.y - f.z - 384 } : undefined),
   ...require('./effects.js'),
   ...require('./cutscene.js'),
   icon,

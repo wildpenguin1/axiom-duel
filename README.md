@@ -4,6 +4,14 @@
 
 [当前版本](01%20当前版本/)　·　[历史版本](02%20历史版本/)　·　[工程文件](03%20工程文件/)　·　[测试记录](04%20测试记录/)　·　[项目资料](05%20项目资料/)
 
+# 0.16.1
+
+- 达尔文动物第四阶普攻改用带金雕翼羽的拳击动作。连续第四拳上勾，重置拳序后平打，犀角冲撞保留在一技能。
+- 鹰击时双脚化为鹰爪，展翼、扑抓、扣肩升空和俯冲分段演出。按六名角色的受击姿势校准抓取位置。
+- 植物路线的菌丝从脚下分枝延展，沿途长出菌簇，孢子随风散开。技能范围、减速、伤害和冷却不变。
+
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.16.1/AxiomDuel-0.16.1-android-54-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.16.1/AxiomDuel-0.16.1.1-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.16.1)
+
 # 0.16.0
 
 - 新增达尔文。每轮开场用一技能选动物、二技能选植物。3v3 连胜保留演化阶数，可以换路线。

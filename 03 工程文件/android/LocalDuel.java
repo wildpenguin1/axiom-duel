@@ -9,7 +9,7 @@ import java.util.concurrent.*;
 // No Android dependencies: the same wire implementation runs in the loopback tests.
 public final class LocalDuel {
     private static final int PORT = 39420, BEACON = PORT + 1, MAX = 1024;
-    private static final String VERSION = "AXIOM-0160";
+    private static final String VERSION = "AXIOM-0161";
     private final BlockingQueue<String> events = new ArrayBlockingQueue<>(128);
     private final BlockingQueue<String> output = new ArrayBlockingQueue<>(64);
     private volatile boolean closed;

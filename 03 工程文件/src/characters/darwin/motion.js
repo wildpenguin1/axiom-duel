@@ -2,6 +2,26 @@
 // The atlas uses variable-width silhouettes. Keep the ground and pelvis pinned
 // even when a wing, a spear or an open jaw extends outside the column.
 const frames = {
+  // Each new set has its own pixels-per-world-unit ratio. Pin the feet to the floor.
+  Plume: [
+    [73, 65, 427, 494, 236],
+    [574, 26, 953, 493, 750],
+    [1082, 16, 1470, 493, 1270],
+    [58, 520, 461, 1006, 236],
+    [542, 545, 985, 1006, 738],
+    [1081, 557, 1471, 1006, 1272],
+  ],
+  Talon: [
+    [63, 115, 334, 403, 207],
+    [447, 2, 753, 396, 595],
+    [811, 60, 1251, 385, 1028],
+    [22, 416, 341, 762, 185],
+    [370, 455, 819, 750, 581],
+    [829, 447, 1245, 817, 1048],
+    [36, 805, 373, 1224, 201],
+    [377, 876, 841, 1225, 615],
+    [923, 806, 1138, 1240, 1010],
+  ],
   Stride: [
     [29, 30, 282, 408, 153],
     [352, 24, 595, 408, 472],
@@ -75,6 +95,8 @@ const frames = {
 };
 // Clip adjacent pieces in the few overlapping bounding boxes.
 const cutouts = {
+  Talon5: [[908, 794, 172, 32]],
+  Talon8: [[1098, 798, 52, 28]],
   Strike2: [[960, 330, 30, 92]],
   Strike3: [[951, 79, 26, 53]],
   Beast0: [[300, 245, 20, 90]],
@@ -95,11 +117,12 @@ const cutouts = {
   Grove10: [[646, 850, 48, 94]],
   Tools9: [[597, 1159, 14, 27]],
 };
+const scale = { Plume: 0.431, Talon: 0.544, Grove: 0.577, Beast: 0.577 };
 function pose(name, i, x, y, d = 1, size = 1, angle = 0) {
   const [l, t, r, b, p] = frames[name][i],
     w = r - l + 5,
     h = b - t + 5;
-  const s = (name === 'Grove' || name === 'Beast' ? 0.577 : 0.526) * size;
+  const s = (scale[name] ?? 0.526) * size;
   c.save();
   c.translate(x, y);
   c.rotate(angle);
@@ -113,6 +136,60 @@ function pose(name, i, x, y, d = 1, size = 1, angle = 0) {
   }
   c.drawImage(images['da' + name], l - 2, t - 2, w, h, l - p - 2, t - b - 2, w, h);
   c.restore();
+}
+// Evolution and combo count advance independently. A reset can put any punch in phase IV.
+function featherPunch(f, a) {
+  const j = a.t - a.at;
+  const upper = a.n === 4;
+  if (a.n === 5 && j > 0.012) return pose('Strike', j < 0.115 ? 11 : 4, f.x, f.y - f.z, f.d);
+  const frame =
+    j < -0.092 ? 0 : j < -0.04 ? 1 : j < -0.014 ? 2 : j < 0.079 ? (upper ? 3 : 4) : j < 0.117 ? 2 : 5;
+  pose('Plume', frame, f.x, f.y - f.z, f.d);
+}
+function hovering(f) {
+  const a = f.a,
+    t = a.t;
+  const beat = (t - 0.065) * 2.25;
+  const i = t < 0.065 || a.len - t < 0.085 ? 0 : [1, 3, 2, 2, 3, 1][Math.floor(beat * 6) % 6];
+  pose('Talon', i, f.x, f.y - f.z - (i ? 5 * Math.sin(beat * tau) : 0), f.d);
+}
+function gripping(f) {
+  return f.a?.k === 'swoop' && f.a.caught != null && f.grasp?.kind === 'talon';
+}
+// Keep the talons in front of both shoulders independent of P1/P2 paint order.
+// The anchor is visual only. Never move a hitbox to match an atlas pivot.
+// Rearward lean and shoulder height of the held poses, in arena units.
+const contacts = {
+  newton: [46, 122],
+  hawking: [55, 126],
+  mendel: [34, 118],
+  darwin: [25, 99],
+  einstein: [49, 119],
+  gauss: [20, 151],
+};
+function companions(f, add) {
+  if (!gripping(f)) return;
+  const o = game.f[1 - f.id],
+    elapsed = f.a.t - f.a.caught;
+  add(Math.max(f.y, o.y) + 0.1, () => {
+    const lock = Math.min(1, elapsed / 0.085);
+    const [lean, shoulder] = contacts[o.character.id] || [24, 128];
+    const base = o.y - o.z - shoulder;
+    const x = o.x - o.d * lean * lock;
+    const y = (f.y - f.z) * (1 - lock) + base * lock;
+    if (elapsed < 0.046) pose('Talon', 5, x - 70 * f.d, y, f.d);
+    else pose('Talon', elapsed < 0.135 ? 6 : elapsed < 0.315 ? 7 : elapsed < 0.59 ? 6 : 8, x, y, f.d);
+  });
+}
+function swoop(f) {
+  const a = f.a,
+    t = a.t;
+  if (gripping(f)) return;
+  if (a.done) {
+    const left = a.len - t;
+    return left > 0.083 ? pose('Talon', 0, f.x, f.y, f.d) : pose('Plume', 0, f.x, f.y, f.d);
+  }
+  pose('Talon', t < 0.052 ? 3 : t < 0.145 ? 4 : 5, f.x, f.y - f.z, f.d);
 }
 function draw(f) {
   const a = f.a,
@@ -142,12 +219,13 @@ function draw(f) {
       : show('Stride', [0, 1, 2, 3, 2, 1][Math.floor(game.t * 3) % 6], 1.6 * Math.sin(game.t * 3));
   if (k === 'atk') {
     if (t < a.approach) return f.flora ? leaf(2) : run();
+    if (!f.flora && a.phase === 4) return featherPunch(f, a);
     const j = t - a.at;
     if (j < -0.06) return hand([1, 4, 0, 8, 10][a.n - 1]);
     if (j > 0.132) return hand(a.n === 5 ? 4 : 3);
     if (a.phase === 5) return f.flora ? leaf(9) : tool(j > 0.08 ? 3 : 2);
     if (a.phase > 1 && j >= -0.028)
-      return f.flora ? leaf([2, 3, 5][a.phase - 2]) : beast([0, 4, 7][a.phase - 2]);
+      return f.flora ? leaf([2, 3, 5][a.phase - 2]) : beast([0, 4][a.phase - 2]);
     return hand([2, 5, 6, 9, 11][a.n - 1]);
   }
   switch (k) {
@@ -184,9 +262,9 @@ function draw(f) {
     case 'rhino':
       return beast(a.done ? 7 : 6);
     case 'eagle':
-      return beast(t < 0.065 ? 8 : 9, 6 * Math.sin(t * 16));
+      return hovering(f);
     case 'swoop':
-      return beast(a.done ? 8 : a.caught ? (t - a.caught < 0.52 ? 9 : 11) : 10);
+      return swoop(f);
     case 'fire':
       return tool(a.i === 0 ? 4 : a.i === 1 ? (t < a.at ? 5 : 6) : 7);
     case 'throw':
@@ -194,7 +272,7 @@ function draw(f) {
     case 'virus':
       return hand(t < a.at ? 5 : 6);
     case 'select':
-      return f.flora ? leaf(1) : beast(a.retry ? 10 : 6);
+      return f.flora ? leaf(1) : a.retry ? show('Talon', 4) : beast(6);
     case 'origin':
       return leaf(11);
     default:
@@ -210,4 +288,5 @@ module.exports = {
     c.restore();
   },
   pose,
+  companions,
 };

@@ -76,7 +76,7 @@ function cutscene(t) {
   }
   if (t > 0.62) possibilities(t, flora);
   if (t > 0.9 && t < 2.92) {
-    const pool = flora ? [2, 4, 5, 9] : [1, 4, 7, 10];
+    const pool = flora ? [2, 4, 5, 9] : [1, 4, 7, 4];
     for (let i = 0; i < 4; i++) {
       const u = unit((t - 0.9 - 0.345 * i) / 0.18),
         x = 167 + i * 312;
@@ -88,7 +88,8 @@ function cutscene(t) {
       const r = 130 * u;
       ring(x, 303, r, r, active ? col : '#91b6bc', 2, '#062125cf');
       c.clip();
-      pose(flora ? 'Grove' : 'Beast', pool[i], x - 18, 404, 1, 1.18);
+      if (!flora && i === 3) pose('Talon', pool[i], x - 26, 404, 1, 1.08);
+      else pose(flora ? 'Grove' : 'Beast', pool[i], x - 18, 404, 1, 1.18);
       c.restore();
     }
   }

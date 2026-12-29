@@ -53,6 +53,24 @@ function trace(p, color) {
   c.translate(p.x, p.y - p.z);
   c.scale(p.d, 1);
   c.globalAlpha *= 1 - u * u;
+  if (p.kind === 'swipe' && p.phase === 4 && color === sun) {
+    for (let i = 0; i < 3; i++) {
+      const r = p.w - 10 * i,
+        reach = r * (1 - u * 0.12);
+      const up = p.n === 4;
+      ribbon(
+        39 + 56 * u,
+        -137 + i * 9,
+        reach,
+        up ? -206 + i * 9 : -154 + i * 7,
+        up ? -34 : 8,
+        8 - i * 2,
+        i === 0 ? '#fffadc' : sun,
+      );
+    }
+    c.restore();
+    return;
+  }
   switch (p.kind) {
     case 'burst':
     case 'spark':
@@ -163,42 +181,7 @@ function thing(p) {
   }
   c.restore();
 }
-function net(m) {
-  c.save();
-  c.beginPath();
-  c.rect(field.left, field.top, field.right - field.left, field.bottom - field.top);
-  c.clip();
-  c.translate(m.x, m.y);
-  c.globalAlpha *= Math.min(1, m.left * 2);
-  rect(-m.w, -m.h, 2 * m.w, 2 * m.h, '#18593b40');
-  c.beginPath();
-  c.rect(-m.w, -m.h, m.w * 2, m.h * 2);
-  c.clip();
-  for (let j = -Math.ceil(m.w / 84); j <= m.w / 84; j++) {
-    for (let k = -1; k < 2; k++) {
-      const x = j * 84 + 17 * Math.sin(j + 3 * k),
-        y = k * 68 + 17 * Math.cos(j + k);
-      for (let i = 0; i < 7; i++) {
-        const u = i * 2.4,
-          dx = Math.cos(u) * 96,
-          dy = Math.sin(u) * 57;
-        path(
-          [
-            [x, y],
-            [x + dx * 0.28, y + dy * 0.6],
-            [x + dx * 0.56, y + dy * 0.44],
-            [x + dx, y + dy],
-          ],
-          null,
-          '#e9ffce91',
-          1.35,
-        );
-      }
-      ring(x, y, 5, 3, mint, 1, '#fffeda');
-    }
-  }
-  c.restore();
-}
+const { net, mushrooms } = require('./mycelium.js');
 function behind(f) {
   const a = f.a;
   if (f.net) net(f.net);
@@ -225,6 +208,7 @@ function props(f, add) {
   const a = f.a,
     o = game.f[1 - f.id],
     col = f.flora ? mint : sun;
+  if (f.net) mushrooms(f.net, add);
   for (const p of f.things) add(p.y + 0.5, () => thing(p));
   const tree = f.follow[1];
   if (tree?.k === 'fall') add(tree.y, () => thing(tree));
@@ -253,7 +237,12 @@ function props(f, add) {
       ring(x, f.y - 52, 31, 31, '#93c33b', 11);
     }
     if (a.k === 'select' && a.head && f.flora) grass(a.head.x, a.head.y, 86, 185, a.t);
-    if (['rhino', 'swoop', 'drift', 'dive', 'fin'].includes(a.k) && !a.done && a.t > 0.05) {
+    if (
+      ['rhino', 'swoop', 'drift', 'dive', 'fin'].includes(a.k) &&
+      a.caught == null &&
+      !a.done &&
+      a.t > 0.05
+    ) {
       for (let i = 0; i < 6; i++)
         ribbon(f.x - f.d * 141, f.y - f.z - 15 * i, f.x, f.y - f.z - 13 * i, 15, 6, '#ffeca38a');
     }
