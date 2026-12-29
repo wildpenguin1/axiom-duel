@@ -21,12 +21,16 @@ function match(evo = 1, flora = false, r = 85) {
   assert(!g.start(a, 'atk'));
   assert(!g.start(a, 'ult'));
   assert(g.start(a, 'two'));
-  assert(!a.flora);
-  g.tick(0.1);
-  assert.equal(g.t, 0);
-  assert(!g.start(a, 'one'));
+  assert(a.flora && !a.selecting && b.selecting);
+  const before = b.x;
+  b.dx = -1;
+  g.bot = false;
+  g.tick(1 / 120);
+  assert(g.t > 0 && b.x < before);
+  assert(g.start(a, 'atk'));
+  assert(g.start(b, 'dodge'));
   assert(g.start(b, 'one'));
-  assert(!g.choosing && a.flora && !b.flora);
+  assert(!b.selecting && a.flora && !b.flora);
   assert.equal(a.cd[1], 0);
   const relay = new Relay(
     [
@@ -49,6 +53,57 @@ function match(evo = 1, flora = false, r = 85) {
   h.start(h.f[0], 'one');
   assert.equal(slot(h.f[0]), 3);
 }
+{
+  const { g, f, o, run } = match();
+  g.prepareChoices();
+  f.mp = 4;
+  g.input(f, 'atk');
+  g.input(f, 'ult');
+  assert(!f.auto && !f.a && !f.queue);
+  assert(g.hurt(o, f, 100, { exact: true }));
+  assert.equal(f.hp, maxHp - 100);
+  assert(g.start(f, 'dodge'));
+  assert.equal(f.mp, 3);
+  run(1);
+  assert(f.selecting);
+  assert(g.start(f, 'two'));
+  assert(f.flora && !f.selecting && !f.a && !f.cd[1]);
+}
+// Render the skill without an opponent in range. A skill has no basic form or punch index.
+{
+  const { props } = require('../src/characters/darwin/effects.js');
+  const noop = () => {};
+  global.c = {
+    save: noop,
+    restore: noop,
+    translate: noop,
+    scale: noop,
+    beginPath: noop,
+    moveTo: noop,
+    quadraticCurveTo: noop,
+    fill: noop,
+    globalAlpha: 1,
+  };
+  global.white = '#fff';
+  try {
+    for (const [phase, flora] of [
+      [1, false],
+      [1, true],
+      [2, false],
+    ]) {
+      const { g, f, cast, run } = match(phase, flora, 490);
+      global.game = g;
+      cast('two');
+      for (let t = 0; t < 100 && !f.tracesD.length; t++) run(1 / 120);
+      assert(f.tracesD.length);
+      props(f, (_, draw) => draw());
+    }
+  } finally {
+    delete global.game;
+    delete global.c;
+    delete global.white;
+  }
+}
 for (const flora of [false, true]) {
   for (let n = 1; n <= 3; n++)
     for (let phase = 1; phase <= 5; phase++)
@@ -68,7 +123,7 @@ for (const flora of [false, true]) {
         assert.equal(o.hp < maxHp, range === 85, [n, phase, flora]);
         assert(f.cd[0] > 3);
       }
-  for (const n of [1, 2])
+  for (const n of [1, 2, 3])
     for (const gap of [17, 18, 60]) {
       const { f, run, cast, g } = match(3, flora, 490);
       f.seq = n - 1;
@@ -79,8 +134,8 @@ for (const flora of [false, true]) {
       run(gap / 120);
       g.input(f, 'atk');
       run(0.075);
-      assert.equal(f.seq, gap >= 18 ? 1 : n + 1, [n, gap, f.attackGap]);
-      assert.equal(f.evo, 3);
+      assert.equal(f.seq, gap >= 18 ? 1 : Math.min(3, n + 1), [n, gap, f.attackGap]);
+      assert.equal(f.evo, n === 3 ? 4 : 3);
     }
   {
     const { f, o, g, cast, run } = match(4, flora);
@@ -93,6 +148,27 @@ for (const flora of [false, true]) {
     assert.equal(f.evo, 4);
     cast('atk');
     assert.equal(f.a.n, 1);
+  }
+  // With no victim in range even the ranged finisher must advance exactly once.
+  {
+    const { f, run } = match(1, flora, 520);
+    f.auto = true;
+    for (const [i, phase] of [1, 1, 1, 2, 3, 4, 5, 1, 2, 3, 4, 5, 1].entries()) {
+      for (let t = 0; t < 85 && !f.a?.fired; t++) run(1 / 120);
+      assert(f.a?.fired);
+      assert.equal(f.a.phase, phase);
+      assert.equal(f.a.n, Math.min(i + 1, 3));
+      assert.equal(f.evo, i < 2 ? 1 : (phase % 5) + 1);
+      for (let t = 0; t < 85 && f.a?.fired; t++) run(1 / 120);
+    }
+    f.auto = false;
+    run(0.7);
+    const before = f.evo;
+    assert.equal(f.seq, 3);
+    f.auto = true;
+    run(0.19);
+    assert.equal(f.seq, 1);
+    assert.equal(f.evo, before);
   }
   // Edge of the opener must still connect on the next two strikes.
   for (let phase = 1; phase <= 5; phase++) {
@@ -119,7 +195,7 @@ for (const flora of [false, true]) {
   const { g, f, o, run, cast } = match(1, flora);
   f.auto = true;
   for (let i = 0; i < 1320 && !o.down; i++) run(1 / 120);
-  assert.equal(o.combo, 30);
+  assert.equal(o.combo, 12);
   assert(o.down);
   for (const range of [82, 355]) {
     const { g, f, o, run, cast } = match(5, flora, range);

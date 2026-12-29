@@ -9,7 +9,7 @@ const recasts = {
   fern: [1, '回卷'],
 };
 function names(f) {
-  if (f.selecting || f.pendingRoute) return ['演化', '动物', '植物', '天择'];
+  if (f.selecting) return ['演化', '动物', '植物', '天择'];
   const [, , x, y] = moves[slot(f)],
     n = ['演化', x, y, f.follow[2] ? '再择' : '天择'];
   for (const q of f.follow) {
@@ -41,7 +41,7 @@ function icon(f, i, r) {
   );
 }
 function badge(f, r, i) {
-  if (f.selecting || f.pendingRoute) return;
+  if (f.selecting) return;
   const recast = recasts[f.a?.k]?.[0] === i;
   const left = recast ? 1 - f.a.t / f.a.len : i === 2 && f.kelp ? f.kelp / 2.5 : 0;
   if (left > 0) ring(0, 0, r + 2, r + 2, '#acff96', 4, null, -pi / 2, left * tau);
@@ -72,7 +72,7 @@ function practice(flora, evo, end = false) {
 }
 const guide = [
   [
-    '每回合开场选路线。连到第三拳才进化，挥空也算。松手满 0.15 秒重回第一拳。',
+    '每回合开场选路线。从第三拳起每拳进化，挥空也算。松手满 0.15 秒重回第一拳。',
     ['生生不息', '五阶循环', '第五阶远射可接回近战。同一连段第二次远射命中后击倒。'],
     ['趋化', '一技能共用 6 秒', '向前冲撞，向后退步留菌群。开场按此键选动物。'],
     ['寄生', '二技能共用 8 秒', '掌击留印。下一拳拉近对手，或抵消对方半拳伤害与硬直。开场选植物。'],
@@ -118,8 +118,8 @@ module.exports = {
   guide,
   preview: (i) => ({ ...state(), flora: i === 2, evo: i ? 5 : 1 }),
   pauseGuide: [
-    ['选路', '开场一技能选动物，二技能选植物。'],
-    ['演化', '第三拳切阶。停手 0.15 秒重置拳序，保留当前阶。'],
+    ['选路', '一技能选动物，二技能选植物。选路前可走位、闪避和替身。'],
+    ['演化', '第三拳起每拳切阶。停手满 0.15 秒重置拳序，保留当前阶。'],
     ['天择', '落空后可补抓一次。动物再次扑击，植物沿根脉回收。'],
   ],
   training: [

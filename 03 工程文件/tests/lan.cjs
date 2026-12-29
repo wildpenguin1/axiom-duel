@@ -65,6 +65,25 @@ function clients(teams) {
   }
   return sides;
 }
+// Choosing cannot swallow directional input, a dodge, or the other side's attacks.
+{
+  const peers = clients([['darwin'], ['darwin']]);
+  for (const { game, lan } of peers) {
+    game.prepareChoices(true);
+    const [a, b] = game.f;
+    const x = b.x;
+    lan.apply(a, [0, 0, 12, 12], 0);
+    lan.apply(b, [-127, 0, 0, 3], 0);
+    game.tick(1 / 120);
+    assert(a.flora && !a.a && !a.cd[1]);
+    assert(b.x < x && b.selecting && !b.a && !b.auto);
+    lan.apply(a, [0, 0, 0], 1);
+    lan.apply(b, [0, 0, 4, 11], 1);
+    assert.equal(a.a.k, 'atk');
+    assert.equal(b.a.k, 'dodge');
+    assert(!b.selecting && !b.flora);
+  }
+}
 for (let i = 0; i < heroes.length; i++)
   for (let j = 0; j < heroes.length; j++) {
     const sides = clients([[heroes[i]], [heroes[j]]]);

@@ -39,7 +39,7 @@ module.exports = function (g, f, o, dt) {
   if (
     !o.down &&
     y <= 24 &&
-    ((f.seq === 2 && f.chain && f.evo === 5 && x <= 360) || (f.link && o.stun)) &&
+    ((f.seq >= 2 && f.chain && f.evo === 5 && x <= 360) || (f.link && o.stun)) &&
     go('atk')
   )
     return;

@@ -3,12 +3,12 @@ const { slot, stages, moves } = require('./forms.js');
 function progress(f) {
   const a = f.a;
   if (f.attackGap >= 0.15 || f.stun || f.down || f.held) return 0;
-  if (a?.k === 'atk') return (a.n - 1 + Number(!!a.fired)) % 3;
-  return f.chain ? f.seq % 3 : 0;
+  if (a?.k === 'atk') return a.flowing ? 3 : a.n - 1 + Number(!!a.fired);
+  return f.chain ? f.seq : 0;
 }
 module.exports = function cycle() {
   const f = game.f[localSide()];
-  if (f.character.id !== 'darwin' || game.choosing || intro || game.end) return;
+  if (f.character.id !== 'darwin' || f.selecting || intro || game.end) return;
   const active = f.evo || 1,
     count = progress(f),
     color = f.flora ? '#9ef5ad' : '#ffcd6f';

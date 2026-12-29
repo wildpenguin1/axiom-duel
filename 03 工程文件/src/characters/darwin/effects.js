@@ -103,7 +103,7 @@ function trace(p, color) {
   c.scale(p.d, 1);
   c.globalAlpha *= 1 - u * u;
   switch (p.kind) {
-    case 'swipe':
+    case 'basicSwipe':
       swipe(p, u);
       break;
     case 'burst':

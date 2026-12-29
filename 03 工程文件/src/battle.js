@@ -119,26 +119,18 @@ class Battle {
     this.end = null;
     for (const role of characters) role.setup?.(this);
   }
-  // Freeze the simulation until all opening choices have been made. No buffered attacks.
+  // The route belongs to one fighter. Combat and the other fighter never wait for it.
   prepareChoices(network = false) {
     for (const f of this.f)
       if (f.character.choose) {
         f.selecting = network || f.id === 0;
         if (!f.selecting) f.character.choose(f, (this.relay?.round || 1) % 2 === 0 ? 'two' : 'one');
       }
-    this.choosing = this.f.some((f) => f.selecting);
   }
   opening(f, key) {
-    if (!f.selecting || !['one', 'two'].includes(key)) return false;
-    f.pendingRoute = key;
+    if (key !== 'one' && key !== 'two') return false;
+    f.character.choose(f, key);
     f.selecting = false;
-    this.choosing = this.f.some((p) => p.selecting);
-    if (!this.choosing)
-      for (const p of this.f) {
-        if (!p.pendingRoute) continue;
-        p.character.choose(p, p.pendingRoute);
-        p.pendingRoute = null;
-      }
     return true;
   }
   emit(k, f, v = 0) {
@@ -177,7 +169,7 @@ class Battle {
     return true;
   }
   start(f, key) {
-    if (this.choosing) return this.opening(f, key);
+    if (!this.end && f.hp && f.selecting && key !== 'dodge') return this.opening(f, key);
     if (
       this.end ||
       !f.hp ||
@@ -260,8 +252,8 @@ class Battle {
     if (!f.a && (f.auto || (f.queue && f.q === 'atk')) && this.start(f, 'atk')) f.queue = 0;
   }
   input(f, key) {
-    if (this.choosing) {
-      this.opening(f, key);
+    if (f.selecting && key !== 'dodge') {
+      this.start(f, key);
       return;
     }
     if (this.frozenBy && f !== this.frozenBy) return;
@@ -307,7 +299,6 @@ class Battle {
   }
   hurt(f, o, dmg, opts = {}, a = f.a) {
     if (
-      this.choosing ||
       this.end ||
       opts.projectile?.spent ||
       (o.held && !opts.lock) ||
@@ -452,7 +443,7 @@ class Battle {
     return f.character.ai(this, f, o, dt);
   }
   tick(dt) {
-    if (this.end || this.choosing) return;
+    if (this.end) return;
     for (const f of this.f) {
       // AI issues discrete moves without a physical button. Paused fighters have no input clock.
       if (!(this.bot && f.id) && (!this.frozenBy || this.frozenBy === f)) sampleAttackGap(f, dt);

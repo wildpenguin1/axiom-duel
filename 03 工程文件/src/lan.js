@@ -352,7 +352,7 @@ const lan = {
     this.edges = [5, 6, 7, 8, 9];
   },
   button(key, on) {
-    if (game.choosing) {
+    if (game.f[this.side].selecting && key !== 'dodge') {
       if (on && (key === 'one' || key === 'two') && this.edges.length < 32)
         this.edges.push(key === 'one' ? 11 : 12);
       return;
@@ -365,14 +365,14 @@ const lan = {
     if (this.edges.length < 32) this.edges.push(100 + Math.round((Math.atan2(dy, dx) + pi) * 1000));
   },
   apply(f, input, index) {
-    if (game.choosing) {
-      const choice = input.slice(2).find((code) => code === 11 || code === 12);
-      if (choice) game.input(f, choice === 11 ? 'one' : 'two');
-      return;
-    }
     f.dx = input[0] / 127;
     f.dy = input[1] / 127;
     for (const code of input.slice(2)) {
+      // Delayed or repeated route edges cannot cast a real skill after choosing.
+      if (code === 11 || code === 12) {
+        if (f.selecting) game.input(f, code === 11 ? 'one' : 'two');
+        continue;
+      }
       if (code >= 100) {
         const angle = (code - 100) / 1000 - pi;
         game.steerDodge(f, Math.cos(angle) * 100, Math.sin(angle) * 100);
@@ -382,6 +382,7 @@ const lan = {
       if (code >= 10) continue;
       const key = controls[code % 5][0],
         on = code < 5;
+      if (f.selecting && key !== 'dodge') continue;
       if (key === 'one' || key === 'two') {
         const flag = key === 'one' ? 'oneHeld' : 'hold';
         if (on) {

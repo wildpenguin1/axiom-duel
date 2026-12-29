@@ -440,7 +440,7 @@ function controller() {
     c.save();
     c.translate(x, y);
     c.scale(1 - 0.13 * press, 1 - 0.13 * press);
-    if (game.choosing && (!f.selecting || i === 0 || i >= 3)) c.globalAlpha = 0.38;
+    if (f.selecting && (i === 0 || i === 3)) c.globalAlpha = 0.38;
     skillButton(f, i, 0, 0, r, window.desktopPad?.active?.labels[i] ?? k, names[i], cd, ready);
     if (i === 1 || i === 2) view.badge?.(f, r, i);
     if (i === 4) evasionButton(r);
@@ -659,17 +659,9 @@ function arena() {
   }
   for (const view of views) view.status?.();
   controller();
-  if (!intro && game.choosing) {
+  if (!intro && p.selecting) {
     rect(413, 153, 454, 44, '#081628e6');
-    txt(
-      p.selecting ? '一技能 · 动物     二技能 · 植物' : '等待对手选择演化路线',
-      640,
-      175,
-      21,
-      gold,
-      'center',
-      true,
-    );
+    txt('一技能 · 动物     二技能 · 植物', 640, 175, 21, gold, 'center', true);
   }
   viewFor(b).drill?.(p, b);
   if (intro > 0) openingCue(3.5 - intro);
@@ -906,8 +898,8 @@ function syncAction(key) {
     pressAt.set(key, time);
   } else activeActions.delete(key);
   const local = game.f[localSide()];
-  if (game.choosing) {
-    if (on && local.selecting && (key === 'one' || key === 'two')) {
+  if (local.selecting && key !== 'dodge') {
+    if (on && (key === 'one' || key === 'two')) {
       if (lan.playing) lan.button(key, true);
       else game.input(local, key);
     }

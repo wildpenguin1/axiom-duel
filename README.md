@@ -4,6 +4,14 @@
 
 [当前版本](01%20当前版本/)　·　[历史版本](02%20历史版本/)　·　[工程文件](03%20工程文件/)　·　[测试记录](04%20测试记录/)　·　[项目资料](05%20项目资料/)
 
+# 0.16.3
+
+- 达尔文从第三拳开始，每拳命中或挥空都进化一阶。按住普攻跨阶连打，回到菌毒继续循环。松手满 0.15 秒重回第一拳，保留形态。
+- 倒计时结束即可对战。达尔文选路前能移动、闪避和替身，也会受击。此时普攻和奥义禁用，一、二技能用于选路，联机双方独立选择。
+- 修复寄生和弹簧拳在绘制技能轨迹时可能导致画面卡死的问题。
+
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.16.3/AxiomDuel-0.16.3-android-56-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.16.3/AxiomDuel-0.16.3.1-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.16.3)
+
 # 0.16.2
 
 - 达尔文每阶改为三段普攻。前两拳保持形态，第三拳命中或挥空时进化。停手满 0.15 秒重回第一拳，保留当前形态。

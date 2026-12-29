@@ -63,9 +63,7 @@ module.exports = {
   id: 'darwin',
   name: '达尔文',
   form: (f) =>
-    f.selecting || f.pendingRoute
-      ? '待选择'
-      : (f.flora ? '植物' : '动物') + ' · ' + stages[f.evo ? slot(f) + 1 : 0],
+    f.selecting ? '待选择' : (f.flora ? '植物' : '动物') + ' · ' + stages[f.evo ? slot(f) + 1 : 0],
   speed: () => 1,
   cost: () => 4,
   art: (f) => (f.flora ? 8 : 7),
@@ -120,7 +118,6 @@ module.exports = {
     f.a?.fired,
     f.flora,
     f.selecting,
-    !!f.pendingRoute,
     f.lastV,
     f.kelp,
     f.a?.stored,

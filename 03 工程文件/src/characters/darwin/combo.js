@@ -64,17 +64,29 @@ const chains = [
   ],
 ];
 function start(g, f) {
-  const n = g.basicStep(f, 3),
+  // Steps 1 and 2 wind up. The third strike repeats across forms until the
+  // shared release window expires or another action breaks the string.
+  const step = g.basicStep(f, 4),
+    n = Math.min(step, 3),
     phase = f.evo || 1,
     form = slot(f, phase);
   const [at, reach, dmg, len] = chains[form][n - 1],
-    link = n === 1 && f.link && f.attackGap < 0.15;
+    link = step === 4 && f.link && f.attackGap < 0.15;
   f.link = false;
   f.seq = n;
   f.chain = 0;
   const o = g.f[1 - f.id];
   const approach = link ? Math.max(0, Math.abs(o.x - f.x) - 96) / 1900 : 0;
-  move(g, f, 'atk', len + approach, at + approach, { n, phase, form, reach, dmg, approach, link });
+  move(g, f, 'atk', len + approach, at + approach, {
+    n,
+    flowing: step === 4,
+    phase,
+    form,
+    reach,
+    dmg,
+    approach,
+    link,
+  });
   return true;
 }
 function ranged(g, f, o, a) {
@@ -152,7 +164,7 @@ function tick(g, f, o, a, dt) {
   if (a.phase === 5 && a.n === 3) return ranged(g, f, o, a);
   const close = (q) => near(f, q, a.reach, 32);
   g.strikeProps(f, close, a.dmg);
-  trail(f, 'swipe', f.x, f.y, f.z, 0.21, { n: a.n, phase: a.phase, w: a.reach, form: a.form });
+  trail(f, 'basicSwipe', f.x, f.y, f.z, 0.21, { n: a.n, phase: a.phase, w: a.reach, form: a.form });
   if (!close(o)) return;
   const upper = a.n === 3 && a.phase === 4;
   const opts = {
