@@ -101,7 +101,7 @@ for (let k = 0; k < 4; k++) {
   f.traits = k;
   f.mp = 0;
   assert(g.start(f, 'sow'));
-  run(k % 2 ? 1.17 : 2.96);
+  run(k >= 2 ? 1.17 : 2.96);
   assert.equal(o.hp, maxHp);
   run(4);
   assert(o.hp < maxHp);
@@ -197,7 +197,7 @@ for (const kind of [1, 3]) {
   const caught = (id) => {
     const s = make(id);
     s.f.plants = [seed(s.f, kind)];
-    for (let j = 0; j < 300 && !s.o.held; j++) s.run(1 / 120);
+    for (let j = 0; j < 450 && !s.o.held; j++) s.run(1 / 120);
     assert.equal(s.o.held, 'vine');
     return s;
   };
@@ -253,6 +253,64 @@ for (const kind of [1, 3]) {
     assert(o.hp < hp && o.held === 'vine' && !o.vz && !o.vx);
     run(1.05);
     assert(!f.bind && !o.held);
+  }
+}
+// Only planting has hard armor. Taking damage and losing an action are independent.
+for (const attack of [{}, { skill: true }, { grab: true }]) {
+  const { g, f, o, run } = make();
+  assert(g.start(f, 'one') && g.start(f, 'two'));
+  assert.equal(armorOf(f), Armor.NONE);
+  assert(g.start(f, 'sow'));
+  assert.equal(armorOf(f), Armor.HARD);
+  run(0.12);
+  assert(g.hurt(o, f, 100, attack));
+  assert.equal(f.hp, maxHp - 100);
+  assert.equal(f.a?.k, attack.skill || attack.grab ? undefined : 'sow');
+  run(0.3);
+  assert.equal(armorOf(f), Armor.NONE);
+}
+for (let k = 0; k < 4; k++) {
+  const { g, f, o } = make();
+  const p = seed(f, k);
+  f.plants = [p];
+  assert.equal(p.grow, k < 2 ? 3 : 1.2);
+  assert.equal(p.hp, k % 2 ? 180 : 300);
+  g.strikeProps(o, () => true, 180);
+  assert.equal(f.plants.length, k % 2 ? 0 : 1);
+  const adult = seed(f, k);
+  adult.t = adult.grow;
+  f.plants = [adult];
+  g.strikeProps(o, () => true, 500);
+  assert.equal(adult.hp, k % 2 ? 180 : 300);
+  assert.equal(f.plants.length, 1);
+}
+// Real knockdowns have a vulnerable floor phase followed by protected recovery.
+for (const k of [0, 1, 2, 3]) {
+  for (const [dx, dy, inside] of [[220, 0, true], [221, 0, false], [0, 118, true], [0, 119, false]]) {
+    const { g, f, o, run } = make();
+    f.y = 480;
+    o.x = f.x + dx;
+    o.y = f.y + dy;
+    o.down = 1.5;
+    f.plants = [{ ...seed(f, k), t: k < 2 ? 3 : 1.2 }];
+    run(0.46);
+    const swept = k >= 2 && inside;
+    assert.equal(o.hp < maxHp, swept);
+    assert.equal(o.down === 0, swept);
+    if (k === 3 && inside) {
+      assert.equal(o.held, 'vine');
+      assert(!g.start(o, 'dodge'));
+    }
+  }
+}
+for (const k of [2, 3]) {
+  for (const state of [{ down: 1, safe: 1 }, { rising: 0.5 }, { z: 105, juggled: true, vz: 50 }]) {
+    const { f, o, run } = make();
+    f.plants = [{ ...seed(f, k), t: 1.2 }];
+    Object.assign(o, state);
+    run(0.08);
+    assert.equal(o.hp, maxHp);
+    assert(!o.held);
   }
 }
 console.log(

@@ -5,14 +5,17 @@ const { clamp, protectedNow, resists } = require('../../core/rules.js');
 const capacity = 3,
   cd = 6;
 const names = ['高茎圆粒', '高茎皱粒', '矮茎圆粒', '矮茎皱粒'];
+const patchRadius = 220, depthScale = 1.85;
+const seedHp = (kind) => (kind & 1 ? 180 : 300);
+const growTime = (kind) => (kind & 2 ? 1.2 : 3);
 const seed = (p, kind) => ({
   x: p.x,
   y: p.y,
   z: 0,
   kind,
-  hp: 300,
+  hp: seedHp(kind),
   t: 0,
-  grow: kind & 1 ? 1.2 : 3,
+  grow: growTime(kind),
   shots: 0,
   next: 0,
 });
@@ -51,7 +54,7 @@ function damage(g, owner, test, power, source) {
   if (owner.plants.some((p) => p.hp <= 0)) owner.plants = owner.plants.filter((p) => p.hp > 0);
 }
 const ground = (o) => !o.z && !o.air && !o.vz && !o.juggled;
-const near = (p, o, r = 177) => Math.hypot(p.x - o.x, (p.y - o.y) * 1.85) <= r;
+const near = (p, o, r = patchRadius) => Math.hypot(p.x - o.x, (p.y - o.y) * depthScale) <= r;
 function release(f, o) {
   if (o.held === 'vine') {
     o.held = false;
@@ -134,7 +137,7 @@ function patch(g, f, o, p, age) {
       !o.held &&
       !resists(o, { grab: true })
     ) {
-      if (hit(g, f, o, p, 230, { grab: true, pin: true })) {
+      if (hit(g, f, o, p, 230, { sweep: true, grab: true, pin: true })) {
         p.shots++;
         p.next = age + 1.4;
         bind(f, o, p, 0.8, false);
@@ -149,7 +152,8 @@ function patch(g, f, o, p, age) {
     if (ground(o) && near(p, o)) {
       const bound = o.held === 'vine';
       hit(g, f, o, p, 110, {
-        periodic: !!p.award && !last,
+        sweep: true,
+        periodic: !!p.award && !last && !o.down,
         stun: 0.25,
         vz: last && !bound ? 410 : 0,
         push: last && !bound ? 155 : 0,
@@ -173,6 +177,10 @@ function tick(g, f, dt) {
 }
 module.exports = {
   seed,
+  patchRadius,
+  depthScale,
+  seedHp,
+  growTime,
   names,
   capacity,
   cd,

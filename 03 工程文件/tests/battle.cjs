@@ -24,16 +24,16 @@ test('6499 voluntary shift halves active skill cooldowns only',()=>{
 });
 test('meter and dodge share',()=>{assert(g.start(p,'one'));run(.83);assert.equal(p.mp,3);assert(g.start(p,'dodge'));run(.5);p.stun=.4;assert(!g.start(p,'dodge'));assert.equal(p.mp,3)});
 test('centered ground and aerial meteor covers every lane',()=>{
- for(let fly of [false,true]){init();p.x=900;p.y=430;b.x=1738;b.y=650;p.g=true;p.mp=4;if(fly)g.up(p);g.start(p,'ult');assert.equal(p.a.fly,fly);run(5);assert.equal(b.hp,10000);assert.equal(p.z,0)}
+ for(let fly of [false,true]){init();p.x=900;p.y=430;b.x=1738;b.y=650;p.g=true;p.mp=4;if(fly)g.up(p);g.start(p,'ult');assert.equal(p.a.fly,fly);run(5);assert.equal(b.hp,10300);assert.equal(p.z,0)}
 });
 test('meteor follows the caster and stops at half-field range',()=>{
  for(const dir of [-1,1]){
   init();p.x=dir===1?62:1738;b.x=p.x+901*dir;p.g=true;p.mp=4;
-  g.start(p,'ult');run(1);assert.equal(b.hp,13000);p.x+=dir;run(.65);assert.equal(b.hp,12500)
+  g.start(p,'ult');run(1);assert.equal(b.hp,13000);p.x+=dir;run(.65);assert.equal(b.hp,12550)
  }
 });
 test('meteor can escape only part of six pulses',()=>{
- p.g=true;p.mp=4;b.mp=1;g.start(p,'ult');run(1);assert(g.start(b,'dodge'));assert.equal(b.mp,0);run(1.2);assert.equal(b.hp,12500);run(3);assert.equal(b.hp,11000)
+ p.g=true;p.mp=4;b.mp=1;g.start(p,'ult');run(1);assert(g.start(b,'dodge'));assert.equal(b.mp,0);run(1.2);assert.equal(b.hp,12550);run(3);assert.equal(b.hp,11200)
 });
 test('ground long near triggers one sling, wall bounce, 4A',()=>{
  p.x=1380;b.x=1490;p.g=true;p.hold=true;g.start(p,'two');run(p.character.longPress+.3);assert.equal(b.held,'spin');assert.equal(p.mp,3);run(.98);assert(b.vx<0);assert(p.air);assert(!g.start(p,'two'));g.start(p,'atk');assert.equal(p.a.n,4)

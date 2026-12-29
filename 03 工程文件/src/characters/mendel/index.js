@@ -41,7 +41,7 @@ module.exports = {
   createState: () => ({ stock: garden.capacity, traits: 0, plants: [], bind: null, pollen: 0 }),
   skills: [],
   labels: { sow: '播种', cross: '自由组合定律' },
-  armor: { cross: Armor.DIAMOND },
+  armor: { sow: Armor.HARD, cross: Armor.DIAMOND },
   cooldowns: () => [garden.cd, garden.cd],
   cooldown: garden.cooldown,
   recharge: garden.recharge,

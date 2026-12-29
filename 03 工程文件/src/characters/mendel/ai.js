@@ -2,7 +2,7 @@
 const { botDecision } = require('../../core/difficulty.js');
 const { tactics } = require('../../core/bot.js');
 const { depth } = require('./combo.js');
-const { near, capacity } = require('./garden.js');
+const { near, capacity, growTime } = require('./garden.js');
 function plan(g, f, o, dt) {
   if (!botDecision(g, f, o, dt)) return;
   const go = (k) => g.botAction(f, k),
@@ -28,8 +28,9 @@ function plan(g, f, o, dt) {
     f.plants.length < capacity &&
     (!f.plants.length || f.plants.every((p) => p.t > 0.75 || !near(f, p, 195)))
   ) {
-    const round = f.plants.some((p) => p.kind % 2 === 0 && p.t < 2.6);
-    const traits = round ? 1 : r < 285 ? 3 : o.air || r > 590 ? 0 : 2;
+    const round = f.plants.some((p) => p.kind % 2 === 0 && p.t < p.grow);
+    const sweep = o.down > growTime(3) && near(f, o);
+    const traits = sweep ? 3 : round ? 1 : r < 285 ? 3 : o.air || r > 590 ? 0 : 2;
     if ((traits ^ f.traits) & 2) g.start(f, 'one');
     if ((traits ^ f.traits) & 1) g.start(f, 'two');
     if (go('sow')) return;

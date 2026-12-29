@@ -84,6 +84,7 @@ function perform(g, f, o, a) {
         ult: true,
         origin: sources[0],
         high: k < 2,
+        sweep: k >= 2,
         lock: caught,
         grab,
         push: i === 5 ? 540 : 0,

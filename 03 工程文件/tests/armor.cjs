@@ -42,26 +42,26 @@ for(const id of [0,1]){
   const user=g.f[id],target=g.f[1-id];user.g=true;b.x=p.x+414;
   g.start(user,'one');g.start(target,'one');run(.18);
   assert.equal(armorOf(user),HARD);assert.equal(armorOf(target),SUPER);
-  run(.07);assert.equal(target.hp,12300);assert(!target.a&&target.stun>.9);assert.equal(user.mp,3)
+  run(.07);assert.equal(target.hp,12370);assert(!target.a&&target.stun>.9);assert.equal(user.mp,3)
  });
  test('ground pressure pins a flying fighter, player '+id,()=>{
   const user=g.f[id],target=g.f[1-id];user.g=target.g=true;g.up(target);run(.4);
   assert(target.z>150);g.start(user,'one');run(.26);
-  assert(target.stun>.9&&!target.air&&!target.z&&!target.vz);assert.equal(target.hp,12300)
+  assert(target.stun>.9&&!target.air&&!target.z&&!target.vz);assert.equal(target.hp,12370)
  });
  test('ground pressure cannot pin diamond-armored meteor, player '+id,()=>{
   const user=g.f[id],target=g.f[1-id];user.g=target.g=true;target.mp=4;g.up(target);run(.4);
   g.start(target,'ult');g.start(user,'one');run(.26);
-  assert.equal(target.a.k,'meteor');assert(target.z>150&&!target.stun);assert.equal(target.hp,12300)
+  assert.equal(target.a.k,'meteor');assert(target.z>150&&!target.stun);assert.equal(target.hp,12370)
  })
 }
 test('ground pressure catches dash startup',()=>{
  p.g=true;g.start(p,'one');run(.18);g.start(b,'one');run(.09);
- assert(b.stun&&!b.a&&b.hp===12300);assert.equal(b.vz,0)
+ assert(b.stun&&!b.a&&b.hp===12370);assert.equal(b.vz,0)
 });
 test('dash is caught by aerial sling',()=>{
  b.g=true;g.up(b);g.start(b,'two');run(.08);g.start(p,'one');run(.13);
- assert.equal(p.held,'spin');assert(!p.a);assert.equal(p.hp,12150)
+ assert.equal(p.held,'spin');assert(!p.a);assert.equal(p.hp,12235)
 });
 test('classic ultimate catches dash',()=>{
  p.mp=4;g.start(p,'ult');g.start(b,'one');run(.23);
@@ -73,12 +73,12 @@ test('colliding classic ultimates both spend meter without locking',()=>{
 });
 test('slingshot cannot carry meteor caster',()=>{
  b.g=p.g=true;p.mp=4;g.up(b);g.start(b,'two');g.start(p,'ult');run(.45);
- assert.equal(p.hp,12150);assert(!p.held&&!p.vx&&!p.stun);assert.equal(p.a.k,'meteor');assert.equal(b.mp,3);
- run(5);assert.equal(b.hp,10000)
+ assert.equal(p.hp,12235);assert(!p.held&&!p.vx&&!p.stun);assert.equal(p.a.k,'meteor');assert.equal(b.mp,3);
+ run(5);assert.equal(b.hp,10300)
 });
 test('meteor wave hurts but cannot launch dash',()=>{
  b.g=true;b.mp=4;g.start(b,'ult');run(.79);g.start(p,'one');run(.15);
- assert.equal(p.hp,12500);assert.equal(p.a.k,'dash');assert(!p.vz&&!p.stun)
+ assert.equal(p.hp,12550);assert.equal(p.a.k,'dash');assert(!p.vz&&!p.stun)
 });
 test('hard armor ends when switching to normal attack',()=>{
  p.g=true;b.x=1080;p.hold=1;g.start(p,'two');run(p.character.longPress+.22);assert.equal(p.a.k,'rise');assert.equal(armorOf(p),HARD);

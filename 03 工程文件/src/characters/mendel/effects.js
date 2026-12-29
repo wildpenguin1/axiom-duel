@@ -1,6 +1,7 @@
 'use strict';
 const { comboFX, impact, paint, petals } = require('./bloom.js');
 const { beats } = require('./experiment.js');
+const { seedHp, patchRadius, depthScale } = require('./garden.js');
 const crops = [
   [62, 2, 554, 744],
   [646, 0, 545, 757],
@@ -114,8 +115,8 @@ function ground() {
         ring(
           p.x,
           p.y,
-          177,
-          95.6,
+          patchRadius,
+          patchRadius / depthScale,
           p.kind === 2 ? goldLeaf : lilac,
           2,
           p.kind === 2 ? '#ffda401e' : '#cc47ed28',
@@ -194,7 +195,7 @@ function props(f, add) {
       if (!a && q < 1) {
         const y = p.y - 29 - h * (0.48 + 0.52 * q);
         rect(p.x - 34, y - 4, 68, 12, '#091a20');
-        rect(p.x - 32, y - 2, (64 * p.hp) / 300, 4, f.id ? red : blue);
+        rect(p.x - 32, y - 2, (64 * p.hp) / seedHp(p.kind), 4, f.id ? red : blue);
         rect(p.x - 32, y + 3, 64 * q, 3, goldLeaf);
       }
     });
@@ -322,8 +323,8 @@ function foreground() {
       }
       if (p.kind === 2 && p.shots) {
         const w = unit((p.t - p.grow - p.next + 0.25) / 0.25);
-        paint(1, p.x, p.y - 37, 255 + 90 * w, 82, 0, 0.95 - w);
-        petals(p.x, p.y - 25, w, 7, 135);
+        paint(1, p.x, p.y - 37, patchRadius * (1.45 + 0.5 * w), 82, 0, 0.95 - w);
+        petals(p.x, p.y - 25, w, 7, patchRadius * 0.76);
       }
     }
     if (f.bind && o.held === 'vine') {
