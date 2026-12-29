@@ -442,6 +442,7 @@ function controller() {
     c.scale(1 - 0.13 * press, 1 - 0.13 * press);
     if (f.selecting && (i === 0 || i === 3)) c.globalAlpha = 0.38;
     skillButton(f, i, 0, 0, r, window.desktopPad?.active?.labels[i] ?? k, names[i], cd, ready);
+    if (i === 0) view.attackBadge?.(f, r);
     if (i === 1 || i === 2) view.badge?.(f, r, i);
     if (i === 4) evasionButton(r);
     if (press) ring(0, 0, r - 2, r - 2, white, 4, 'rgba(255,224,150,' + 0.29 * press + ')');
@@ -574,7 +575,7 @@ function arena() {
   if (game.fall) finishCamera();
   else
     followPlayer(
-      p.domain?.space ? p.domain.avatar : p,
+      viewFor(p).cameraSubject?.(p) ?? (p.domain?.space ? p.domain.avatar : p),
       b,
       framing.some((a) => a?.close),
       framing.some((a) => a?.wide),

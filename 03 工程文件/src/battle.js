@@ -307,6 +307,7 @@ class Battle {
     )
       return false;
     if (this.perfect(o) || protectedNow(o, opts) || this.blocked(f, o, opts.origin)) return false;
+    if (o.character.parry?.(this, o, f, opts)) return false;
     const counter =
       a?.k === 'atk' && !opts.skill && !opts.ult && !opts.grab && windup(o) && armorOf(o) !== Armor.DIAMOND;
     if (counter && !opts.quiet) {

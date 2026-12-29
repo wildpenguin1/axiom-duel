@@ -8,7 +8,7 @@
 
 ## 角色开发
 
-游戏的角色入口是 [角色注册表](src/characters/index.js)。目前有六个独立角色模块。另见[爱因斯坦](src/characters/einstein/)、[高斯](src/characters/gauss/)、[孟德尔](src/characters/mendel/)和[达尔文](src/characters/darwin/)。角色代码引用公共规则，角色之间不互相导入。
+游戏的角色入口是 [角色注册表](src/characters/index.js)。目前有七个独立角色模块。另见[爱因斯坦](src/characters/einstein/)、[高斯](src/characters/gauss/)、[孟德尔](src/characters/mendel/)、[达尔文](src/characters/darwin/)和[特斯拉](src/characters/tesla/)。角色代码引用公共规则，角色之间不互相导入。
 
 | 需求 | 牛顿 | 霍金 |
 | --- | --- | --- |

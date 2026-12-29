@@ -32,6 +32,17 @@
 !/src/characters/gauss/*.js
 !/src/characters/darwin/*.js
 !/tests/darwin.cjs
+!/src/characters/tesla/*.js
+!/tests/tesla.cjs
+!/assets/te-cover.webp
+!/assets/te-icons.webp
+!/assets/te-victory.webp
+!/assets/te-rush.webp
+!/assets/te-stride.webp
+!/assets/te-stage.webp
+!/assets/te-sky.webp
+!/assets/te-tower.webp
+!/assets/te-world.webp
 !/assets/da-ocean.webp
 !/assets/da-icons.webp
 !/assets/da-hero.webp
