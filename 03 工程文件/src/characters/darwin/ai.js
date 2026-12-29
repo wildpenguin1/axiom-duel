@@ -35,6 +35,14 @@ module.exports = function (g, f, o, dt) {
     go('ult')
   )
     return;
+  // Don't abandon a primed shot just because the target has moved past melee range.
+  if (
+    !o.down &&
+    y <= 24 &&
+    ((f.seq === 2 && f.chain && f.evo === 5 && x <= 360) || (f.link && o.stun)) &&
+    go('atk')
+  )
+    return;
   if (n === 5 && !f.kelp && x < 340 && go('two')) return;
   if (n === 8 && x > 320 && f.hp < 12000 && go('two')) return;
   if (y > 34) return;

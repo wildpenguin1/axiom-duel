@@ -4,6 +4,14 @@
 
 [当前版本](01%20当前版本/)　·　[历史版本](02%20历史版本/)　·　[工程文件](03%20工程文件/)　·　[测试记录](04%20测试记录/)　·　[项目资料](05%20项目资料/)
 
+# 0.16.2
+
+- 达尔文每阶改为三段普攻。前两拳保持形态，第三拳命中或挥空时进化。停手满 0.15 秒重回第一拳，保留当前形态。
+- 动物与植物共用菌毒起手，后四阶各有独立动作。人类用石刃、重锤接火枪，青草用低扫、回旋接风刃。首次远射命中可续接近战，同一连段第二次远射命中后击倒。
+- 战斗画面下方新增五阶演化条，标明当前形态和已打出的拳数。3v3 换战保留阶数，重新选择路线。
+
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.16.2/AxiomDuel-0.16.2-android-55-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.16.2/AxiomDuel-0.16.2.1-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.16.2)
+
 # 0.16.1
 
 - 达尔文动物第四阶普攻改用带金雕翼羽的拳击动作。连续第四拳上勾，重置拳序后平打，犀角冲撞保留在一技能。

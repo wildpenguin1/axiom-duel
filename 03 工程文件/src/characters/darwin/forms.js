@@ -16,7 +16,7 @@ const slot = (f, stage = f.evo) => (stage < 2 ? 0 : stage - 1 + (f.flora ? 4 : 0
 const ready = (f, i) => f.selecting || !!f.follow?.[i] || !f.cd[i];
 function state() {
   return {
-    evo: 0,
+    evo: 1,
     flora: false,
     selecting: false,
     follow: [null, null],

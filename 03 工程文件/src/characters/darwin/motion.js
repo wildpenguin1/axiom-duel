@@ -2,6 +2,36 @@
 // The atlas uses variable-width silhouettes. Keep the ground and pelvis pinned
 // even when a wing, a spear or an open jaw extends outside the column.
 const frames = {
+  Fang: [
+    [14, 40, 411, 391, 152],
+    [443, 34, 804, 398, 578],
+    [795, 49, 1225, 390, 981],
+    [9, 421, 367, 798, 154],
+    [342, 474, 804, 782, 519],
+    [807, 449, 1243, 798, 945],
+    [10, 872, 368, 1211, 149],
+    [371, 841, 800, 1206, 510],
+    [734, 877, 1244, 1209, 927],
+  ],
+  Bloom: [
+    [18, 88, 438, 391, 155],
+    [447, 25, 775, 395, 610],
+    [798, 31, 1242, 384, 968],
+    [23, 424, 367, 788, 159],
+    [420, 422, 752, 794, 597],
+    [751, 433, 1232, 783, 960],
+    [14, 839, 391, 1223, 167],
+    [392, 867, 784, 1222, 568],
+    [818, 784, 1236, 1224, 989],
+  ],
+  Meadow: [
+    [38, 35, 477, 493, 193],
+    [572, 10, 945, 500, 733],
+    [1058, 25, 1521, 499, 1218],
+    [17, 632, 492, 981, 183],
+    [534, 525, 1004, 1009, 737],
+    [1106, 529, 1435, 1011, 1254],
+  ],
   // Each new set has its own pixels-per-world-unit ratio. Pin the feet to the floor.
   Plume: [
     [73, 65, 427, 494, 236],
@@ -95,6 +125,19 @@ const frames = {
 };
 // Clip adjacent pieces in the few overlapping bounding boxes.
 const cutouts = {
+  Fang1: [[792, 352, 18, 41]],
+  Fang2: [[790, 82, 18, 54]],
+  Fang3: [[339, 622, 34, 158]],
+  Fang4: [[337, 469, 7, 7]],
+  Fang7: [[731, 1053, 75, 152]],
+  Fang8: [[729, 872, 75, 92]],
+  Bloom4: [[748, 759, 10, 26]],
+  Bloom5: [
+    [746, 493, 10, 25],
+    [1109, 781, 28, 8],
+  ],
+  Bloom6: [[389, 1100, 8, 18]],
+  Bloom7: [[387, 878, 8, 8]],
   Talon5: [[908, 794, 172, 32]],
   Talon8: [[1098, 798, 52, 28]],
   Strike2: [[960, 330, 30, 92]],
@@ -117,7 +160,15 @@ const cutouts = {
   Grove10: [[646, 850, 48, 94]],
   Tools9: [[597, 1159, 14, 27]],
 };
-const scale = { Plume: 0.431, Talon: 0.544, Grove: 0.577, Beast: 0.577 };
+const scale = {
+  Fang: 0.54,
+  Bloom: 0.54,
+  Meadow: 0.419,
+  Plume: 0.431,
+  Talon: 0.544,
+  Grove: 0.577,
+  Beast: 0.577,
+};
 function pose(name, i, x, y, d = 1, size = 1, angle = 0) {
   const [l, t, r, b, p] = frames[name][i],
     w = r - l + 5,
@@ -137,14 +188,79 @@ function pose(name, i, x, y, d = 1, size = 1, angle = 0) {
   c.drawImage(images['da' + name], l - 2, t - 2, w, h, l - p - 2, t - b - 2, w, h);
   c.restore();
 }
-// Evolution and combo count advance independently. A reset can put any punch in phase IV.
-function featherPunch(f, a) {
-  const j = a.t - a.at;
-  const upper = a.n === 4;
-  if (a.n === 5 && j > 0.012) return pose('Strike', j < 0.115 ? 11 : 4, f.x, f.y - f.z, f.d);
-  const frame =
-    j < -0.092 ? 0 : j < -0.04 ? 1 : j < -0.014 ? 2 : j < 0.079 ? (upper ? 3 : 4) : j < 0.117 ? 2 : 5;
-  pose('Plume', frame, f.x, f.y - f.z, f.d);
+// Use the form captured on key-down. On 3A the buttons change before recovery ends.
+const strikes = [
+  [
+    ['Fang', 0],
+    ['Fang', 1],
+    ['Fang', 2],
+  ],
+  [
+    ['Fang', 3],
+    ['Fang', 4],
+    ['Fang', 5],
+  ],
+  [
+    ['Fang', 6],
+    ['Fang', 7],
+    ['Fang', 8],
+  ],
+  [
+    ['Meadow', 0],
+    ['Meadow', 2],
+    ['Plume', 3],
+  ],
+  [
+    ['Tools', 4],
+    ['Tools', 6],
+    ['Tools', 2],
+  ],
+  [
+    ['Bloom', 0],
+    ['Bloom', 1],
+    ['Bloom', 2],
+  ],
+  [
+    ['Bloom', 3],
+    ['Bloom', 4],
+    ['Bloom', 5],
+  ],
+  [
+    ['Bloom', 6],
+    ['Bloom', 7],
+    ['Bloom', 8],
+  ],
+  [
+    ['Meadow', 3],
+    ['Meadow', 4],
+    ['Grove', 9],
+  ],
+];
+function punch(f, a) {
+  const j = a.t - a.at,
+    step = a.n - 1,
+    [sheet, i] = strikes[a.form][step];
+  const draw = (name, k, x = 0, y = 0, tilt = 0) =>
+    pose(name, k, f.x + f.d * x, f.y - f.z + y, f.d, 1, tilt * f.d);
+  const eagle = a.form === 3,
+    human = a.form === 4,
+    lawn = a.form === 8;
+  if (j < -0.024) {
+    if (eagle && step === 1) return draw('Meadow', 1);
+    if (eagle && step === 2) return draw('Plume', j < -0.104 ? 0 : j < -0.065 ? 1 : 2);
+    if (human && step === 1) return draw('Tools', 5);
+    if (lawn && step === 2) return draw('Meadow', 5);
+    if (j < -0.073) return draw('Strike', step === 2 ? 0 : 3);
+    return draw('Strike', [1, 4, 7][step], -3);
+  }
+  if (j > 0.118) return draw(eagle ? 'Plume' : 'Strike', eagle ? 5 : 3);
+  if (j > 0.075) {
+    if (human && step === 2) return draw('Tools', 3);
+    if (eagle && step === 1) return draw('Meadow', 1);
+    if (eagle && step === 2) return draw('Plume', 2);
+  }
+  const drive = Math.sin((Math.PI * (j + 0.024)) / 0.142);
+  draw(sheet, i, drive * (step === 2 ? 11 : 7), -drive * 2, drive * (step === 1 ? -0.021 : 0.025));
 }
 function hovering(f) {
   const a = f.a,
@@ -219,14 +335,7 @@ function draw(f) {
       : show('Stride', [0, 1, 2, 3, 2, 1][Math.floor(game.t * 3) % 6], 1.6 * Math.sin(game.t * 3));
   if (k === 'atk') {
     if (t < a.approach) return f.flora ? leaf(2) : run();
-    if (!f.flora && a.phase === 4) return featherPunch(f, a);
-    const j = t - a.at;
-    if (j < -0.06) return hand([1, 4, 0, 8, 10][a.n - 1]);
-    if (j > 0.132) return hand(a.n === 5 ? 4 : 3);
-    if (a.phase === 5) return f.flora ? leaf(9) : tool(j > 0.08 ? 3 : 2);
-    if (a.phase > 1 && j >= -0.028)
-      return f.flora ? leaf([2, 3, 5][a.phase - 2]) : beast([0, 4][a.phase - 2]);
-    return hand([2, 5, 6, 9, 11][a.n - 1]);
+    return punch(f, a);
   }
   switch (k) {
     case 'mesh':

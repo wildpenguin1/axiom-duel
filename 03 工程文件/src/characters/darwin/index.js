@@ -78,7 +78,7 @@ module.exports = {
   },
   saveForm: (f) => f.evo,
   restoreForm(f, n) {
-    f.evo = n || 0;
+    f.evo = n || 1;
   },
   cooldowns: () => [6, 8],
   oneReady: (f) => ready(f, 0) || oneAgain(f),
@@ -115,6 +115,9 @@ module.exports = {
   exclusive: ult.exclusive,
   signature: (f) => [
     f.evo,
+    f.seq,
+    f.a?.phase,
+    f.a?.fired,
     f.flora,
     f.selecting,
     !!f.pendingRoute,
@@ -138,6 +141,9 @@ module.exports = {
     daMyc: 'da-myc.webp',
     daCaps: 'da-caps.webp',
     daTalon: 'da-talon.webp',
+    daFang: 'da-fang.webp',
+    daBloom: 'da-bloom.webp',
+    daMeadow: 'da-meadow.webp',
     daPlume: 'da-plume.webp',
     daGrove: 'da-grove.webp',
     daTools: 'da-tools.webp',

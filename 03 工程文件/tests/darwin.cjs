@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { Battle, Relay, Armor, maxHp, field, protectedNow } = require('../src/battle.js');
 const { moves, slot } = require('../src/characters/darwin/forms.js');
 const shots = require('../src/core/projectiles.js');
-function match(evo = 0, flora = false, r = 85) {
+function match(evo = 1, flora = false, r = 85) {
   const g = new Battle(true, undefined, ['darwin', 'newton']),
     [f, o] = g.f;
   Object.assign(f, { x: 820, y: 540, evo, flora, mp: 0 });
@@ -50,17 +50,57 @@ function match(evo = 0, flora = false, r = 85) {
   assert.equal(slot(h.f[0]), 3);
 }
 for (const flora of [false, true]) {
-  for (let n = 1; n <= 5; n++)
-    for (let phase = 1; phase <= 5; phase++) {
-      const { g, f, o, run, cast } = match(phase - 1, flora);
+  for (let n = 1; n <= 3; n++)
+    for (let phase = 1; phase <= 5; phase++)
+      for (const range of [85, 510]) {
+        const { f, o, run, cast } = match(phase, flora, range);
+        f.seq = n - 1;
+        f.chain = 0.46;
+        f.cd[0] = 4;
+        cast('atk');
+        assert.equal(f.a.n, n);
+        assert.equal(f.a.phase, phase);
+        assert.equal(f.a.form, slot(f));
+        run(f.a.at - 0.01);
+        assert.equal(f.evo, phase);
+        run(0.083);
+        assert.equal(f.evo, n === 3 ? (phase % 5) + 1 : phase);
+        assert.equal(o.hp < maxHp, range === 85, [n, phase, flora]);
+        assert(f.cd[0] > 3);
+      }
+  for (const n of [1, 2])
+    for (const gap of [17, 18, 60]) {
+      const { f, run, cast, g } = match(3, flora, 490);
       f.seq = n - 1;
       f.chain = 0.46;
       cast('atk');
-      assert.equal(f.a.n, n);
-      run(0.245);
-      assert.equal(f.evo, phase);
-      assert(o.hp < maxHp, [n, phase, flora]);
+      run(Math.ceil(f.a.at * 120) / 120);
+      assert(f.a.fired);
+      run(gap / 120);
+      g.input(f, 'atk');
+      run(0.075);
+      assert.equal(f.seq, gap >= 18 ? 1 : n + 1, [n, gap, f.attackGap]);
+      assert.equal(f.evo, 3);
     }
+  {
+    const { f, o, g, cast, run } = match(4, flora);
+    f.seq = 2;
+    f.chain = 0.46;
+    cast('atk');
+    run(0.08);
+    g.hurt(o, f, 200, { exact: true });
+    run(0.8);
+    assert.equal(f.evo, 4);
+    cast('atk');
+    assert.equal(f.a.n, 1);
+  }
+  // Edge of the opener must still connect on the next two strikes.
+  for (let phase = 1; phase <= 5; phase++) {
+    const { f, o, run } = match(phase, flora, 153);
+    f.auto = true;
+    run(0.93);
+    assert.equal(o.combo, 3, [phase, flora, o.combo]);
+  }
   for (let stage = 1; stage <= 5; stage++)
     for (const key of ['one', 'two']) {
       const { g, f, o, cast, run } = match(stage, flora),
@@ -76,13 +116,15 @@ for (const flora of [false, true]) {
       f.evo = 1;
       assert(!g.start(f, key), k + ' reset cooldown');
     }
-  const { g, f, o, run, cast } = match(0, flora);
+  const { g, f, o, run, cast } = match(1, flora);
   f.auto = true;
-  run(3.85);
-  assert.equal(o.combo, 10);
+  for (let i = 0; i < 1320 && !o.down; i++) run(1 / 120);
+  assert.equal(o.combo, 30);
   assert(o.down);
   for (const range of [82, 355]) {
-    const { g, f, o, run, cast } = match(4, flora, range);
+    const { g, f, o, run, cast } = match(5, flora, range);
+    f.seq = 2;
+    f.chain = 0.4;
     f.auto = true;
     run(0.82);
     assert(o.combo >= 2, [flora, range, o.combo]);
@@ -120,7 +162,7 @@ for (const flora of [false, true]) {
   g.input(f, 'atk');
   run(0.26);
   assert.equal(f.seq, 1);
-  assert.equal(f.evo, 2);
+  assert.equal(f.evo, 1);
 }
 for (const wall of ['left', 'right', 'top']) {
   const { g, f, o, run, cast } = match(3);
@@ -226,9 +268,12 @@ for (const mode of ['manual', 'timeout', 'grab', 'rush']) {
 // Buffer the skill visible at key-down while the fist advances to the next stage.
 {
   const { g, f, run, cast } = match(1);
+  f.seq = 2;
+  f.chain = 0.4;
   cast('atk');
+  run(0.095);
   g.input(f, 'one');
-  run(0.22);
+  run(0.3);
   assert.equal(f.evo, 2);
   assert.equal(f.a.k, 'drift');
 }

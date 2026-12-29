@@ -47,31 +47,65 @@ function burst(x, y, t, col) {
   ring(0, 0, 78 * t, 78 * t, white, 4 * (1 - t));
   c.restore();
 }
+// Each trail follows its own contact height, from tail sweep to rising flower.
+function swipe(p, u) {
+  const id = p.form,
+    i = p.n - 1;
+  const y = [
+    [-117, -143, -139],
+    [-179, -44, -143],
+    [-26, -125, -103],
+    [-145, -135, -177],
+    [-95, -25, 0],
+    [-69, -165, -136],
+    [-135, -128, -156],
+    [-146, -114, -176],
+    [-23, -146, 0],
+  ][id][i];
+  const col = ['#69ffec', '#6fdaff', '#c6ef61', sun, '#ffd28c', '#6aefc0', '#a4dd5e', '#ff8fa3', '#edff75'][
+    id
+  ];
+  const reach = p.w - 12 * u;
+  const high = (id === 3 || id === 7) && i === 2;
+  const bend = high ? -55 : i === 1 ? 32 : -17;
+  const strands = id === 3 ? 3 : 2;
+  for (let j = 0; j < strands; j++) {
+    const dy = j * 10;
+    ribbon(25 + 65 * u, -101 + dy, reach - 6 * j, y + dy, bend, 7 - 2 * j, j === 0 ? '#ffffeb' : col);
+  }
+  c.translate(reach - 26, y);
+  if (id === 0) {
+    ring(0, 0, 9 + 19 * u, 13 + 24 * u, col, 2.5);
+    ring(0, 0, 4 + 14 * u, 9 + 19 * u, white, 1);
+  }
+  for (let j = 0; j < 9; j++) {
+    const theta = j * 2.4 + i,
+      r = (12 + (j % 4) * 7) * (1 + u),
+      x = Math.cos(theta) * r - 32 * u,
+      h = Math.sin(theta) * r - 22 * u;
+    if (id === 0 || id === 1 || id === 5) ring(x, h, 1 + (j % 3), 1 + (j % 3), col, 1.3);
+    else
+      ribbon(
+        x,
+        h,
+        x - 10 - j,
+        h + Math.cos(theta) * 12,
+        id === 7 ? 8 : 3,
+        id === 7 ? 6 : 3,
+        j % 3 ? col : white,
+      );
+  }
+}
 function trace(p, color) {
   const u = p.t / p.len;
   c.save();
   c.translate(p.x, p.y - p.z);
   c.scale(p.d, 1);
   c.globalAlpha *= 1 - u * u;
-  if (p.kind === 'swipe' && p.phase === 4 && color === sun) {
-    for (let i = 0; i < 3; i++) {
-      const r = p.w - 10 * i,
-        reach = r * (1 - u * 0.12);
-      const up = p.n === 4;
-      ribbon(
-        39 + 56 * u,
-        -137 + i * 9,
-        reach,
-        up ? -206 + i * 9 : -154 + i * 7,
-        up ? -34 : 8,
-        8 - i * 2,
-        i === 0 ? '#fffadc' : sun,
-      );
-    }
-    c.restore();
-    return;
-  }
   switch (p.kind) {
+    case 'swipe':
+      swipe(p, u);
+      break;
     case 'burst':
     case 'spark':
       burst(0, 0, u, p.kind === 'burst' ? '#ff6039' : color);

@@ -2,11 +2,11 @@ package game.newton.lab;
 
 // A scripted opponent using the Android transport. Only the test build uses loopback.
 public final class Peer {
-    private static void require(LocalDuel net, String prefix) throws Exception {
+    private static String require(LocalDuel net, String prefix) throws Exception {
         long deadline = System.nanoTime()+8000000000L;
         while (System.nanoTime()<deadline) {
             String events = net.poll();
-            if (events.contains(prefix)) return;
+            if (events.contains(prefix)) return events;
             if (events.contains("error")) throw new Exception(events);
             Thread.sleep(2);
         }
@@ -24,12 +24,13 @@ public final class Peer {
                 net = new LocalDuel();
             }
             net.start(host ? "host1" : "127.0.0.1");
-            require(net, "peer 127.0.0.1 " + (host ? 1 : 3));
+            // poll drains a batch. The peer event can arrive together with ready.
+            String batch = require(net, "peer 127.0.0.1 " + (host ? 1 : 3));
             if (host) net.send("[\"accept\"]");
             long deadline = System.nanoTime()+18000000000L;
             int frames = 0;
             while (System.nanoTime()<deadline) {
-                for (String event : net.poll().split("\n")) {
+                for (String event : batch.split("\n")) {
                     if (event.startsWith("error") && frames >= 120) return;
                     if (event.startsWith("error")) throw new Exception(event);
                     if (!event.startsWith("data ")) continue;
@@ -45,6 +46,7 @@ public final class Peer {
                     if (data.startsWith("[\"verify\",")) net.send(data);
                 }
                 Thread.sleep(1);
+                batch = net.poll();
             }
             throw new Exception("Session timeout");
         } finally { net.close(); }
