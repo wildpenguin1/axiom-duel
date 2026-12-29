@@ -1,4 +1,6 @@
 'use strict';
+const shots = require('../../core/projectiles.js');
+const ray = shots.define('einstein.ray');
 const { field, clamp } = require('../../core/rules.js');
 const { mark, near, place, pos, unlock, rayDepth } = require('./common.js');
 const buffs = ['safe', 'wake', 'escapeSafe', 'chase', 'practiceArmor', 'dragTime', 'dragScale', 'seriesTicks', 'seriesDelay', 'surveySlow'];
@@ -91,7 +93,8 @@ function normal(g, f, o, dt) {
   if (f.reply) {
     const e = f.reply;
     f.reply = null;
-    g.hurt(f, o, 650, { quiet: true, high: true, skill: true, origin: e }, e);
+    const p = shots.trace(g, f, ray, o, e);
+    if (p) g.hurt(f, o, 650, { quiet: true, high: true, skill: true, origin: e, projectile: p }, e);
   }
   if (f.watch && (f.watch.left -= dt) <= 1e-8) recall(g, f);
   const e = f.elder;
@@ -105,7 +108,8 @@ function normal(g, f, o, dt) {
   }
   f.rays = f.rays.filter((r) => {
     if ((r.delay -= dt) > 0) return true;
-    r.x += dt * 1060 * r.d;
+    if (!r.projectile) shots.launch(f, ray, r, r.origin);
+    if (!shots.straight(g, r, 1060, dt)) return false;
     g.strikeProps(f, (p) => near(p, r, 35, rayDepth), r.damage, r);
     if (
       near(o, r, 35, rayDepth) &&
@@ -113,7 +117,7 @@ function normal(g, f, o, dt) {
         f,
         o,
         r.damage,
-        { high: true, origin: r.origin, skill: true, stun: 0.29, push: 20, vz: r.n === 3 ? 360 : 0 },
+        { high: true, origin: r.origin, projectile: r, skill: true, stun: 0.29, push: 20, vz: r.n === 3 ? 360 : 0 },
         r.source,
       )
     )

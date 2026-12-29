@@ -62,7 +62,7 @@ namespace AxiomDuel {
                 await Until(core, "lan.pump();lan.stage==='select'");
                 await Check(core, "lan.seats=['newton','gauss','einstein'].slice(0,lan.mode);lan.ready();!!lan.mine");
                 await Until(core, "lan.pump();lan.playing");
-                await Check(core, "intro=0;lan.mode===" + (host ? 3 : 1) + " && game.f[1-lan.side].hawking");
+                await Check(core, "intro=0;lan.mode===" + (host ? 3 : 1) + " && game.f[1-lan.side].character.id==='hawking'");
                 await Until(core, "step(3);lan.playing && lan.frame>=120");
                 await Shot(core,host?"host3":"join1");
                 await Check(core, "press('Escape','Escape');step(1);scene==='pause'&&lan.localPause");
@@ -101,7 +101,8 @@ namespace AxiomDuel {
             await Check(core, "pad(null);!game.f[0].auto&&!game.f[0].dx&&!game.f[0].dy&&!desktopPad.active");
             await Check(core, "choices[0]='hawking';start(true,true);pad(xb,[3]);game.f[0].oneHeld");
             await Task.Delay(175);
-            await Check(core, "step(22);game.f[0].wells.length===1 && game.f[0].wells[0].x>game.f[0].x+300");
+            await Check(core, "step(18);game.f[0].orb?.x>game.f[0].x+300");
+            await Check(core, "pad(xb,[1]);step(1);game.f[0].disk?.remote && game.f[0].mass>0");
             await Check(core, "pad(null);!game.f[0].oneHeld");
             await Check(core, "pad(xb,[9]);scene==='pause'");
             await Check(core, "mouse('pointerdown',880,573,1);step(2);scene==='fight'&&!desktopPad.active");

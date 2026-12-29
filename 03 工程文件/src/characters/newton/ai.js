@@ -36,7 +36,7 @@ module.exports = function planNewton(game, f, o, dt) {
   ) {
     f.dx = 0;
     f.dy = o.y < 540 ? 1 : -1;
-    if (o.a.done && !f.cd[2] && abs(f.x - o.x) < o.a.travel + 150) game.botAction(f, 'dodge');
+    if (!o.a.done && !f.cd[2] && abs(f.x - o.x) < o.a.range) game.botAction(f, 'dodge');
     return;
   }
   // Commit to a short footwork plan. Decisions read visible actions, never buffered inputs.
@@ -243,7 +243,7 @@ module.exports = function planNewton(game, f, o, dt) {
       if (!f.g && r < 158 && f.mp >= 4 && !team.save && !change(f) && go('ult')) return;
       if (!f.g && !f.cd[0] && r < 390 && go('one')) return;
     }
-    if ((o.wells || o.elder) && !stagger && !punish && r > 310 && r < 650 && lane < 57 && move === 'atk') {
+    if ((o.orb || o.elder) && !stagger && !punish && r > 310 && r < 650 && lane < 57 && move === 'atk') {
       walk(toward, o.y + side * 116);
       return;
     }

@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {Battle,difficulties,maxHp,addWell}=require('../src/battle.js');
+const {Battle,difficulties,maxHp}=require('../src/battle.js');
 assert.deepEqual(difficulties.map(d=>d.name),['简单','中等','困难','噩梦']);
 assert.equal(new Battle().difficulty,1);
 assert.equal(new Battle(false,undefined,[],99).difficulty,1);
@@ -14,6 +14,7 @@ try{
    assert.equal(g.level,difficulties[level]);
    assert.equal(p.hp,maxHp);assert.equal(b.hp,maxHp);
    assert.equal(b.mp,2);
+   p.x=175; // Keep both roles outside opening attack range for the dodge roll.
    g.ai(b,p,1/120);
    assert(b.think<previous);previous=b.think;
    assert.equal(g.botAction(b,'dodge'),level>=2);
@@ -26,21 +27,19 @@ try{
    for(const f of spar.f){
     assert(Number.isFinite(f.x)&&Number.isFinite(f.y));
     assert(f.mp>=0&&f.mp<=4)
-    if(hero==='hawking')assert(f.wells.length<=2);
-    else assert.equal(f.wells,undefined)
+    if(hero==='hawking')assert(f.mass>=0&&f.mass<=100);
+    else assert.equal(f.orb,undefined)
    }
   }
  }
  Math.random=()=>.5;
- // The two casters have independent wells in a mirror match.
- const g=new Battle(false,undefined,['hawking','hawking'],3),[p,b]=g.f;
- addWell(g,p,620);addWell(g,b,920);
- p.x=1110;b.x=1300;
- g.ai(b,p,1/120);assert.equal(b.a.k,'seed');assert.equal(b.oneHeld,false);
- for(let i=0;i<120&&!b.a?.done;i++)g.tick(1/120);
- assert.equal(p.wells.length,1);assert.equal(b.wells.length,2);
- for(let i=0;i<180&&b.wells.length===2;i++)g.tick(1/120);
- assert.equal(b.wells.length,1);assert(p.hp<maxHp);
+ // Independent orbs and cooldowns in a mirror.
+ const g=new Battle(true,undefined,['hawking','hawking'],3),[p,b]=g.f;
+ assert(g.start(p,'one')&&g.start(b,'one'));
+ for(let i=0;i<22;i++)g.tick(1/120);
+ assert(p.orb&&b.orb&&p.orb!==b.orb);
+ assert(g.start(b,'one'));
+ assert(!b.orb&&p.orb);
  // A failed input costs nothing. A launched throw spends four even if blocked.
  const match=new Battle(true),[f,o]=match.f;
  f.mp=3;assert(!match.start(f,'ult'));assert.equal(f.mp,3);

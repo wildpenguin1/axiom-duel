@@ -1,4 +1,6 @@
 'use strict';
+const shots = require('../../core/projectiles.js');
+const wave = shots.define('gauss.wave');
 const { field, clamp, resists, Armor, protectedNow } = require('../../core/rules.js');
 const { outside } = require('./territory.js');
 const { guide } = require('./pursuit.js');
@@ -90,6 +92,7 @@ function move(f, w, o, dt) {
 function contact(g, f, o, w) {
   const opts = {
     origin: w.origin,
+    projectile: w.shot,
     skill: true,
     high: w.ride,
     exact: true,
@@ -133,7 +136,12 @@ function advance(g, f, o, dt) {
     return;
   }
   w.age += dt;
+  if (!w.ride && !w.shot) w.shot = shots.launch(f, wave, { d: w.d }, w);
   move(f, w, o, dt);
+  if (w.shot && !shots.advance(g, w.shot, w.x, w.y)) {
+    f.wave = null;
+    return;
+  }
   if ((w.propDelay = (w.propDelay || 0) - dt) <= 0) {
     g.strikeProps(f, (p) => overlaps(w, p), b.damage);
     w.propDelay = b.interval;
@@ -162,7 +170,7 @@ function advance(g, f, o, dt) {
             f,
             o,
             b.damage,
-            { origin: w.origin, high: w.ride, skill: true, exact: true, quiet: true, periodic: true, wave: true },
+            { origin: w.origin, projectile: w.shot, high: w.ride, skill: true, exact: true, quiet: true, periodic: true, wave: true },
             w,
           ) &&
           !o.wake

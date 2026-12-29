@@ -399,7 +399,7 @@ for (const role of ['newton', 'einstein', 'hawking'])
     run(0.095);
     if (o.g) assert.equal(!!o.air, long);
     if (role === 'einstein') assert(long ? o.elder : o.young);
-    if (role === 'hawking') assert.equal(o.wells[0].x, long ? 520 : 1000);
+    if (role === 'hawking') assert(o.orb && o.orb.x < 1000 && o.orb.travel > 0);
   }
 {
   const { p, g, run } = setup();

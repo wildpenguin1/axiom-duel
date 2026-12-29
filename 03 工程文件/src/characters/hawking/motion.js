@@ -1,6 +1,5 @@
 'use strict';
-const { horizon, pulse } = require('./config.js');
-const { forwardPoint } = require('./blackhole.js');
+const { pulse } = require('./config.js');
 const shadowDisk = require('./disk.js');
 // Source box and rear-axle pivot, measured per drawing. The head, arms and
 // feet remain supported. Only the ultimate replaces the chair with a standing pose.
@@ -135,7 +134,7 @@ function drawHawking(f) {
   const cast = k === 'seed' || k === 'radiate' || (k === 'atk' && f.a.n <= 2);
   if (cast) {
     const a = f.a,
-      p = clamp(a.t / Math.max(0.01, k === 'seed' && !a.released ? horizon.hold : a.at), 0, 1);
+      p = clamp(a.t / a.at, 0, 1);
     const power = 1 - progress(a.t, a.at, Math.max(0.01, a.len - a.at));
     c.save();
     c.translate(51, -151);
@@ -146,28 +145,8 @@ function drawHawking(f) {
       ring(0, 0, r * 0.46, r, white, 1.2, null, 0.12);
     }
     c.restore();
-    if (k === 'seed' && !a.done) {
-      const point = a.point || forwardPoint(f),
-        aim = side;
-      ring(-45, -39, 42, 42, aim, 4, null, -pi / 2, p * tau);
-      if (a.t > 0.09 && (!a.released || a.x === point.x)) {
-        const d = (clamp(point.x, field.left, field.right) - f.x) * f.d,
-          dy = point.y - f.y;
-        ring(d, dy, 60, 14, aim, 3);
-        for (let j = 0; j < 14; j++) {
-          const u = (j / 14 + t * 1.3) % 1;
-          ring(52 + (d - 52) * u, -151 + (67 + dy) * u - 57 * Math.sin(u * pi), 2, 2, null, 1, aim);
-        }
-        shadowDisk(d, dy - 82, 16 * p, t, -0.22, side);
-      }
-    }
-    if (k === 'radiate') {
-      for (const h of f.wells) {
-        const dx = (h.x - f.x) * f.d;
-        const arc = (s) => [51 + (dx - 51) * s, -151 + (h.y - f.y + 69) * s - 44 * Math.sin(s * pi)];
-        current(arc, 0, p, 5, '#b0a8ff');
-      }
-    }
+    if (k === 'seed' && !a.done) shadowDisk(73, -142, 16 * p, t, -0.22, side);
+    if (k === 'radiate') current((u) => [51 + 20 * u, -151 + 59 * u], 0, p, 4, '#b0a8ff');
   }
   if (!f.down && !f.rising) {
     path(
@@ -294,30 +273,12 @@ function levitate(f) {
   }
 }
 
-function voidBolt(f) {
-  const a = f.a;
-  if (!a.done || a.missed) return;
-  const q = clamp(a.travel / 216, 0, 1),
-    x = a.x + a.d * (119 + a.travel - 119 * q),
-    y = a.y - 125 - 142 * (1 - q) * (1 - q);
-  c.save();
-  c.translate(x, y);
-  c.scale(a.d, 1);
-  glow(0, 0, 148, '#6d65ff', 0.65, 0.37);
-  for (let j = 0; j < 7; j++) {
-    const tail = (s) => [-s * Math.min(191, a.travel), Math.sin(j * 1.89 + s * 3.7) * 19 - s * 57 * (1 - q)];
-    current(tail, 0, 1, 6, j % 2 ? '#5eedff' : '#897eff');
-  }
-  shadowDisk(0, 0, 39, game.t * 3);
-  c.restore();
-}
 function phantomSprite(frame, x, y, size) {
   const sx = (frame % 3) * 418,
     sy = Math.floor(frame / 3) * 418;
   c.drawImage(images.phantom, sx + 1, sy + 1, 416, 416, x - size * 0.5, y - size * 0.5, size, size);
 }
-// Only the normal's contact check deals damage. Its optical echoes never register
-// as wells and cannot displace a planted well, pull enemies, merge or add meter.
+// Pulse echoes are visual only. Contact and interception share the original active frame.
 function pulseArt(x, y, d, n, reach, wind, decay) {
   const q = wind * wind,
     u = decay,
@@ -472,4 +433,4 @@ function pulseRange(f, n) {
   return dx >= -25 && abs(f.y - o.y) <= pulse.depth ? clamp(dx + (n > 2 ? 29 : 0), n > 2 ? 160 : 93, r) : r;
 }
 
-module.exports = { reactionPose, draw: drawHawking, armPass, voidBolt, pulseRange, pulseArt, phantomSprite };
+module.exports = { reactionPose, draw: drawHawking, armPass, pulseRange, pulseArt, phantomSprite };

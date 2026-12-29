@@ -13,6 +13,11 @@
 !/assets/music/fight3.mp3
 !/build.cjs
 !/src/battle.js
+!/src/core/projectiles.js
+!/src/characters/hawking/mass.js
+!/src/characters/hawking/accretion.js
+!/src/characters/hawking/evaporation.js
+!/src/characters/hawking/optics.js
 !/src/characters/hawking/ai.js
 !/src/characters/hawking/blackhole.js
 !/src/characters/hawking/config.js

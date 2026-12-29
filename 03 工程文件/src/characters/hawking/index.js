@@ -1,37 +1,46 @@
 'use strict';
-const { Armor } = require('../../core/rules.js');
-const { speed, pulse, horizon, ultimate, comboLimits } = require('./config.js');
-const { updateWells, addWell, influence } = require('./blackhole.js');
+const { Armor, holdThreshold } = require('../../core/rules.js');
+const { pulse, shot, ultimate, comboLimits } = require('./config.js');
+const mass = require('./mass.js');
+const disk = require('./accretion.js');
+const orb = require('./blackhole.js');
 module.exports = {
-  createState: () => ({
-    hawking: true,
-    stock: horizon.capacity,
-    radiation: horizon.controlCapacity,
-    wells: [],
-    implosion: null,
-  }),
-  id: 'hawking',
-  comboLimits,
-  name: '霍金',
+  createState: () => ({ mass: 0, orb: null, disk: null, implosion: null, grip: null }),
+  id: 'hawking', name: '霍金', comboLimits,
   form: () => '黑洞物理',
   canMove: (f) => f.a?.k === 'atk',
-  speed: (f) => speed * (f.a?.k === 'atk' ? pulse.moveScale : 1),
+  speed: (f) => mass.speed(f.mass) * (f.a?.k === 'atk' ? pulse.moveScale : 1),
   jitter: 0.01,
   skills: ['seed', 'radiate'],
-  charging: (a) => a.k === 'seed' && !a.released,
-  labels: { seed: '黑洞生成', radiate: '霍金辐射', horizon: '事件视界', silence: '无声奇点' },
+  labels: { seed: '引力坍缩', radiate: '吸积盘', horizon: '黑洞蒸发', silence: '霍金辐射' },
   armor: { seed: Armor.HARD, radiate: Armor.HARD, horizon: Armor.DIAMOND, silence: Armor.DIAMOND },
   cost: () => ultimate.cost,
-  longPress: horizon.hold,
-  oneReady: (f) => !!f.stock,
-  twoReady: (f) => !!f.radiation,
-  cooldowns: () => [horizon.stock, horizon.control],
+  longPress: holdThreshold,
+  oneReady: (f) => !f.disk && (!!f.orb || !f.cd[0]),
+  twoReady: (f) => !f.disk && !f.cd[1],
+  cooldowns: () => [shot.cd, 10],
   art: () => 2,
-  unbreakableHold: 'void',
+  unbreakableHold: 'gravity',
+  followHold: (f) => !!f.grip?.hand,
   suspendLanding: (a) => a?.k === 'horizon' && a.follow && !a.missed,
   isExclusive: (f) => f.a?.k === 'silence',
   beforeClock(g, f, dt) {
-    if (f.wells.length || f.implosion) updateWells(g, f, dt);
+    if (f.a?.k !== 'horizon') orb.tick(g, f, dt);
+  },
+  // The disk closes before this tick's normal CD subtraction.
+  cooldown(g, f, dt) {
+    if (f.justClosed && !g.free) f.cd[1] += dt;
+    f.justClosed = false;
+  },
+  intercept: disk.intercept,
+  onAbsorb: disk.onAbsorb,
+  projectileScale: (f) => f.mass >= 75 ? 0.5 : 1,
+  onPerfect: (f) => mass.add(f, 8),
+  signature(f) {
+    const h = f.orb, d = f.disk, b = f.grip;
+    return [Math.round(f.mass * 1e6), h && Math.round(h.x * 100), h?.y, h?.d,
+      d?.remote, d && Math.round(d.used * 1e6), d?.gained, b && Math.round(b.left * 120),
+      f.implosion?.left, f.a?.m, f.a?.deploy];
   },
   ...require('./skills.js'),
   ai: require('./ai.js'),
@@ -45,5 +54,4 @@ module.exports = {
     phantom: 'compiled/phantom.webp',
   },
   view: () => require('./view.js'),
-  api: { horizon, influence, addWell },
 };

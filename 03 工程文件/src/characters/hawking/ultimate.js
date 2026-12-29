@@ -1,112 +1,66 @@
 'use strict';
-const shadowDisk = require('./disk.js');
 const { ultimate } = require('./config.js');
-const effects = require('./effects.js');
-function spaceField(t) {
-  rect(0, 0, 1280, 720, grad(0, 720, '#010413', '#16234c'));
-  for (let i = 0; i < 174; i++) {
-    const a = hash(i) * tau,
-      r = (hash(i + 201) * 870 + 95) * (1 - 0.52 * progress(t, 0.16, 1.85));
-    const x = 640 + r * Math.cos(a),
-      y = 316 + r * Math.sin(a);
-    ring(x, y, 1 + (i % 3) * 0.4, 1 + (i % 3) * 0.4, null, 1, i % 5 ? '#c2e4ffb2' : white);
-  }
-  shadowDisk(
-    640,
-    785 - 500 * out(progress(t, 0, 1.3)),
-    92 + 117 * out(progress(t, 0, 1.67)),
-    t * 0.38,
-    -0.17,
-  );
-}
-let shardPlate;
-function fractureScreen(t) {
-  const snap = progress(t, ultimate.shatter, 0.7);
+const { lens } = require('./optics.js');
+function evaporation(t) {
+  const a = game.f.find((f) => f.a?.k === 'silence')?.a;
+  const q = (a?.m || 0) / 100;
+  const capture = out(progress(t, 0, 0.81)), heat = progress(t, 0.86, 1.03);
+  const snap = progress(t, ultimate.shatter, 0.62);
+  const collapse = Math.pow(1 - heat, 0.56);
+  const radius = (47 + (61 + 53 * q) * capture) * collapse;
+  const kick = snap ? 13 * Math.pow(1 - snap, 3) : 3 * heat * collapse;
+  rect(0, 0, 1280, 720, grad(0, 720, '#01020b', '#160f30'));
+  c.save();
+  c.translate(640 + Math.sin(t * 120) * kick, 344 + Math.cos(t * 93) * kick);
+  c.rotate(-0.13);
   if (!snap) {
-    spaceField(t);
-    const draw = progress(t, 1.33, 0.69);
-    if (!draw) return;
-    for (let i = 0; i < 18; i++) {
-      const p = clamp(draw * 1.5 - hash(i) * 0.5, 0, 1);
-      if (!p) continue;
-      const a = (i * tau) / 18 + hash(i) * 0.084;
-      const pts = [[640, 347]];
-      for (let j = 1; j <= 9; j++) {
-        const r = j * 98 * p,
-          tilt = a + hash(j * 19 + i) * 0.077;
-        pts.push([640 + Math.cos(tilt) * r, 347 + Math.sin(tilt) * r]);
+    const spin = t * 0.47 + heat * heat * 2;
+    glow(0, 0, 640, '#4338cb', 0.55 * collapse, 0.69);
+    for (let i = 0; i < 240; i++) {
+      const u = (hash(i + 48) + 3 - capture * 0.53 - t * 0.22) % 1;
+      const angle = hash(i + 271) * tau + spin / (0.5 + u);
+      const dist = radius + 850 * u;
+      const x = dist * Math.cos(angle), y = dist * Math.sin(angle) * 0.68;
+      path([[x, y], [x - 12 * (1 - u) * Math.sin(angle), y + 8 * (1 - u) * Math.cos(angle)]],
+        null, i % 3 ? '#99cfff99' : '#fff6e0', 0.8 + i % 3);
+    }
+    if (radius > 1) lens(0, 0, radius, t + heat * heat * 0.72, q * 100, '#7476ff');
+    if (heat) {
+      for (let i = 0; i < 120 * heat; i++) {
+        const u = (hash(i + 37) + heat * heat * 2) % 1;
+        const a = i * 2.4, dx = Math.cos(a), dy = Math.sin(a), d = radius + u * u * 750;
+        path([[dx * d, dy * d], [dx * (d + 26 * u), dy * (d + 26 * u)]], null,
+          i % 3 ? '#78d7ff' : '#ffda9f', 2 * (1 - u) + 0.5);
       }
-      path(pts, null, '#6479b9', 4 * p);
-      path(pts, null, white, 1.6 * p);
-      const [x, y] = pts[3];
-      path(
-        [
-          [x, y],
-          [x + 53 * Math.cos(a + 0.5), y + 53 * Math.sin(a + 0.5)],
-          [x + 117 * Math.cos(a + 0.32), y + 117 * Math.sin(a + 0.32)],
-        ],
-        null,
-        white,
-        1,
-      );
+      glow(0, 0, 290 * heat, '#81caff', heat * heat, 0.16);
+      glow(0, 0, 70, '#fff9ec', heat ** 4);
+      if (t >= 1.89) {
+        rect(-900, -600, 1800, 1200, '#010107');
+        star(0, 0, 8);
+      }
     }
-    return;
-  }
-  if (!shardPlate) {
-    shardPlate = document.createElement('canvas');
-    shardPlate.width = 1280;
-    shardPlate.height = 720;
-    fractureScreen(2.11);
-    shardPlate.getContext('2d').drawImage(canvas, 0, 0);
-  }
-  rect(0, 0, 1280, 720, '#01030b');
-  const fly = out(snap);
-  for (let i = 0; i < 18; i++) {
-    const ray = (k, r) => {
-      const a = (k * tau) / 18 + hash(k % 18) * 0.084;
-      return [r * Math.cos(a), r * Math.sin(a)];
-    };
-    const a = ray(i, 260),
-      b = ray(i + 1, 260),
-      d = ray(i, 945),
-      e = ray(i + 1, 945);
-    for (const [j, pts] of [
-      [[0, 0], a, b],
-      [a, b, e],
-      [a, d, e],
-    ].entries()) {
-      const [x, y] = ray(i + 0.5, fly * (280 + hash(51 * j + i) * 570));
-      c.save();
-      c.translate(640 + x, 347 + y + snap * snap * 275);
-      c.rotate((hash(i + 29 * j) - 0.5) * fly * 0.96);
-      c.scale(1 - snap * 0.54, 1 - snap * 0.27);
-      path(pts, '#081631', white, 2);
-      c.clip();
-      c.drawImage(shardPlate, -640, -347);
-      c.restore();
+  } else {
+    const shock = out(snap);
+    for (let i = 0; i < 135; i++) {
+      const a = i * 2.4, d = shock * (265 + hash(i + 49) * 800);
+      const dx = d * Math.cos(a), dy = d * Math.sin(a);
+      path([[dx * snap, dy * snap], [dx, dy]], null, i % 3 ? '#649ffa' : '#fff6d4', 1 + i % 4);
     }
+    for (let i = 1; i <= 4; i++) {
+      const r = shock * (470 + i * 128);
+      ring(0, 0, r, r * (0.36 + i * 0.12), i % 2 ? white : '#fabb67', 13 * (1 - shock) + 1);
+    }
+    glow(0, 0, 945, '#60baff', 1 - snap);
+    glow(0, 0, 1200, '#fff2b4', 1 - snap, 0.13);
+    if (snap < 0.19) rect(-900, -600, 1800, 1200, 'rgba(255,250,232,' + (1 - snap / 0.19) + ')');
   }
-  if (snap < 0.15) rect(0, 0, 1280, 720, 'rgba(233,249,255,' + (0.83 - snap * 5) + ')');
-}
-function singularFinish(t, id) {
-  if (t < ultimate.silence) {
-    fractureScreen(t);
-    return;
-  }
-  illustratedFinish(
-    images.singularity,
-    t - ultimate.silence,
-    '黑 洞 物 理   /   事 件 视 界',
-    '宇宙允许你逃跑。视界之内，不再有远方。',
-    '#cac0ff',
-    'The universe lets you run. Beyond the horizon, there’s nowhere left to go.',
-  );
+  c.restore();
 }
 module.exports = {
-  cutscene: fractureScreen,
-  finish: (art, t, id) => singularFinish(t, id),
-  skip: ultimate.silence,
-  finishSound(from, to) {
-    if (from < ultimate.shatter && to >= ultimate.shatter) effects.event('shatter');
+  cutscene: evaporation,
+  finish(art, t) {
+    illustratedFinish(images.singularity, t, '黑 洞 蒸 发',
+      '最后一缕辐射，就是你的终点。', '#cac0ff',
+      'The last flash of radiation is where your journey ends.');
   },
 };

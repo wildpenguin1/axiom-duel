@@ -1,5 +1,6 @@
 'use strict';
 const { observe, counterEinstein } = require('./core/bot.js');
+const shots = require('./core/projectiles.js');
 const rules = require('./core/rules.js');
 const {
   clamp,
@@ -137,7 +138,7 @@ class Battle {
     return true;
   }
   start(f, key) {
-    if (this.end || !f.hp || (this.frozenBy && f !== this.frozenBy)) return false;
+    if (this.end || !f.hp || this.f.some((p) => p.character.isExclusive?.(p)) || (this.frozenBy && f !== this.frozenBy)) return false;
     // Check before character commands (including instant casts and held attacks).
     if (f.escapeLag > 0 || f.a?.k === 'escape') return false;
     const special = f.character.command?.(this, f, key);
@@ -183,7 +184,7 @@ class Battle {
         !interruptible(f) ||
         !a.hit ||
         a.t < (a.confirm ?? a.at) + 0.055 ||
-        o.held ||
+        (o.held && !f.character.followHold?.(f)) ||
         !['one', 'two', 'ult'].includes(key) ||
         (key === 'ult' && change(f))
       )
@@ -236,6 +237,7 @@ class Battle {
     o.cd[1] *= 0.5;
     o.cd[2] = 0;
     this.slow = 0.43;
+    o.character.onPerfect?.(o);
     this.emit('perfect', o);
     return true;
   }
@@ -248,7 +250,7 @@ class Battle {
     return !!o.character.blocksDamage?.(o, origin);
   }
   hurt(f, o, dmg, opts = {}, a = f.a) {
-    if (this.end || (o.held && !opts.lock) || (o.down && !opts.sweep) || (o.air && !opts.high)) return false;
+    if (this.end || opts.projectile?.spent || (o.held && !opts.lock) || (o.down && !opts.sweep) || (o.air && !opts.high)) return false;
     if (this.perfect(o) || protectedNow(o) || this.blocked(f, o, opts.origin)) return false;
     const counter =
       a?.k === 'atk' && !opts.skill && !opts.ult && !opts.grab && windup(o) && armorOf(o) !== Armor.DIAMOND;
@@ -264,7 +266,7 @@ class Battle {
       a.hit = true;
       a.confirm = a.t;
       if (opts.skill && !a.award) {
-        if (!f.character.meter) f.mp = Math.min(4, f.mp + 1);
+        if (!f.character.meter) f.mp = Math.min(4, f.mp + (opts.meterGain ?? 1));
         a.award = true;
         f.chase = 1.25;
       }
@@ -277,7 +279,7 @@ class Battle {
     }
     // Only a connected ultimate raises the budget, including for its follow-ups.
     if (limits && opts.ult) o.comboLimit = limits.ultimate;
-    const scaled = Math.round(dmg * (opts.ult || opts.exact ? 1 : Math.max(0.79, 1 - o.combo * 0.015)));
+    const scaled = Math.round(dmg * shots.damageScale(o, opts.projectile) * (opts.ult || opts.exact ? 1 : Math.max(0.79, 1 - o.combo * 0.015)));
     const amount = o.comboLimit ? Math.min(scaled, o.comboLimit - o.damage) : scaled;
     o.hp = Math.max(0, o.hp - amount);
     o.combo++;
@@ -400,6 +402,11 @@ class Battle {
     if (cast) {
       cast.character.exclusive(this, cast, dt);
       return;
+    }
+    // Shared slows are applied before role-specific terrain and domain modifiers.
+    for (const f of this.f) {
+      if (f.dragTime > 0) f.dragTime = Math.max(0, f.dragTime - dt);
+      f.strideFactor = f.dragTime > 0 ? f.dragScale : 1;
     }
     for (const role of characters) role.worldTick?.(this, dt);
     if (this.end) return;

@@ -30,11 +30,11 @@ for(const a of ids)for(const b of ids)for(const [dx,dy] of [[0,-1],[0,1],[1,0],[
  const g=new Battle(true,undefined,[a,b]),[f,o]=g.f;
  Object.assign(o,{x:800,y:540});
  Object.assign(f,{x:o.x-dx*96,y:o.y-dy*56,dx,dy});
- const speed=moveScale(f);
+ let distance=0;
  for(let i=1;i<=48;i++){
   g.tick(1/120);
-  near(o.x,800);near(o.y,540);
-  near(f.x,800+dx*(490*speed*i/120-96));near(f.y,540+dy*(280*speed*i/120-56));
+  distance+=moveScale(f)/120;near(o.x,800);near(o.y,540);
+  near(f.x,800+dx*(490*distance-96));near(f.y,540+dy*(280*distance-56));
  }
  checks++
 }

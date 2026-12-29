@@ -36,7 +36,7 @@ for (const side of [0, 1]) {
   }
   for (const inside of [false, true]) {
     const { g, f, o, x } = setup('hawking', side);
-    const origin = { id: o.id, x: x(inside ? 520 : 610), y: 510, m: 1 };
+    const origin = { id: o.id, x: x(inside ? 520 : 610), y: 510 };
     if (!inside) Object.assign(o, { x: x(510), y: 500 });
     detonate(g, o, origin);
     assert.equal(f.hp < maxHp, inside, 'blast origin');

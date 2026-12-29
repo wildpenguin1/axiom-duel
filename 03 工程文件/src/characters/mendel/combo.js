@@ -1,4 +1,6 @@
 'use strict';
+const shots = require('../../core/projectiles.js');
+const pod = shots.define('mendel.flick');
 const { release } = require('./garden.js');
 // frame data: total duration, release, base damage, tip distance, forward travel.
 const depth = 34;
@@ -29,6 +31,14 @@ function advance(g, f, o, a) {
     g.emit('pod', f);
   }
   const { tip } = stroke(a);
+  if (a.n < 3 && !a.done) {
+    const p = (a.shot ??= shots.launch(f, pod));
+    if (!shots.advance(g, p, f.x + tip * f.d, f.y)) {
+      a.done = true;
+      return;
+    }
+  }
+  if (a.shot?.spent) return;
   const inside = (p) => {
     const x = (p.x - f.x) * f.d;
     return x >= -34 && x <= tip + 20 && Math.abs(p.y - f.y) <= depth;
@@ -43,7 +53,7 @@ function advance(g, f, o, a) {
     ? { lock: true, pin: true, push: 0, vz: 0, stun: 0 }
     : { push: a.n === 4 ? 260 : 25, vz: a.n === 4 ? 440 : a.n === 3 ? 325 : 0, stun: 0.46 };
   const z = o.z;
-  if (g.hurt(f, o, a.power, { ...reaction, high: a.n >= 3 })) {
+  if (g.hurt(f, o, a.power, { ...reaction, projectile: a.shot, high: a.n >= 3 })) {
     if (bound && o.held === 'vine') {
       if (!o.hp || o.forced) release(f, o);
       else o.z = z;

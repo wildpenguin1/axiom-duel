@@ -126,8 +126,6 @@ function worldTick(g, dt) {
         f.a = null;
       }
     }
-    if (f.dragTime > 0) f.dragTime -= dt;
-    f.strideFactor = f.dragTime > 0 ? f.dragScale : 1;
     if (master && master !== f) {
       const dx = f.x - master.x,
         dy = f.y - master.y,

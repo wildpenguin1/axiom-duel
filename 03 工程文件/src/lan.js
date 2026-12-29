@@ -21,9 +21,9 @@ function duelSignature(g) {
       f.space,
       f.domain?.bank,
       f.stock,
-      f.radiation,
+      f.dragScale,
       f.gates?.length,
-      f.wells?.length,
+      Math.round((f.dragTime || 0) * 120),
       f.character.signature?.(f),
     ]),
   ]);

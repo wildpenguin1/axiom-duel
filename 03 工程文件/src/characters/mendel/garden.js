@@ -1,4 +1,6 @@
 'use strict';
+const shots = require('../../core/projectiles.js');
+const pea = shots.define('mendel.pea');
 // Low bit = wrinkled, high bit = short. The four possible gametes use
 // the same bits to indicate inheritance of a recessive allele.
 const { clamp, protectedNow, resists } = require('../../core/rules.js');
@@ -112,16 +114,18 @@ function tall(g, f, o, p, age) {
     g.emit('pod', f);
   }
   const u = clamp((age - p.shotAt) / p.flight, 0, 1);
-  p.ball = { x: p.x + (p.aim.x - p.x) * u, y: p.y + (p.aim.y - p.y) * u, z: 110 + (p.aim.z - 110) * u };
+  const ball = (p.ball ??= shots.launch(f, pea, {}, p));
+  if (!p.shots && !shots.advance(g, ball, p.x + (p.aim.x - p.x) * u, p.y + (p.aim.y - p.y) * u)) return false;
+  ball.z = 110 + (p.aim.z - 110) * u;
   if (u < 1) return true;
   if (!p.shots) {
     p.shots = 1;
     if (!grab) g.strikeProps(f, (q) => near(p.aim, q, 105), 1100);
     if (near(p.aim, o, 108) && Math.abs(o.z - p.aim.z) < 125) {
       if (grab) {
-        if (!resists(o, { grab: true }) && hit(g, f, o, p, 460, { high: true, grab: true }))
+        if (!resists(o, { grab: true }) && hit(g, f, o, p, 460, { projectile: ball, high: true, grab: true }))
           bind(f, o, p, 1.16, true);
-      } else hit(g, f, o, p, 1100, { high: true, vz: 450, push: 255 });
+      } else hit(g, f, o, p, 1100, { projectile: ball, high: true, vz: 450, push: 255 });
     }
   }
   return f.bind?.p === p || age < p.shotAt + p.flight + 0.13;

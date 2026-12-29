@@ -1,4 +1,6 @@
 'use strict';
+const shots = require('../../core/projectiles.js');
+const bolt = shots.define('newton.bolt');
 const {
   gravity: { airShot, spin, flightTime, meteor, lift, press, drop },
 } = require('./config.js');
@@ -18,6 +20,11 @@ function advanceShot(game, s, dt) {
     o = game.f[1 - s.owner],
     from = s.travel;
   s.travel = Math.min(airShot.range, from + dt * airShot.speed);
+  const p = (s.bolt ??= shots.launch(f, bolt, { d: s.d }, s));
+  if (!shots.advance(game, p, s.x + s.d * s.travel)) {
+    s.spent = true;
+    return;
+  }
   const inside = (x, y) => {
     const along = (x - s.x) * s.d;
     // The back of the bolt still covers a fighter stepping through its tip between ticks.
@@ -30,7 +37,7 @@ function advanceShot(game, s, dt) {
       f,
       o,
       airShot.damage[i],
-      { high: true, origin: s, vz: airShot.launch[i], push: 79, stun: 0.54, bounce: i === 2 ? 490 : 0 },
+      { high: true, origin: s, projectile: p, vz: airShot.launch[i], push: 79, stun: 0.54, bounce: i === 2 ? 490 : 0 },
       s.action,
     );
     s.spent = true;

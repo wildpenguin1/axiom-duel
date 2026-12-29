@@ -363,6 +363,7 @@ function hud(f) {
     }
   c.restore();
   viewFor(f).meter?.(f);
+  viewFor(f).resource?.(f);
   let x = f.id ? 1238 : 42,
     align = f.id ? 'right' : 'left',
     compact = !!armorOf(f);
