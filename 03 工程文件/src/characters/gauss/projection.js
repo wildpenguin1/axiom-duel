@@ -53,9 +53,24 @@ function show(f, a, opacity = 1) {
   c.translate(f.x, f.y - f.z - 115);
   c.scale(f.d, 1);
   c.globalAlpha *= opacity;
-  const x = a.center;
+  const x = a.aim ? (a.aim.x - f.x) * f.d : a.center;
+  const yAim = a.aim ? a.aim.y - a.aim.z - (f.y - f.z) : -a.rise;
+  if (a.aim) {
+    c.save();
+    const q = progress(a, 0);
+    const u = x * q, v = yAim * q;
+    path([[52, 0], [u, v]], null, '#102d44aa', 4);
+    path([[52, 0], [u, v]], null, honey, 1.8);
+    star(u, v, 9, white);
+    const radius = 85 - 18 * q;
+    for (let j = 0; j < 3; j++) {
+      const angle = j * tau / 3 + q;
+      ring(x, yAim, radius, radius, jade, 2, null, angle, angle + 1.3);
+    }
+    c.restore();
+  }
   // A projected construction is tethered to the physical measuring instruments.
-  if (n > 1) {
+  if (n > 1 && !a.aim) {
     const q = progress(a, 0),
       reach = x - 24;
     c.save();
@@ -85,7 +100,7 @@ function show(f, a, opacity = 1) {
       );
     c.restore();
   }
-  c.translate(x, -a.rise);
+  c.translate(x, yAim);
   c.lineJoin = 'round';
   c.lineCap = 'round';
   c.save();
@@ -131,7 +146,7 @@ function show(f, a, opacity = 1) {
     c.translate(0, -4);
     protractor(normal.ruler);
     c.restore();
-    if (a.returning) {
+    if (a.returning && !a.aim) {
       // Draw the baseline from the outer endpoint back toward the compass.
       const tip = trace([B, A], t, jade);
       const span = Math.max(0, x - 100);

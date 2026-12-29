@@ -1,25 +1,9 @@
 'use strict';
-const { clamp, protectedNow, resists } = require('../../core/rules.js');
+const { protectedNow, resists } = require('../../core/rules.js');
 const { grounded } = require('./wave.js');
 const { survey: s, series } = require('./config.js');
-function distance(p, a, b) {
-  const x = b.x - a.x,
-    y = b.y - a.y,
-    t = clamp(((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1), 0, 1);
-  return Math.hypot(p.x - a.x - t * x, p.y - a.y - t * y);
-}
+const { cross, covered, triangle } = require('./territory.js');
 const pulse = { periodic: true, quiet: true, exact: true, sweep: true };
-const cross = (a, b, p) => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
-function covered(nodes, p) {
-  const [a, b, c] = nodes;
-  if (!b) return false;
-  if (distance(p, a, b) <= s.width) return true;
-  if (!c) return false;
-  if (Math.min(distance(p, b, c), distance(p, c, a)) <= s.width) return true;
-  // Coincident or collinear points never turn the infinite plane into a field.
-  const d = cross(a, b, c);
-  return d !== 0 && cross(a, b, p) * d >= 0 && cross(b, c, p) * d >= 0 && cross(c, a, p) * d >= 0;
-}
 const ready = (f) => f.stock > 0 && f.nodes.length < 3;
 // Completing a line or triangle triggers one ground stagger. Keeping this
 // separate from damage avoids an extra hit, stack, shove or combo reset.
@@ -73,14 +57,17 @@ function tick(g, f, o, dt) {
   let refreshing = false;
   if (f.surveyFlash) f.surveyFlash = Math.max(0, f.surveyFlash - dt);
   if (f.nodes.length >= 2) {
-    const inside = grounded(o) && covered(f.nodes, o);
+    const inside = covered(f.nodes, o);
     f.fieldPulse -= dt;
     if (f.fieldPulse <= 1e-8) {
       f.fieldPulse += 1 / (area ? s.areaRate : s.lineRate);
       g.strikeProps(f, (p) => covered(f.nodes, p), area ? s.areaDamage : s.lineDamage);
-      if (inside) g.hurt(f, o, area ? s.areaDamage : s.lineDamage, pulse, null);
+      // The line only hits the ground. A true area also reaches airborne targets.
+      // An overlapping measurement field deals damage locally at the feet.
+      if (inside && (grounded(o) || triangle(f)))
+        g.hurt(f, o, area ? s.areaDamage : s.lineDamage, { ...pulse, high: area, origin: o }, null);
     }
-    refreshing = inside && !protectedNow(o);
+    refreshing = inside && grounded(o) && !protectedNow(o);
     if (area && (f.fieldLife -= dt) <= 1e-8) {
       f.nodes = [];
       f.fieldLife = 0;
@@ -94,7 +81,7 @@ function tick(g, f, o, dt) {
   if (o.seriesTicks && (o.seriesDelay -= dt) <= 1e-8) {
     o.seriesDelay += series.period;
     o.seriesTicks--;
-    g.hurt(f, o, series.damage, { ...pulse, high: true }, null);
+    g.hurt(f, o, series.damage, { ...pulse, high: true, origin: o.seriesOrigin }, null);
   }
 }
 module.exports = { covered, ready, plant, recharge, tick };

@@ -106,13 +106,13 @@ function stepHorizon(g, f, o, dt) {
       abs(y - a.y) <= ultimate.depth && (x - a.x) * a.d >= old - 47 && (x - a.x) * a.d <= a.travel + 32;
     g.strikeProps(f, (p) => inside(p.x, p.y), ultimate.damage, a);
     if (inside(o.x, o.y) || (precision(o) && inside(o.a.ox, o.a.oy))) {
-      if (!o.down && !o.held && !resists(o, { grab: true }) && !g.perfect(o) && !protectedNow(o)) {
+      if (!o.down && !o.held && !resists(o, { grab: true }) && !g.perfect(o) && !protectedNow(o) && !g.blocked(f, o, a)) {
         o.character.onInterrupt?.(o, f);
         o.held = 'void';
         o.a = null;
         o.queue = o.chain = o.air = o.vx = o.vz = o.hang = o.apexHold = o.bounce = 0;
         o.sling = null;
-        g.act(f, 'silence', ultimate.silence, ultimate.shatter);
+        g.act(f, 'silence', ultimate.silence, ultimate.shatter, { origin: { x: a.x, y: a.y } });
         g.emit('silenceStart', f);
         return;
       }
@@ -149,7 +149,7 @@ function stepSilence(g, f, dt) {
     o.held = false;
     o.z = 0;
     o.juggled = false;
-    g.hurt(f, o, ultimate.damage, { ult: true, high: true, vz: 610, push: 365, stun: 0.8 }, a);
+    g.hurt(f, o, ultimate.damage, { ult: true, origin: a.origin, high: true, vz: 610, push: 365, stun: 0.8 }, a);
     f.a = null;
   }
 }

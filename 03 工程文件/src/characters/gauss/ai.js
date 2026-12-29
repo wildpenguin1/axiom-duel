@@ -4,7 +4,8 @@ const { protectedNow, resists } = require('../../core/rules.js');
 const { tactics } = require('../../core/bot.js');
 const { covered, ready } = require('./survey.js');
 const { reach } = require('./summation.js');
-const { sum, series, normal } = require('./config.js');
+const { outside, sheltered } = require('./territory.js');
+const { sum, series, normal, bell } = require('./config.js');
 function plan(g, f, o, dt) {
   if (f.a?.k !== 'curve') f.hold = false;
   if (!botDecision(g, f, o, dt)) return;
@@ -21,6 +22,11 @@ function plan(g, f, o, dt) {
     if (ready(f) && !f.nodes.length) go('one');
     else f.dy = f.y > 540 ? -1 : 1;
     return;
+  }
+  if (!f.a && outside(f, o)) {
+    f.dx = f.dy = 0;
+    if (!f.cd[1] && !f.wave && !o.air && r > bell.reach && go('two')) return;
+    if (go('atk')) return;
   }
   const lethal = sum(f.count) >= o.hp;
   if (
@@ -39,7 +45,7 @@ function plan(g, f, o, dt) {
     if (f.a.ride && f.nodes.length === 1 && Math.abs(f.nodes[0].x - f.x) > 335) go('one');
     return;
   }
-  if (!f.cd[1] && !f.wave && r < 550 && lane < 53 && (o.air || o.z > 0)) {
+  if (!f.cd[1] && !f.wave && r < bell.reach && lane < 53 && (o.air || o.z > 0)) {
     f.hold = true;
     if (go('two')) return;
     f.hold = false;
@@ -59,7 +65,7 @@ function plan(g, f, o, dt) {
     go('atk');
     return;
   }
-  if (!f.cd[1] && r < 550 && lane < 53 && !o.air) {
+  if (!f.cd[1] && r < bell.reach && lane < 53 && !o.air) {
     f.hold = r > 260 && f.count < 75;
     if (go('two')) return;
   }
@@ -73,6 +79,14 @@ function plan(g, f, o, dt) {
 }
 plan.avoid = (g, f, o) => {
   if (f.a || f.held || f.stun || f.air || protectedNow(f) || f.domain) return false;
+  // Enter the opponent's active triangle before trying to hit through it.
+  if (g.difficulty >= 2 && sheltered(o) && !covered(o.nodes, f) && !sheltered(f)) {
+    const cx = o.nodes.reduce((x, p) => x + p.x / 3, 0);
+    const cy = o.nodes.reduce((y, p) => y + p.y / 3, 0);
+    f.dx = Math.sign(cx - f.x);
+    f.dy = Math.abs(cy - f.y) > 10 ? Math.sign(cy - f.y) : 0;
+    return true;
+  }
   const w = o.wave,
     dx = Math.abs(o.x - f.x),
     lane = Math.abs(o.y - f.y);
@@ -97,7 +111,7 @@ plan.avoid = (g, f, o) => {
     if (!f.cd[2]) g.botAction(f, 'dodge');
     return true;
   }
-  if (g.difficulty >= 2 && dx > 250 && covered(o.nodes, f) && !o.down && !o.stun) {
+  if (g.difficulty >= 2 && dx > 250 && !sheltered(o) && covered(o.nodes, f) && !o.down && !o.stun) {
     f.dy = f.y > 540 ? -1 : 1;
     f.dx = Math.sign(o.x - f.x);
     return true;

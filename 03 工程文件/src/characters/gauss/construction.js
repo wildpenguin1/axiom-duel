@@ -1,5 +1,6 @@
 'use strict';
 // Front-facing drawing plane. X measures reach, Y is height relative to the target's chest.
+const { outside } = require('./territory.js');
 const { clamp } = require('../../core/rules.js');
 const { strikes, series, normal } = require('./config.js');
 const half = 48,
@@ -77,31 +78,39 @@ function contact(a, i, f, o) {
 }
 function strike(g, f, o, a) {
   const s = strikes[a.n - 1];
+  // Lock only the opponent, never their props or a hidden projection.
+  const locked = outside(f, o);
+  if (locked && a.step < s.hits.length) {
+    f.d = Math.sign(o.x - f.x) || f.d;
+    a.aim = { x: o.x, y: o.y, z: o.z };
+  } else if (!locked) a.aim = null;
   while (a.step < s.hits.length && a.t >= s.hits[a.step]) {
     const i = a.step++;
     a.done = true;
     g.strikeProps(f, (p) => contact(a, i, f, p), s.power);
-    if (!contact(a, i, f, o)) continue;
+    if (!locked && !contact(a, i, f, o)) continue;
     const finish = a.n === 5,
       bleed = f.count >= 50;
     // Match the normal horizontal velocity decay. The next compass stroke
     // reaches the target after ~0.27 s, without snapping it into position.
-    const pull = a.returning && o.juggled && !o.forced;
+    const pull = !locked && a.returning && o.juggled && !o.forced;
     const dx = (o.x - f.x) * f.d;
     const gap = clamp(dx - 65, 42, normal.returnGap);
-    const push = pull ? -Math.max(0, dx - gap) * 6.6 : finish ? 340 : 12;
+    const push = locked ? 0 : pull ? -Math.max(0, dx - gap) * 6.6 : finish ? 340 : 12;
     if (
       g.hurt(f, o, s.power, {
         fromX: o.x - f.d,
         push,
-        stun: 0.46,
-        high: a.n >= 3,
-        vz: s.lift || 0,
+        stun: locked ? 0 : 0.46,
+        high: locked || a.n >= 3,
+        quiet: locked,
+        vz: locked ? 0 : s.lift || 0,
       }) &&
       finish &&
       bleed &&
       !o.wake
     ) {
+      o.seriesOrigin = { x: f.x, y: f.y };
       o.seriesTicks = series.ticks;
       o.seriesDelay = series.period;
     }

@@ -68,8 +68,13 @@ function perform(g, f, o, a) {
   const grab = k % 2 === 1;
   if (grab && resists(o, { grab: true })) return;
   const serial = o.recalled;
-  const power = Math.round([900 + n * 152, 245 + n * 72, 218 + n * 65, 210 + n * 70][k] * 0.92);
-  if (!grab) g.strikeProps(f, (p) => near(aim, p, 185), power);
+  const powerFor = (count) => Math.round([900 + count * 152, 245 + count * 72, 218 + count * 65, 210 + count * 70][k] * 0.92);
+  if (!grab) g.strikeProps(f, (p) => near(aim, p, 185), powerFor(n));
+  // A simultaneous volley can straddle the edge. Only the plants on the
+  // defender's side of a damage barrier contribute to the shared hit.
+  const sources = a.all.filter((p) => p.kind === k && !g.blocked(f, o, p));
+  if (!sources.length) return;
+  const power = powerFor(sources.length);
   if (
     !g.hurt(
       f,
@@ -77,6 +82,7 @@ function perform(g, f, o, a) {
       power,
       {
         ult: true,
+        origin: sources[0],
         high: k < 2,
         lock: caught,
         grab,

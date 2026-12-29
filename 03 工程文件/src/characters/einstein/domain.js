@@ -136,7 +136,7 @@ function slash(g, f, o) {
   if (
     (o.x - p.x) * p.d >= -16 &&
     near(p, o, 380, 78) &&
-    grab(g, f, o, 1050, {}, { pin: false, lock: o.locked?.owner === f.id })
+    grab(g, f, o, 1050, {}, { origin: p, pin: false, lock: o.locked?.owner === f.id })
   ) {
     lock(o, 0.65, 'shards', f);
   }
@@ -159,7 +159,7 @@ function crease(g, f, o, long) {
   );
   if (
     Math.hypot(o.x - f.x - k * x, o.y - f.y - k * y) < 100 &&
-    grab(g, f, o, 995, {}, { lock: o.locked?.owner === f.id })
+    grab(g, f, o, 995, {}, { origin: p, lock: o.locked?.owner === f.id })
   ) {
     const dir = Math.sign(x) || f.d;
     if (long) place(o, f.x + dir * 124, f.y);

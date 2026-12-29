@@ -101,6 +101,7 @@ function attack(g, f, o, dt) {
         if (d && !d.space) domain.accrue(f, o, Math.round(damage * 0.36));
         else
           g.hurt(f, o, damage, {
+            origin: p,
             high: n >= 3 || !!d,
             stun: 0.43,
             push: n === 5 ? 370 : 34,

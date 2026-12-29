@@ -30,7 +30,7 @@ function advanceShot(game, s, dt) {
       f,
       o,
       airShot.damage[i],
-      { high: true, vz: airShot.launch[i], push: 79, stun: 0.54, bounce: i === 2 ? 490 : 0 },
+      { high: true, origin: s, vz: airShot.launch[i], push: 79, stun: 0.54, bounce: i === 2 ? 490 : 0 },
       s.action,
     );
     s.spent = true;

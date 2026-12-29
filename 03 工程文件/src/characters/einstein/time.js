@@ -68,6 +68,7 @@ function assist(f, n) {
   for (let i = 0; i < count; i++)
     f.rays.push({
       ...pos(e),
+      origin: pos(e),
       d: f.d,
       life: 0.76,
       delay: i * 0.075,
@@ -90,7 +91,7 @@ function normal(g, f, o, dt) {
   if (f.reply) {
     const e = f.reply;
     f.reply = null;
-    g.hurt(f, o, 650, { quiet: true, high: true, skill: true }, e);
+    g.hurt(f, o, 650, { quiet: true, high: true, skill: true, origin: e }, e);
   }
   if (f.watch && (f.watch.left -= dt) <= 1e-8) recall(g, f);
   const e = f.elder;
@@ -112,7 +113,7 @@ function normal(g, f, o, dt) {
         f,
         o,
         r.damage,
-        { high: true, skill: true, stun: 0.29, push: 20, vz: r.n === 3 ? 360 : 0 },
+        { high: true, origin: r.origin, skill: true, stun: 0.29, push: 20, vz: r.n === 3 ? 360 : 0 },
         r.source,
       )
     )
@@ -176,6 +177,7 @@ function strike(g, f, o, y, i) {
     {
       skill: true,
       high: true,
+      origin: y,
       fromX: y.x,
       push: i === 2 ? 162 : 12,
       stun: i === 2 ? 0.52 : 0.31,

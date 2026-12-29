@@ -1,5 +1,6 @@
 'use strict';
-const { survey, series } = require('./config.js');
+const { sheltered } = require('./territory.js');
+const { survey, series, bell } = require('./config.js');
 const { bellHeight } = require('./wave.js');
 const { background } = require('./proof-stage.js');
 const { render } = require('./proof.js');
@@ -55,6 +56,7 @@ function ground() {
       }
       c.restore();
     }
+    if (f.wave) footprint(f.wave);
     if (!f.nodes?.length) continue;
     const pts = f.nodes,
       color = f.id ? '#ff8764' : mint,
@@ -150,6 +152,59 @@ function ground() {
     c.restore();
   }
 }
+// The bright shoulders mark the active span. The faint tails are decorative.
+function footprint(w) {
+  const tint = w.tracking ? brass : mint;
+  c.save();
+  c.translate(w.x, w.y);
+  c.scale(w.back ? -w.d : w.d, 1);
+  const r = bell.radius;
+  const shadow = c.createRadialGradient(0, 0, 0, 0, 0, r * 1.5);
+  shadow.addColorStop(0, '#05233fd9');
+  shadow.addColorStop(0.64, '#063f56a8');
+  shadow.addColorStop(1, '#063f5600');
+  c.save();
+  c.scale(1, 0.24);
+  rect(-r * 1.5, -r * 1.5, 3 * r, 3 * r, shadow);
+  c.restore();
+  ring(0, 0, r, 16, tint, 2);
+  for (const side of [-1, 1]) {
+    rect(side * r - 1, -7, 2, 14, paper);
+    for (let i = 1; i < 5; i++) rect(side * r * i / 5, -2, 1.5, 5, paper);
+  }
+  for (let i = 0; i < 2; i++) {
+    const x = r - 23 + i * 11;
+    path([[x,-7],[x+9,0],[x,7]], null, tint, 3);
+  }
+  star(0, 0, 10, paper);
+  c.restore();
+}
+function ward(f) {
+  if (!sheltered(f)) return;
+  const flash = (f.wardFlash || 0) / 0.2, side = f.wardSide || 1;
+  c.save();
+  c.translate(f.x, f.y);
+  const radius = 60 + 3 * Math.sin(game.t * 4);
+  ring(0, 0, radius, 15, brass, 2, '#00293180');
+  for (let j = 0; j < 3; j++) {
+    const a = game.t + j * tau / 3;
+    star(Math.cos(a) * radius, Math.sin(a) * 15, 7, mint);
+  }
+  if (flash) {
+    c.scale(side, 1);
+    c.globalAlpha *= flash;
+    const x = 69 + (1 - flash) * 17;
+    for (let j = -1; j <= 1; j++) {
+      const y = -103 + j * 52;
+      const pts = Array.from({ length: 7 }, (_, i) => [
+        x - Math.abs(j) * 10 + 18 * Math.cos(i * tau / 6), y + 30 * Math.sin(i * tau / 6),
+      ]);
+      path(pts, '#5dfad357', paper, 2.5);
+    }
+    star(x, -103, 24, brass);
+  }
+  c.restore();
+}
 function curve(w) {
   const remaining = 2 * w.leg - w.flight;
   if (remaining <= 0) return;
@@ -157,6 +212,7 @@ function curve(w) {
   c.translate(w.x, w.y);
   c.scale(w.d, 1);
   c.globalAlpha *= Math.min(1, w.age / 0.1, remaining / 0.1);
+  const accent = w.tracking ? brass : mint;
   const tint = grad(-Math.max(1, w.crest + 25), 0, '#fffaacdb', '#0d948f13');
   tint.addColorStop(0.3, '#49fffbc9');
   for (let j = 3; j >= 0; j--) {
@@ -172,6 +228,19 @@ function curve(w) {
     if (!j) path(pts, tint);
     path(pts, null, j ? mint + '99' : paper, j ? 1.8 : 4);
   }
+  // Keep a plumb line to the true ground point even during the turn.
+  c.save();
+  c.setLineDash([4, 5]);
+  path([[0, -w.crest], [0, 0]], null, paper, 2);
+  c.restore();
+  const arc = [];
+  for (let i = -20; i <= 20; i++) {
+    const x = bell.radius * i / 20;
+    arc.push([x, -w.crest * bellHeight(0.5 + x / 430)]);
+  }
+  path(arc, null, '#113050b0', 7);
+  path(arc, null, accent, 4);
+  for (const [x, y] of [arc[0], arc[20], arc[40]]) star(x, y, x ? 6 : 11, white);
   for (let i = 0; i < 18; i++) {
     const p = (i / 18 + Math.min(w.flight, remaining) * 0.85) % 1;
     star((p - 0.5) * 430, -w.crest * bellHeight(p) - (i % 5) * 8, 3 + (i % 4), brass);
@@ -211,9 +280,10 @@ function wheel(f) {
   c.restore();
 }
 const swipe = require('./projection.js');
-function behind(f) {
-  wheel(f);
-  if (f.wave) curve(f.wave);
+function props(f, add) {
+  const w = f.wave;
+  if (w) add(w.y, () => curve(w));
+  if (sheltered(f)) add(f.y, () => ward(f));
 }
 function foreground() {
   for (const f of game.f) {
@@ -223,4 +293,4 @@ function foreground() {
     if (f.a?.k === 'sum') render(f, f.a);
   }
 }
-module.exports = { background, ground, behind, foreground };
+module.exports = { background, ground, behind: wheel, props, foreground };

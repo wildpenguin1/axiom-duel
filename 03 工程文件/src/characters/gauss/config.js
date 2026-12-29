@@ -14,7 +14,8 @@ const survey = {
 };
 const bell = {
   cd: 10,
-  reach: 550,
+  reach: 420,
+  pursuitSpeed: 940,
   travel: 0.86,
   width: 65,
   hits: 10,

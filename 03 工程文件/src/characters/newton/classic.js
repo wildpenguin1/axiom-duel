@@ -43,7 +43,7 @@ function advanceWave(game, w, dt) {
       f,
       o,
       smash.damage + smash.bonus * w.p,
-      { skill: true, sweep: true, vz: smash.launch + smash.lift * w.p, push: 60 },
+      { skill: true, origin: w, sweep: true, vz: smash.launch + smash.lift * w.p, push: 60 },
       w.action,
     );
   }
@@ -77,7 +77,8 @@ function stepClassic(game, f, o, dt, near, hit) {
       o.z <= 220 &&
       !resists(o, { grab: true }) &&
       !game.perfect(o) &&
-      !protectedNow(o)
+      !protectedNow(o) &&
+      !game.blocked(f, o)
     ) {
       o.character.onInterrupt?.(o, f);
       o.held = 'rush';

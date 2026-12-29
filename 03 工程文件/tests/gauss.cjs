@@ -130,7 +130,7 @@ for (const ride of [false, true]) {
   g.start(f, 'two');
   step(g, 0.48);
   if (ride) {
-    assert.equal(f.a.armor, Armor.SUPER);
+    assert.equal(f.a.armor, Armor.HARD);
     assert(g.start(f, 'one'));
     assert.equal(f.x, f.nodes[0].x);
   }
@@ -276,7 +276,7 @@ for (const [n, dx] of [
 }
 for (const ride of [false, true])
   for (const side of [0, 1])
-    for (const dx of [0, 110, 250, 465, 630, 'wall'])
+    for (const dx of [0, 110, 250, 380, 465, 'wall'])
       for (const delay of [0, 0.16, 0.3]) {
         const g = new Battle(true, undefined, ['gauss', 'gauss']);
         const f = g.f[side],
@@ -353,9 +353,9 @@ for (const ride of [false, true]) {
   step(g, 0.48);
   assert(f.air && f.z > 175);
   assert(!g.hurt(o, f, 100, { skill: true }));
-  assert(g.hurt(o, f, 100, { skill: true, high: true }));
+  assert(g.hurt(o, f, 100, { high: true }));
   assert(f.a.ride);
-  assert(g.hurt(o, f, 100, { skill: true, high: true, grab: true, pin: true }));
+  assert(g.hurt(o, f, 100, { skill: true, high: true }));
   assert(!f.a && !f.air && !f.wave);
   step(g, 0.8);
   assert.equal(f.z, 0);
@@ -445,7 +445,7 @@ for (const side of [0, 1])
     for (let i = 0; i < 1000 && o.combo < 18; i++) {
       g.tick(1 / 120);
       assert(!o.down);
-      if (f.a?.returning) assert.equal(f.a.armor, Armor.HARD);
+      if (f.a?.returning) assert.equal(f.a.armor, Armor.NONE);
       if (o.combo === 6) pushed = Math.max(pushed, Math.abs(o.x - f.x));
       if (o.combo === 8) pulled = Math.abs(o.x - f.x);
     }
@@ -503,7 +503,7 @@ for (const area of [false, true])
     }
     if (condition === 'flying' || condition === 'juggled') {
       step(g, 0.2);
-      assert.equal(o.hp, maxHp);
+      assert.equal(o.hp, maxHp - (area ? 25 : 0));
       assert(!o.surveySlow);
     }
   }
@@ -556,21 +556,11 @@ for (const count of [0, 75]) {
   for (const opts of [{}, { skill: true }, { grab: true }, { ult: true }]) {
     const { g, f, o } = setup(count);
     assert(g.start(f, 'atk'));
-    assert.equal(f.a.armor, Armor.HARD);
+    assert.equal(f.a.armor, Armor.NONE);
     assert(g.start(o, 'atk'));
     assert(g.hurt(o, f, 100, opts));
     assert.equal(f.hp, maxHp - 100);
-    if (Object.keys(opts).length) assert(!f.a && f.stun);
-    else {
-      assert(f.a?.n === 1 && !f.stun && !f.vz && f.armorFlash);
-      step(g, 0.55);
-      assert(!f.a);
-      assert(g.start(f, 'atk'));
-      assert.equal(f.a.n, 2);
-      assert.equal(f.a.armor, Armor.NONE);
-      assert(g.hurt(o, f, 100));
-      assert(!f.a && f.stun);
-    }
+    assert(!f.a && f.stun);
   }
 }
 for (const area of [false, true]) {

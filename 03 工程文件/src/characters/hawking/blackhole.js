@@ -46,6 +46,7 @@ function detonate(g, f, h, merge = false) {
         skill: true,
         high: true,
         sweep: true,
+        origin: h,
         vz: blast.launch,
         push: 0,
         stun: blast.stun,

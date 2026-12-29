@@ -89,7 +89,7 @@ function tether(f, o, dt) {
 function hit(g, f, o, p, power, opts) {
   const serial = o.recalled;
   const bound = o.held === 'vine';
-  const ok = g.hurt(f, o, power, { skill: true, push: 0, ...opts, lock: bound, quiet: bound }, p);
+  const ok = g.hurt(f, o, power, { skill: true, origin: p, push: 0, ...opts, lock: bound, quiet: bound }, p);
   return ok && serial === o.recalled && !o.forced;
 }
 function tall(g, f, o, p, age) {

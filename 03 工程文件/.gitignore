@@ -26,6 +26,7 @@
 !/src/characters/index.js
 !/src/characters/gauss/*.js
 !/tests/gauss.cjs
+!/tests/gauss-field.cjs
 !/src/characters/mendel/*.js
 !/tests/mendel.cjs
 !/tests/draft.cjs

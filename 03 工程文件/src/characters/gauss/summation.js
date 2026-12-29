@@ -64,6 +64,7 @@ function update(g, f, o, a) {
   while (!a.detached && a.landed < due) {
     const term = a.landed + 1;
     if (!g.hurt(f, o, term, { term: true, ult: true, lock: true, quiet: true, high: true })) {
+      if (o.held === a.tag) o.held = false;
       a.detached = true;
       break;
     }

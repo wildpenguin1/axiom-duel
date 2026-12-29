@@ -243,9 +243,13 @@ class Battle {
     const o = this.f[1 - f.id];
     o.character.damageProps?.(this, o, inside, damage, source);
   }
+  // An independently placed hazard or a projectile owns its point of origin.
+  blocked(f, o, origin = f) {
+    return !!o.character.blocksDamage?.(o, origin);
+  }
   hurt(f, o, dmg, opts = {}, a = f.a) {
     if (this.end || (o.held && !opts.lock) || (o.down && !opts.sweep) || (o.air && !opts.high)) return false;
-    if (this.perfect(o) || protectedNow(o)) return false;
+    if (this.perfect(o) || protectedNow(o) || this.blocked(f, o, opts.origin)) return false;
     const counter =
       a?.k === 'atk' && !opts.skill && !opts.ult && !opts.grab && windup(o) && armorOf(o) !== Armor.DIAMOND;
     if (counter && !opts.quiet) {
