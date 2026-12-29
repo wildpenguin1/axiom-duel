@@ -1,0 +1,262 @@
+'use strict';
+const { aim } = require('./animal.js');
+const { field, clamp } = require('../../core/rules.js');
+const mint = '#9fffd5',
+  sun = '#ffca62';
+function ribbon(x, y, X, Y, h, w, color) {
+  c.beginPath();
+  c.moveTo(x, y);
+  c.quadraticCurveTo((x + X) / 2, (y + Y) / 2 - h, X, Y);
+  c.quadraticCurveTo((x + X) / 2 - w, (y + Y) / 2 - h + w * 2, x, y);
+  c.fillStyle = color;
+  c.fill();
+}
+function grass(x, y, w, h, t, count = 48) {
+  for (let i = 0; i < count; i++) {
+    const u = Math.sin(31 * i),
+      k = 0.6 + 0.4 * Math.cos(13 * i),
+      wind = Math.sin(t * 6 + i * 0.36) * 14;
+    ribbon(
+      x + w * u,
+      y + Math.cos(i) * 8,
+      x + w * u + wind + 22,
+      y - h * (0.28 + 0.72 * k),
+      9,
+      4 + (i % 7),
+      ['#19452a', '#4e9c32', '#bde857', '#f3ffa2'][i % 4],
+    );
+  }
+}
+function burst(x, y, t, col) {
+  c.save();
+  c.globalAlpha *= 1 - t;
+  c.translate(x, y);
+  for (let i = 0; i < 23; i++) {
+    c.rotate(2.4);
+    const r = 24 + (60 + (i % 6) * 14) * Math.sqrt(t);
+    path(
+      [
+        [r - 44, 0],
+        [r - 11, 3 + (i % 4)],
+        [r, 0],
+        [r - 20, -3],
+      ],
+      i % 3 ? col : white,
+    );
+  }
+  ring(0, 0, 78 * t, 78 * t, white, 4 * (1 - t));
+  c.restore();
+}
+function trace(p, color) {
+  const u = p.t / p.len;
+  c.save();
+  c.translate(p.x, p.y - p.z);
+  c.scale(p.d, 1);
+  c.globalAlpha *= 1 - u * u;
+  switch (p.kind) {
+    case 'burst':
+    case 'spark':
+      burst(0, 0, u, p.kind === 'burst' ? '#ff6039' : color);
+      break;
+    case 'grass':
+      grass(140 * u, -15, 85, 60, p.t);
+      ribbon(0, 0, p.w * u, 0, 18, 9, mint);
+      break;
+    case 'shot':
+      c.globalCompositeOperation = 'lighter';
+      ribbon(83, -22, p.w, 0, 6, 6, sun);
+      burst(128, -17, u, sun);
+      break;
+    case 'wave':
+      for (let j = 0; j < 5; j++) {
+        const x = 310 * u - j * 21;
+        grass(x, 0, 95, 185 - 18 * j, p.t + j, 38);
+        ribbon(x - 120, 0, x + 110, -64, 255, 55, j % 2 ? '#0a7748' : '#77dc44');
+      }
+      break;
+    case 'wind':
+    case 'shock':
+      ring(0, 0, 165 * Math.sqrt(u), 38 * Math.sqrt(u), p.kind === 'wind' ? mint : sun, 6 * (1 - u));
+      for (let j = 0; j < 19; j++) ribbon(0, 0, (j - 9) * 21 * u, 0, (30 + (j % 5) * 21) * u, 9, color);
+      break;
+    case 'bloom':
+    case 'wood':
+      grass(0, 0, 82, 170, p.t);
+      burst(0, -54, u, mint);
+      break;
+    default: {
+      const col = p.kind === 'flame' ? '#ff7b26' : color;
+      for (let j = 0; j < 6; j++) {
+        const y = -75 - j * 8;
+        ribbon(
+          30 + u * 50,
+          y,
+          (p.w || 152) * (1 - 0.04 * j),
+          y - 15,
+          (j - 3) * 23 * (p.n % 2 ? -1 : 1),
+          j ? 6 : 14,
+          j === 3 ? white : col,
+        );
+      }
+    }
+  }
+  c.restore();
+}
+function thing(p) {
+  const x = p.x,
+    y = p.y - (p.z || 0);
+  c.save();
+  c.translate(x, y);
+  c.scale(p.d || 1, 1);
+  if (p.kind === 'fruit') {
+    const age = p.grounded ? Math.min(1, p.t / 4) : 0;
+    c.translate(0, -18);
+    c.scale(1 + age * 0.2, 1 - 0.42 * age);
+    ring(0, 0, 23, 22, '#5b241d', 3, age > 0.6 ? '#88412a' : '#e63325');
+    for (let j = 0; j < age * 16; j++)
+      ring(16 * Math.cos(j * 5), 14 * Math.sin(j * 2), 5, 4, null, 0, '#431e1aad');
+    ring(-9, -9, 7, 4, null, 0, '#ffd185');
+    ribbon(0, -16, 21, -27, 13, 9, '#70ad3a');
+    if (age > 0.87) burst(0, 0, (age - 0.87) * 4, sun);
+  } else if (p.kind === 'trap') {
+    for (let i = 0; i < 18; i++)
+      ring(44 * Math.cos(i + p.t * 6), 11 * Math.sin(i * 5), 9, 5, mint, 2, '#077069cc', i);
+  } else if (p.kind === 'fall' || p.kind === 'fallen') {
+    if (p.kind === 'fallen') {
+      c.translate(-111, 0);
+      c.rotate((1.5 * p.t) / 0.12);
+    }
+    const h = p.kind === 'fall' ? 224 * clamp((1.22 - p.left) * 9, 0, 1) : 224;
+    path(
+      [
+        [-45, 0],
+        [-21, -h],
+        [-6, -h + 14],
+        [13, -h],
+        [24, -h + 8],
+        [38, 0],
+      ],
+      '#643521',
+      '#301c19',
+      4,
+    );
+    for (let j = -3; j <= 3; j++)
+      ribbon(j * 11, 0, j * 6, -h + 16, j * 4, 7, j % 2 ? '#965524' : '#dda64b');
+    grass(0, 0, 63, 63, p.t || p.left);
+  } else {
+    c.rotate(p.kind === 'spear' ? p.t - 0.1 : 0);
+    ribbon(-135, 0, 0, 0, 1, 5, sun);
+    path(
+      [
+        [-92, -3],
+        [-8, -3],
+        [-24, -11],
+        [12, 0],
+        [-24, 11],
+        [-8, 3],
+        [-92, 3],
+      ],
+      '#fff6ce',
+      '#573628',
+      2,
+    );
+  }
+  c.restore();
+}
+function net(m) {
+  c.save();
+  c.beginPath();
+  c.rect(field.left, field.top, field.right - field.left, field.bottom - field.top);
+  c.clip();
+  c.translate(m.x, m.y);
+  c.globalAlpha *= Math.min(1, m.left * 2);
+  rect(-m.w, -m.h, 2 * m.w, 2 * m.h, '#18593b40');
+  c.beginPath();
+  c.rect(-m.w, -m.h, m.w * 2, m.h * 2);
+  c.clip();
+  for (let j = -Math.ceil(m.w / 84); j <= m.w / 84; j++) {
+    for (let k = -1; k < 2; k++) {
+      const x = j * 84 + 17 * Math.sin(j + 3 * k),
+        y = k * 68 + 17 * Math.cos(j + k);
+      for (let i = 0; i < 7; i++) {
+        const u = i * 2.4,
+          dx = Math.cos(u) * 96,
+          dy = Math.sin(u) * 57;
+        path(
+          [
+            [x, y],
+            [x + dx * 0.28, y + dy * 0.6],
+            [x + dx * 0.56, y + dy * 0.44],
+            [x + dx, y + dy],
+          ],
+          null,
+          '#e9ffce91',
+          1.35,
+        );
+      }
+      ring(x, y, 5, 3, mint, 1, '#fffeda');
+    }
+  }
+  c.restore();
+}
+function behind(f) {
+  const a = f.a;
+  if (f.net) net(f.net);
+  const q = f.follow[2];
+  if (q && f.flora) {
+    ribbon(f.x, f.y, q.x, q.y, 18, 8, mint);
+    grass(q.x, q.y, 18, 55, q.left);
+  }
+  if (a?.k === 'perch' && f.id === localSide()) {
+    const p = lan.playing ? aim(f, lan.pad.dx, lan.pad.dy, f.auto) : aim(f);
+    c.save();
+    c.beginPath();
+    c.rect(field.left, field.top, field.right - field.left, field.bottom - field.top);
+    c.clip();
+    ring(p.x, p.y, 68, 30, white, 3, '#36ef9266');
+    c.setLineDash([10, 7]);
+    ring(p.x, p.y, 112, 46, mint, 3);
+    c.restore();
+    for (let i = -1; i <= 1; i++) ring(p.x + i * 12, p.y - 11 + i * i * 5, 4, 4, null, 0, mint);
+    ring(p.x, p.y + 4, 10, 7, null, 0, mint);
+  }
+}
+function props(f, add) {
+  const a = f.a,
+    o = game.f[1 - f.id],
+    col = f.flora ? mint : sun;
+  for (const p of f.things) add(p.y + 0.5, () => thing(p));
+  const tree = f.follow[1];
+  if (tree?.k === 'fall') add(tree.y, () => thing(tree));
+  add(f.y + 1, () => {
+    if (f.mark > 0)
+      for (let i = 0; i < 6; i++)
+        ring(
+          o.x + 22 * Math.cos(i + game.t * 4),
+          o.y - o.z - 94 + 22 * Math.sin(i + game.t * 4),
+          6,
+          6,
+          '#e7bbff',
+          2,
+          '#771aab',
+        );
+    if (f.grasp?.kind === 'vineD')
+      for (let i = 0; i < 8; i++)
+        ring(o.x, o.y - 20 - i * 18, 54, 14, i % 2 ? '#416d18' : '#b9e152', 7, null, Math.sin(i) * 0.4);
+    for (const p of f.tracesD) trace(p, col);
+    if (!a) return;
+    if (a.k === 'rest' || a.k === 'burrow' || a.k === 'emerge')
+      grass(f.x, f.y, a.k === 'rest' ? 140 : 56, a.k === 'burrow' ? 31 : 78, a.t);
+    if (a.k === 'fern') {
+      const x = f.x + f.d * a.r;
+      for (let i = 0; i < 4; i++) ribbon(f.x, f.y - 115, x, f.y - 36, 11 * i, 10, i % 2 ? mint : '#4b8935');
+      ring(x, f.y - 52, 31, 31, '#93c33b', 11);
+    }
+    if (a.k === 'select' && a.head && f.flora) grass(a.head.x, a.head.y, 86, 185, a.t);
+    if (['rhino', 'swoop', 'drift', 'dive', 'fin'].includes(a.k) && !a.done && a.t > 0.05) {
+      for (let i = 0; i < 6; i++)
+        ribbon(f.x - f.d * 141, f.y - f.z - 15 * i, f.x, f.y - f.z - 13 * i, 15, 6, '#ffeca38a');
+    }
+  });
+}
+module.exports = { behind, props, grass, burst, ribbon };

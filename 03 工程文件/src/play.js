@@ -440,6 +440,7 @@ function controller() {
     c.save();
     c.translate(x, y);
     c.scale(1 - 0.13 * press, 1 - 0.13 * press);
+    if (game.choosing && (!f.selecting || i === 0 || i >= 3)) c.globalAlpha = 0.38;
     skillButton(f, i, 0, 0, r, window.desktopPad?.active?.labels[i] ?? k, names[i], cd, ready);
     if (i === 1 || i === 2) view.badge?.(f, r, i);
     if (i === 4) evasionButton(r);
@@ -532,7 +533,8 @@ function followPlayer(p, b, close, wide, ascending, focusX, topY) {
   zoom = ease(zoom, target, 4.2);
   const edge = 640 / zoom - 151;
   const focus =
-    focusX ?? (special ? (p.x + b.x) / 2 : (p.x + look * 174) * (1 - opening) + field.width * 0.5 * opening);
+    focusX ??
+    (special ? (p.x + b.x) / 2 : (p.x + look * 174) * (1 - opening) + field.width * 0.5 * opening);
   const goal = clamp(focus, edge, field.width - edge);
   const error = goal - cam;
   const shift = Math.sign(error) * Math.max(0, abs(error) - 9);
@@ -540,7 +542,8 @@ function followPlayer(p, b, close, wide, ascending, focusX, topY) {
   // Keep the controlled fighter inside the frame after a fast throw or cross-up.
   cam = clamp(cam, p.x - 496 / zoom, p.x + 496 / zoom);
   cam = clamp(cam, edge, field.width - edge);
-  const top = 445 + (Math.min(p.y - p.z - 249, topY, ascending ? ascending.y - 391 : Infinity) - 445) * zoom;
+  const top =
+    445 + (Math.min(p.y - p.z - 249, topY, ascending ? ascending.y - 391 : Infinity) - 445) * zoom;
   const rise = clamp(119 - top, -22, 176);
   panY = ease(panY, rise, 9);
 }
@@ -580,7 +583,10 @@ function arena() {
       Math.min(framing[0]?.topY ?? Infinity, framing[1]?.topY ?? Infinity),
     );
   c.save();
-  c.translate(640 + (Math.random() - 0.5) * shake * 0.68, 445 + panY + (Math.random() - 0.5) * shake * 0.52);
+  c.translate(
+    640 + (Math.random() - 0.5) * shake * 0.68,
+    445 + panY + (Math.random() - 0.5) * shake * 0.52,
+  );
   c.scale(zoom, zoom);
   c.translate(-cam, -445);
   rect(-360, -360, field.width + 720, 1280, '#a7dfff');
@@ -653,6 +659,18 @@ function arena() {
   }
   for (const view of views) view.status?.();
   controller();
+  if (!intro && game.choosing) {
+    rect(413, 153, 454, 44, '#081628e6');
+    txt(
+      p.selecting ? '一技能 · 动物     二技能 · 植物' : '等待对手选择演化路线',
+      640,
+      175,
+      21,
+      gold,
+      'center',
+      true,
+    );
+  }
   viewFor(b).drill?.(p, b);
   if (intro > 0) openingCue(3.5 - intro);
 }
@@ -838,7 +856,8 @@ function restartMatch() {
 function start(train, reset = false, relay = null) {
   if (!relay && !train && (scene === 'pause' || scene === 'end') && game?.relay)
     relay = rollRelay(game.relay);
-  else if (!relay && !reset && scene === 'end' && draft?.pair) choices.splice(0, 2, ...rollPair(draft.pair));
+  else if (!relay && !reset && scene === 'end' && draft?.pair)
+    choices.splice(0, 2, ...rollPair(draft.pair));
   intro = train && reset ? 0 : relay?.round > 1 ? 1 : 3.5;
   debris.length = 0;
   if (bus) bus.gain.value = sound ? 0.88 : 0;
@@ -847,6 +866,7 @@ function start(train, reset = false, relay = null) {
   relay?.enter(game);
   scene = 'fight';
   if (lan.playing) lan.beginRound();
+  game.prepareChoices(lan.playing);
   fx = [];
   if (!reset) music.round();
   game.establish = !!intro;
@@ -886,6 +906,13 @@ function syncAction(key) {
     pressAt.set(key, time);
   } else activeActions.delete(key);
   const local = game.f[localSide()];
+  if (game.choosing) {
+    if (on && local.selecting && (key === 'one' || key === 'two')) {
+      if (lan.playing) lan.button(key, true);
+      else game.input(local, key);
+    }
+    return;
+  }
   // Only a single released button selects a trait. Overlap or slide commits once.
   if (local.character.chord && (key === 'one' || key === 'two')) {
     if (on) {

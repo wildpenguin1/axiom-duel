@@ -352,6 +352,11 @@ const lan = {
     this.edges = [5, 6, 7, 8, 9];
   },
   button(key, on) {
+    if (game.choosing) {
+      if (on && (key === 'one' || key === 'two') && this.edges.length < 32)
+        this.edges.push(key === 'one' ? 11 : 12);
+      return;
+    }
     if (key === 'sow' && on && this.edges.length < 32) this.edges.push(10);
     const i = controls.findIndex((c) => c[0] === key);
     if (i >= 0 && this.edges.length < 32) this.edges.push(i + (on ? 0 : 5));
@@ -360,6 +365,11 @@ const lan = {
     if (this.edges.length < 32) this.edges.push(100 + Math.round((Math.atan2(dy, dx) + pi) * 1000));
   },
   apply(f, input, index) {
+    if (game.choosing) {
+      const choice = input.slice(2).find((code) => code === 11 || code === 12);
+      if (choice) game.input(f, choice === 11 ? 'one' : 'two');
+      return;
+    }
     f.dx = input[0] / 127;
     f.dy = input[1] / 127;
     for (const code of input.slice(2)) {
@@ -401,6 +411,9 @@ const lan = {
     if (!due) return;
     for (let i = 0; i < due && this.sent - this.frame < windowSize; i++) {
       const sample = [Math.round(this.pad.dx * 127), Math.round(this.pad.dy * 127), ...this.edges];
+      const local = game.f[this.side];
+      // Preview the frog landing locally. Only transmit aim with the committed dive.
+      if (local.a?.k === 'perch' && !this.edges.includes(1)) sample[0] = sample[1] = 0;
       this.edges = [];
       this.local.set(this.sent, sample);
       this.send('input', this.round, this.sent++, sample);
@@ -465,7 +478,13 @@ const lan = {
     musicButton(1100, 70);
   },
   status() {
-    txt('本机 P' + (this.side + 1) + '   ' + (this.rtt == null ? '' : this.rtt + ' ms'), 640, 148, 16, white);
+    txt(
+      '本机 P' + (this.side + 1) + '   ' + (this.rtt == null ? '' : this.rtt + ' ms'),
+      640,
+      148,
+      16,
+      white,
+    );
     if (this.stall && time - this.stall > 0.24) {
       rect(464, 266, 352, 66, '#071735ed');
       txt('等待对方同步…', 640, 299, 26, gold);

@@ -80,7 +80,8 @@ function stepClassic(game, f, o, dt, near, hit) {
       !protectedNow(o) &&
       !game.blocked(f, o)
     ) {
-      o.character.onInterrupt?.(o, f);
+      o.character.onInterrupt?.(o, f, game);
+      if (game.end) return;
       o.held = 'rush';
       o.a = null;
       o.queue = o.chain = o.air = 0;

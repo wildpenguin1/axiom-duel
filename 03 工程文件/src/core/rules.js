@@ -10,7 +10,8 @@ const moveSpeed = { x: 490, y: 280 };
 const escapeRecovery = (f) => f.a?.k === 'escape' && f.a.t >= f.a.at;
 const moveScale = (f) =>
   ((f.strideFactor ?? 1) * f.character.speed(f) * (escapeRecovery(f) ? 0.7 : 1)) / Math.max(1, Math.hypot(f.dx, f.dy));
-const protectedNow = (f) =>
+const protectedNow = (f, opts = {}) =>
+  f.character?.evades?.(f, opts) ||
   f.character?.untouchable?.(f) ||
   f.safe > 0 ||
   f.wake > 0 ||
@@ -30,7 +31,7 @@ function resists(f, attack) {
     case Armor.DIAMOND:
       return true;
     case Armor.SUPER:
-      return !attack.grab;
+      return !attack.grab && !attack.breakArmor;
     case Armor.HARD:
       return !(attack.skill || attack.ult || attack.grab);
     default:

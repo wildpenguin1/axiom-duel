@@ -119,6 +119,28 @@ class Battle {
     this.end = null;
     for (const role of characters) role.setup?.(this);
   }
+  // Freeze the simulation until all opening choices have been made. No buffered attacks.
+  prepareChoices(network = false) {
+    for (const f of this.f)
+      if (f.character.choose) {
+        f.selecting = network || f.id === 0;
+        if (!f.selecting) f.character.choose(f, (this.relay?.round || 1) % 2 === 0 ? 'two' : 'one');
+      }
+    this.choosing = this.f.some((f) => f.selecting);
+  }
+  opening(f, key) {
+    if (!f.selecting || !['one', 'two'].includes(key)) return false;
+    f.pendingRoute = key;
+    f.selecting = false;
+    this.choosing = this.f.some((p) => p.selecting);
+    if (!this.choosing)
+      for (const p of this.f) {
+        if (!p.pendingRoute) continue;
+        p.character.choose(p, p.pendingRoute);
+        p.pendingRoute = null;
+      }
+    return true;
+  }
   emit(k, f, v = 0) {
     this.fx(k, f, v);
   }
@@ -155,7 +177,14 @@ class Battle {
     return true;
   }
   start(f, key) {
-    if (this.end || !f.hp || this.f.some((p) => p.character.isExclusive?.(p)) || (this.frozenBy && f !== this.frozenBy)) return false;
+    if (this.choosing) return this.opening(f, key);
+    if (
+      this.end ||
+      !f.hp ||
+      this.f.some((p) => p.character.isExclusive?.(p)) ||
+      (this.frozenBy && f !== this.frozenBy)
+    )
+      return false;
     // Check before character commands (including instant casts and held attacks).
     if (f.escapeLag > 0 || f.a?.k === 'escape') return false;
     const special = f.character.command?.(this, f, key);
@@ -164,7 +193,8 @@ class Battle {
     const o = this.f[1 - f.id],
       a = f.a;
     if (key === 'dodge') {
-      if (f.cd[2] > 0 || (f.held && f.held === o.character.unbreakableHold) || a || f.down > 0) return false;
+      if (f.cd[2] > 0 || (f.held && f.held === o.character.unbreakableHold) || a || f.down > 0)
+        return false;
       const hurt = f.held || f.stun > 0;
       const fee = f.character.escapeCost ?? 1;
       if (hurt && f.mp < fee) return false;
@@ -230,6 +260,10 @@ class Battle {
     if (!f.a && (f.auto || (f.queue && f.q === 'atk')) && this.start(f, 'atk')) f.queue = 0;
   }
   input(f, key) {
+    if (this.choosing) {
+      this.opening(f, key);
+      return;
+    }
     if (this.frozenBy && f !== this.frozenBy) return;
     if (this.start(f, key)) {
       f.queue = 0;
@@ -237,6 +271,7 @@ class Battle {
     }
     if (f.a && interruptible(f) && key !== 'dodge') {
       f.q = key;
+      f.queuedStage = f.evo;
       f.queue = key === 'atk' ? 0.34 : 0.26;
     }
   }
@@ -271,8 +306,16 @@ class Battle {
     return !!o.character.blocksDamage?.(o, origin);
   }
   hurt(f, o, dmg, opts = {}, a = f.a) {
-    if (this.end || opts.projectile?.spent || (o.held && !opts.lock) || (o.down && !opts.sweep) || (o.air && !opts.high)) return false;
-    if (this.perfect(o) || protectedNow(o) || this.blocked(f, o, opts.origin)) return false;
+    if (
+      this.choosing ||
+      this.end ||
+      opts.projectile?.spent ||
+      (o.held && !opts.lock) ||
+      (o.down && !opts.sweep) ||
+      (o.air && !opts.high)
+    )
+      return false;
+    if (this.perfect(o) || protectedNow(o, opts) || this.blocked(f, o, opts.origin)) return false;
     const counter =
       a?.k === 'atk' && !opts.skill && !opts.ult && !opts.grab && windup(o) && armorOf(o) !== Armor.DIAMOND;
     if (counter && !opts.quiet) {
@@ -300,8 +343,13 @@ class Battle {
     }
     // Only a connected ultimate raises the budget, including for its follow-ups.
     if (limits && opts.ult) o.comboLimit = limits.ultimate;
-    const scaled = Math.round(dmg * shots.damageScale(o, opts.projectile) * (opts.ult || opts.exact ? 1 : Math.max(0.79, 1 - o.combo * 0.015)));
-    const amount = o.comboLimit ? Math.min(scaled, o.comboLimit - o.damage) : scaled;
+    const scaled = Math.round(
+      dmg *
+        shots.damageScale(o, opts.projectile) *
+        (opts.ult || opts.exact ? 1 : Math.max(0.79, 1 - o.combo * 0.015)),
+    );
+    const raw = o.comboLimit ? Math.min(scaled, o.comboLimit - o.damage) : scaled;
+    const amount = o.character.reduceHit?.(this, o, f, raw, opts) ?? raw;
     o.hp = Math.max(0, o.hp - amount);
     o.combo++;
     o.damage += amount;
@@ -315,6 +363,7 @@ class Battle {
       if (f.character.delayKO?.(a, opts)) a.lethal = true;
       else this.win(f, opts.ult || f.character.finishHit?.(f));
     }
+    if (o.hp && !this.end && o.character.afterContact?.(this, o, f, opts, armored)) return true;
     if (opts.periodic) {
       this.emit('damageTick', o, amount);
       return true;
@@ -327,7 +376,7 @@ class Battle {
       o.armorFlash = 0.17;
       return true;
     }
-    o.character.onInterrupt?.(o, f);
+    o.character.onInterrupt?.(o, f, this);
     o.a = null;
     o.q = '';
     o.queue = o.chain = o.down = o.air = o.chase = o.hang = 0;
@@ -403,7 +452,7 @@ class Battle {
     return f.character.ai(this, f, o, dt);
   }
   tick(dt) {
-    if (this.end) return;
+    if (this.end || this.choosing) return;
     for (const f of this.f) {
       // AI issues discrete moves without a physical button. Paused fighters have no input clock.
       if (!(this.bot && f.id) && (!this.frozenBy || this.frozenBy === f)) sampleAttackGap(f, dt);
@@ -525,7 +574,11 @@ class Battle {
       if (!f.stun && !f.down && !f.held) {
         const recovering = escapeRecovery(f);
         if (!f.a || recovering) orient(f);
-        if (f.queue && this.start(f, f.q)) f.queue = 0;
+        if (f.queue) {
+          f.fromQueue = true;
+          if (this.start(f, f.q)) f.queue = 0;
+          f.fromQueue = false;
+        }
         if ((!f.a || f.character.autoAttack?.(f.a)) && f.auto) this.start(f, 'atk');
         if ((!f.a || recovering || f.character.canMove?.(f)) && (f.dx || f.dy)) {
           const stride = dt * moveScale(f);

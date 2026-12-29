@@ -26,7 +26,8 @@ function consume(g, f, o, a) {
     g.emit('miss', f);
     return;
   }
-  o.character.onInterrupt?.(o, f);
+  o.character.onInterrupt?.(o, f, g);
+  if (g.end) return;
   o.a = null;
   o.held = 'void';
   o.queue = o.chain = o.air = o.vx = o.vz = o.hang = o.apexHold = o.bounce = o.down = 0;
