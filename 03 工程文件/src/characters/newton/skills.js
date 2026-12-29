@@ -27,8 +27,7 @@ function cast(game, f, key) {
     return true;
   }
   if (key === 'atk') {
-    let n = f.air ? (f.seq === 4 || f.seq === 5 ? f.seq + 1 : 4) : f.chain ? f.seq + 1 : 1;
-    if (n > (f.g ? 6 : 5)) n = 1;
+    const n = f.air ? (f.seq === 4 || f.seq === 5 ? f.seq + 1 : 4) : game.basicStep(f, f.g ? 6 : 5);
     f.seq = n;
     f.chain = 0;
     const pursue = !!(f.chase && o.grace && !f.air);

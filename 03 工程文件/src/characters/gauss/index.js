@@ -9,7 +9,7 @@ const { outside } = require('./territory.js');
 function cast(g, f, key) {
   if (key === 'ult') return ult.begin(g, f);
   if (key === 'atk') {
-    const n = f.chain && f.seq < 5 ? f.seq + 1 : 1,
+    const n = g.basicStep(f, 5),
       s = strikes[n - 1];
     const diagram = construction.draft(f, g.f[1 - f.id], n);
     f.seq = n;

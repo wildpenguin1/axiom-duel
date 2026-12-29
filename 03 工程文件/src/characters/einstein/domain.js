@@ -92,7 +92,8 @@ function freezeTick(g, f, dt) {
   fade(f, dt);
   for (let i = 0; i < 3; i++) f.cd[i] = Math.max(0, f.cd[i] - dt);
   if (g.bot && f.id) f.character.ai.stopped(g, f);
-  if (f.auto && !f.a) g.start(f, 'atk');
+  f.queue = Math.max(0, f.queue - dt);
+  g.domainBasic(f);
   // The frozen world skips Battle's locomotion tick. Only count real strides, not attack teleports.
   f.moving = false;
   if (!f.a) {
@@ -195,7 +196,7 @@ function controlTick(g, f, o, dt) {
     }
   } else if (!f.a) {
     step(d.avatar, f, dt, 560);
-    if (f.auto) g.start(f, 'atk');
+    g.domainBasic(f);
   }
   if (f.a) g.attack(f, o, dt);
   if (d.left <= 0 && !g.end) close(g, f, o);

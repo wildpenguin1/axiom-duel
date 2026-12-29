@@ -27,7 +27,7 @@ function command(g, f, key) {
 function cast(g, f, key) {
   if (key === 'ult') return domain.begin(g, f);
   if (key === 'atk') {
-    const n = f.chain && f.seq < 5 ? f.seq + 1 : 1;
+    const n = g.basicStep(f, 5);
     f.seq = n;
     f.chain = 0;
     if (f.domain?.space) f.domain.shown = 0.28;

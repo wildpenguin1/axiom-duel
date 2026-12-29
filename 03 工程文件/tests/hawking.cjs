@@ -142,8 +142,14 @@ for (const side of [0, 1]) {
     run(31);
     assert.equal(o.held, 'gravity');
     assert(!g.start(o, 'dodge'));
-    if (follow === 'atk') run(20);
-    assert(g.start(f, follow), follow);
+    if (follow === 'atk') {
+      // Buffer the fourth hit while the third is still grabbing.
+      f.auto = true;
+      g.input(f, 'atk');
+      run(20);
+      f.auto = false;
+      assert.equal(f.a.n, 4);
+    } else assert(g.start(f, follow), follow);
     run(35);
     if (follow === 'atk') assert(!o.held && o.juggled);
     if (follow === 'ult') assert.equal(o.held, 'void');

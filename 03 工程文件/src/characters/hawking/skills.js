@@ -24,7 +24,7 @@ function cast(g, f, key) {
   const o = g.f[1 - f.id];
   if (key === 'ult') return ult.begin(g, f, o);
   if (key === 'atk') {
-    const n = f.chain && f.seq < 4 ? f.seq + 1 : 1;
+    const n = g.basicStep(f, 4);
     f.seq = n;
     f.chain = 0;
     g.act(f, 'atk', pulse.duration[n - 1], pulse.start[n - 1], { n });

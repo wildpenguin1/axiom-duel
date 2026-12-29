@@ -18,8 +18,11 @@ check('standing hits push, 4A launches, 5A bounces, no 1A reset',()=>{
  assert.equal(b.combo,5);assert(events.some(e=>e[0]==='slam'));assert(events.some(e=>e[0]==='land'));
 });
 check('4A stop route',()=>{
- let start=0;for(let i=0;i<2600;i++){
- if(!p.a&&!(p.seq===4&&p.chain))g.start(p,'atk');frames(1);
+ let start=0,release=-1,last;p.auto=true;
+ for(let i=0;i<2600;i++){
+ if(p.a?.n===4&&p.a.hit&&last!==p.a){last=p.a;p.auto=false;release=i}
+ if(release>=0&&i===release+18){p.auto=true;g.input(p,'atk')}
+ frames(1);
  if(!start&&b.combo)start=i;
  if(b.down){const t=(i-start)/120;console.log(t,'sec',b.combo,'hits',b.damage,'damage');assert(t>=12&&t<=18);return}
  }throw Error('infinite')
@@ -48,4 +51,40 @@ check('damage thresholds and forced protection',()=>{
  }
  b.damage=4470;g.hurt(p,b,75);assert(b.forced);until(()=>b.down);assert(!g.hurt(p,b,100,{sweep:true}))
 });
+// Re-press with a short tap, including during recovery. Hit stop counts toward the physical gap.
+for(const [role,count] of [['newton',5],['hawking',4],['einstein',5],['gauss',5],['mendel',4]]){
+ for(const hz of [60,120])for(const whiff of [true,false])for(const early of [true,false]){
+  for(let n=1;n<count;n++){
+   g=new Battle(true,undefined,[role,'newton']);[p,b]=g.f;p.x=500;b.x=whiff?1150:585;
+   const tick=()=>g.tick(1/hz);
+   const wait=fn=>{for(let j=0;j<300;j++){if(fn())return;tick()}throw Error(role+' '+n)};
+   p.auto=true;g.input(p,'atk');
+   wait(()=>p.a?.n===n&&p.a.t+1e-8>=p.a.at);
+   const active=p.a;
+   p.auto=false;
+   for(let j=0;j<Math.round(.15*hz)-Number(early);j++)tick();
+   p.auto=true;g.input(p,'atk');p.auto=false;
+   wait(()=>p.a&&p.a!==active);
+   assert.equal(p.a.n,early?n+1:1,[role,hz,whiff,early,n].join('/'));
+   assert(active.t>=active.len);
+   if(role==='newton'&&n===4&&!whiff){wait(()=>p.a?.hit);assert.equal(b.combo,5)}
+  }
+ }
+}
+check('late release starts its own gap, not at impact',()=>{
+ p.auto=true;until(()=>b.combo===4);frames(19);p.auto=false;frames(14);
+ p.auto=true;g.input(p,'atk');until(()=>p.a?.n===5,60);
+});
+check('releasing in windup does not shorten the gap',()=>{
+ p.auto=true;until(()=>p.a?.n===4);p.auto=false;until(()=>p.a.done);frames(12);
+ p.auto=true;g.input(p,'atk');until(()=>p.a?.n===5,60);
+});
+for(const space of [false,true])for(const early of [false,true]){
+ g=new Battle(true,undefined,['einstein','newton']);[p,b]=g.f;p.space=space;p.mp=4;
+ assert(g.start(p,'ult'));p.auto=true;g.input(p,'atk');until(()=>p.a?.done);
+ const previous=p.a;p.auto=false;frames(early?12:18);
+ p.auto=true;g.input(p,'atk');p.auto=false;until(()=>p.a&&p.a!==previous);
+ assert.equal(p.a.n,early?2:1);assert.equal(p.queue,0);
+}
+console.log('Ground attack timing passed across the roster and both Einstein domains');
 console.log(count+' checks passed')

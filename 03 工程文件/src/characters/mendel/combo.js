@@ -12,7 +12,7 @@ const steps = [
 ];
 const unit = (v) => Math.min(1, Math.max(0, v));
 function start(g, f) {
-  const n = (f.seq = f.chain && f.seq < steps.length ? f.seq + 1 : 1);
+  const n = (f.seq = g.basicStep(f, steps.length));
   const [len, at, power, reach, travel] = steps[n - 1];
   f.chain = 0;
   g.act(f, 'atk', len, at, { n, power, reach, travel });

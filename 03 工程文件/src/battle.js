@@ -29,6 +29,17 @@ const {
 const { difficulties, abilityRoll } = require('./core/difficulty.js');
 const { characters, characterFor } = require('./characters/index.js');
 
+// Measure a player's release from the first active frame, including hit stop.
+// A tap already in the buffer has chosen its branch even if released before recovery.
+const restartGap = 0.15;
+function sampleAttackGap(f, dt) {
+  const a = f.a;
+  if (f.air || (a ? a.k !== 'atk' || a.t + 1e-8 < a.at : !f.chain)) return;
+  if (f.attackGap >= restartGap || (f.queue && f.q === 'atk')) return;
+  f.attackGap = f.auto ? 0 : f.attackGap + dt;
+  if (f.attackGap + 1e-8 >= restartGap) f.attackGap = restartGap;
+}
+
 function fighter(id, character) {
   const role = characterFor(character);
   return {
@@ -74,6 +85,7 @@ function fighter(id, character) {
     grace: 0,
     sling: null,
     seq: 0,
+    attackGap: 0,
     chain: 0,
     flash: 0,
     dx: 0,
@@ -110,7 +122,12 @@ class Battle {
   emit(k, f, v = 0) {
     this.fx(k, f, v);
   }
+  // Keep the old follow-up window available to skills and motion (e.g. Gauss).
+  basicStep(f, count) {
+    return f.chain && f.attackGap < restartGap && f.seq < count ? f.seq + 1 : 1;
+  }
   act(f, k, len, at = 0, data = {}) {
+    f.attackGap = 0;
     // Break protection on a committed attack, never on a rejected or buffered input.
     if (k !== 'escape' && k !== 'dodge') {
       f.safe = f.wake = 0;
@@ -207,6 +224,10 @@ class Battle {
     const dir = dodgeVector(x, y, f.d);
     Object.assign(a, dir, { steered: true, awaitSwipe: false });
     if (dir.x) f.d = Math.sign(dir.x);
+  }
+  // Domains skip the regular movement and input loop.
+  domainBasic(f) {
+    if (!f.a && (f.auto || (f.queue && f.q === 'atk')) && this.start(f, 'atk')) f.queue = 0;
   }
   input(f, key) {
     if (this.frozenBy && f !== this.frozenBy) return;
@@ -383,6 +404,10 @@ class Battle {
   }
   tick(dt) {
     if (this.end) return;
+    for (const f of this.f) {
+      // AI issues discrete moves without a physical button. Paused fighters have no input clock.
+      if (!(this.bot && f.id) && (!this.frozenBy || this.frozenBy === f)) sampleAttackGap(f, dt);
+    }
     if (this.slow > 0) {
       const wallTime = dt;
       dt *= 0.29 + 0.71 * (1 - this.slow / 0.43) ** 3;

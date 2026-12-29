@@ -4,6 +4,13 @@
 
 [当前版本](01%20当前版本/)　·　[历史版本](02%20历史版本/)　·　[工程文件](03%20工程文件/)　·　[测试记录](04%20测试记录/)　·　[项目资料](05%20项目资料/)
 
+# 0.15.2
+
+- 统一地面普攻的连段判定。从普攻打出或挥空开始，连续松开满 0.15 秒，再按从 1A 起手。后摇内可以提前输入，继续按住或快速续按仍会接下一段。
+- 修复爱因斯坦在时间、空间领域内可能漏掉短按预输入的问题。牛顿升空后的空中连段保留。
+
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.15.2/AxiomDuel-0.15.2-android-52-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.15.2/AxiomDuel-0.15.2.1-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.15.2)
+
 # 0.15.1
 
 - 霍金一技能碰到对手立即爆炸，取消二次按键引爆。未碰到人时仍在板边或最远距离 850 处爆炸。飞行中接二技能仍可远程吸附，爆炸与抓取同时命中获得两豆。
