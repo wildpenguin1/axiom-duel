@@ -332,6 +332,7 @@ const lan = {
   beginRound() {
     game.bot = false;
     this.round = game.relay?.round || 1;
+    if (this.round === 1) game.lab?.seed(this.drawSeed);
     for (const f of game.f)
       if (f.pollen != null) f.pollen = (this.drawSeed ^ Math.imul(this.round * 2 + f.id, 2654435761)) >>> 0;
     this.frame = this.sent = this.clock = 0;

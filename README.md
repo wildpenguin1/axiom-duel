@@ -4,6 +4,14 @@
 
 [当前版本](01%20当前版本/)　·　[历史版本](02%20历史版本/)　·　[工程文件](03%20工程文件/)　·　[测试记录](04%20测试记录/)　·　[项目资料](05%20项目资料/)
 
+# 0.20.3
+
+- 图灵长按普攻时也能避险。保守或激进档发现危险后，可以用闪避打断普攻最后一次判定之后的收招。手动技能和奥义仍优先。
+- 智慧涌现可读取电脑对手成功发出的指令。界面显示读到的具体操作，两次读取至少间隔 12 秒。
+- 训练度越高，图灵越少犹豫或采用次选。智慧 100 时，保守接管、激进接管和读写头二段偏离首选的概率分别降至 1%、3% 和 2%。二段会根据距离和墙角重新选招。
+
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.20.3/AxiomDuel-0.20.3-android-69-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.20.3/AxiomDuel-0.20.3.1-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.20.3)
+
 # 0.20.0
 
 - 第九位角色艾伦·图灵参战。五段近战普攻沿朝向踏步，二技能「读写头」抓取后由 AI 自动选择回拉、膝击、绕后或换位。

@@ -58,7 +58,9 @@ function resource(f) {
       ring(z, 6 * s, 3.5, 3.5, col, 1, b.iq >= ((i * 2 + (s === 1 ? 2 : 1)) * 100) / 12 ? col : ink);
   }
   txt(b.iq, 1, 0, 18, col);
-  txt(b.iq === 100 ? '智慧涌现' : ['观察', '保守', '激进'][b.mode], 49, 0, 14, col);
+  const status = b.iq === 100 ? '智慧涌现' : ['观察', '保守', '激进'][b.mode];
+  const reading = f.readLabel && b.scan - b.clock > 10600;
+  txt(reading ? '读·' + f.readLabel : status, 49, 0, 14, reading ? white : col);
   rect(-82, 16, 1.64 * b.iq, 2, col);
   c.restore();
 }
@@ -151,8 +153,8 @@ module.exports = {
     ],
   ],
   pauseGuide: [
-    ['接管', '默认只观察。保守侧重避险，激进还会追击。随时可关。'],
-    ['学习', '只受伤不算受控。受控会削弱本次决策，接力换场保留学习进度。'],
+    ['接管', '两档都能在普攻收招时闪避。激进会追击，也更易误判。'],
+    ['学习', '训练越多，误判越少。满智慧仍可能失误。接力换场保留学习进度。'],
     ['读写头', '纸带命中后自动接第二段，落点与目标同线。'],
   ],
   training: [

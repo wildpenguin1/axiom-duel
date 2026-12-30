@@ -866,6 +866,7 @@ function start(train, reset = false, relay = null) {
   relay?.enter(game);
   scene = 'fight';
   if (lan.playing) lan.beginRound();
+  else if (!relay || relay.round === 1) game.lab?.seed(Math.floor(Math.random() * 4294967296));
   game.prepareChoices(lan.playing);
   fx = [];
   if (!reset) music.round();

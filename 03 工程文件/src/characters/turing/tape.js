@@ -26,8 +26,20 @@ function plan(f, o, a) {
     wall ? -Infinity : x > 185 ? 38 : 12,
     x > 155 && (a.d > 0 ? f.x - field.left : field.right - f.x) < 160 ? 60 : -Infinity,
   ];
-  const score = priors.map((p, i) => p + clamp(v[7 + i], -19, 19));
-  a.choice = score.indexOf(Math.max(...score));
+  // A grab normally guarantees its follow-up. Repeated hits alone are weak
+  // evidence that the same route fits another range. Keep geometry dominant.
+  const score = priors.map((p, i) => {
+    const learned = clamp(Math.trunc(v[7 + i] / 4), -6, 6);
+    const repeat = o.hp > 590 && i === b.lastRoute ? [0, 5, 17, 32, 48][b.routeRun] : 0;
+    return p + learned - repeat;
+  });
+  const legal = [0, 1, 2, 3]
+    .filter((i) => Number.isFinite(score[i]))
+    .sort((i, j) => score[j] - score[i] || i - j);
+  // Always follow a confirmed grab. Even a misjudgment must have a valid landing.
+  a.choice = net.select(b, legal, true);
+  b.routeRun = a.choice === b.lastRoute ? Math.min(4, b.routeRun + 1) : 1;
+  b.lastRoute = a.choice;
   a.vec = vec;
   a.tx = o.x;
   a.ty = o.y;

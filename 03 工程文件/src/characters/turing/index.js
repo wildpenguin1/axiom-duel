@@ -77,6 +77,8 @@ module.exports = {
   switchMode: tutor.switchMode,
   holdUlt: tutor.hold,
   steering: tutor.movement,
+  canDodgeCancel: (f) => f.brain.acting && f.a?.k === 'atk' && f.a.done,
+  deferBasic: (f) => !!tutor.movement(f),
   createState: () => ({
     brain: brain.create(),
     level: 0,

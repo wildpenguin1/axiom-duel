@@ -47,7 +47,7 @@ function report(g, f) {
 function switchMode(g, f) {
   const b = f.brain;
   b.mode = (b.mode + 1) % 3;
-  if (!b.mode) b.pulse = null;
+  if (!b.mode) b.pulse = b.read = null;
   g.emit('modeT', f, b.mode);
   return true;
 }
@@ -108,6 +108,8 @@ function act(g, f, o, b, ctx, index) {
     }
   }
   const span = index === 1 ? 360 : index === 2 ? 310 : 230;
+  // Drop just the buffered repeat. A held attack resumes from its actual button state.
+  if (f.queue && f.q === 'atk') f.queue = 0;
   b.pulse = { until: b.clock + span, index, axis: ctx.axis };
   b.lock = b.clock + (b.mode === 1 ? 4000 : 2500);
   b.reward = { until: b.clock + 1500, x: ctx.vec, index, fail: false };
@@ -117,13 +119,15 @@ function act(g, f, o, b, ctx, index) {
   return true;
 }
 function decide(g, f, o, b) {
+  const recovery = f.a?.k === 'atk' && f.a.done;
+  const repeating = recovery || f.auto || (f.queue && f.q === 'atk');
   if (
     !b.mode ||
     b.lock > b.clock ||
+    b.hesitateUntil > b.clock ||
     b.reward ||
-    f.a ||
-    f.queue ||
-    f.auto ||
+    (f.a && !recovery) ||
+    (f.queue && f.q !== 'atk') ||
     f.escapeLag ||
     control(g, f) ||
     f.selecting ||
@@ -137,19 +141,25 @@ function decide(g, f, o, b) {
     return;
   const ctx = net.situation(b, f, o);
   const { x, y, danger, vec, axis } = ctx;
+  // Never replace an intended string with AI offense, or interrupt its active hits.
+  if (repeating && (danger < 2 || o.stun || (!o.a && !b.read))) return;
+  if (recovery) {
+    if (!f.cd[2] && net.select(b, [2]) === 2) act(g, f, o, b, ctx, 2);
+    return;
+  }
   const aggressive = b.mode === 2;
   // Unlike the CPU opponent, even the distances come from observed hit samples.
   const own = b.book['p:turing/atk'],
     tape = b.book['p:turing/readTape'];
   const values = net.scores(b, vec).values;
-  let picks = [];
+  const picks = [];
   if (danger >= 2) {
     if (!f.cd[2]) picks.push([2, 18 * danger]);
     if (f.y > field.top + 58) picks.push([5, 15 * danger + (o.y >= f.y ? 6 : 0)]);
     if (f.y < field.bottom - 58) picks.push([6, 15 * danger + (o.y < f.y ? 6 : 0)]);
     if (ctx.edge > 133) picks.push([4, 12 * danger]);
   }
-  if (aggressive && !f.holding) {
+  if (aggressive && !repeating && !f.holding && b.read?.key !== 'dodge' && danger < 2) {
     if (own?.hits && x <= own.range + 24 && y <= own.span + 19) picks.push([0, 32 + (o.stun ? 18 : 0)]);
     if (tape?.hits && !f.cd[1] && x <= tape.range + 28 && y <= tape.span + 18) picks.push([1, 28]);
     if (!picks.length && (danger === 1 || (!danger && (o.stun || o.a || b.read)))) {
@@ -158,18 +168,17 @@ function decide(g, f, o, b) {
     }
     // Bounded exploration: try legal buttons, never the ultimate.
     if (!picks.length && !danger && x < 505 && y < 105 && (o.a || o.moving || f.moving || o.stun))
-      picks.push([0, 12], [1, f.cd[1] ? -999 : 12]);
+      {
+        picks.push([0, 12]);
+        if (!f.cd[1]) picks.push([1, 12]);
+      }
   }
-  let best = -1,
-    score = -Infinity;
-  for (const [i, prior] of picks) {
-    const v = prior + clamp(values[i], -22, 22) + (i === 1 && !tape && own ? 6 : 0);
-    if (v > score) {
-      score = v;
-      best = i;
-    }
-  }
-  if (best >= 0 && score >= (aggressive ? 5 : 37)) act(g, f, o, b, ctx, best);
+  const ranked = picks.map(([i, prior]) => ({
+    i, score: prior + clamp(values[i], -22, 22) + (i === 1 && !tape && own ? 6 : 0),
+  })).sort((a, b) => b.score - a.score || a.i - b.i);
+  if (!ranked.length || ranked[0].score < (aggressive ? 5 : 37)) return;
+  const choice = net.select(b, ranked.map(p => p.i));
+  if (choice >= 0) act(g, f, o, b, ctx, choice);
 }
 function tick(g, dt) {
   const lab = g.lab;
@@ -216,15 +225,21 @@ function tick(g, dt) {
         clock >= b.scan &&
         edge &&
         !blocked &&
-        !f.a &&
+        (!f.a || f.a.k === 'atk') &&
         !b.reward &&
         Math.abs(f.x - o.x) < 720
       ) {
-        b.read = { key: edge, end: clock + 220, warn: edge === 'dodge' ? 1 : 3 };
+        // Only associate a newly visible move, never a previous move that is still recovering.
+        const move = !o.phased && o.a && o.a.t <= dt + 1e-6 ? o.a.k : null;
+        b.read = { key: edge, end: clock + 220, move };
         b.scan = clock + 12000;
-        speak(f, '已读取指令');
+        const label = { atk: '普攻', one: '一技能', two: '二技能', ult: '奥义', dodge: '闪避' };
+        f.readLabel = label[edge] || '指令';
+        speak(f, '已读取' + f.readLabel);
       }
-      if (active && (b.read || clock >= f.nextThink)) {
+      // Inspect the first open frame before a held button starts the next punch.
+      const boundary = !f.a && (f.auto || (f.queue && f.q === 'atk'));
+      if (active && (b.read || boundary || clock >= f.nextThink)) {
         f.nextThink = clock + (b.iq < 25 ? 104 : b.iq < 50 ? 79 : b.iq < 75 ? 62 : 46);
         plans.push([f, o, b]);
       }
@@ -264,6 +279,15 @@ function install(g, teams, time = 0) {
   if (!teams.some(Boolean)) return;
   const lab = (g.lab = { teams, pressed: ['', ''], time });
   lab.tick = tick;
+  lab.seed = (seed) => {
+    teams.forEach((b, side) => {
+      if (b) b.rng = (seed ^ Math.imul(side + 1, 2654435761)) >>> 0;
+    });
+  };
+  lab.command = (f, key) => {
+    const observer = g.f[1 - f.id].brain;
+    if (observer?.iq === 100 && observer.mode) lab.pressed[f.id] = key;
+  };
   lab.action = (f, a) => {
     for (let i = 0; i < 2; i++) {
       const b = teams[i];

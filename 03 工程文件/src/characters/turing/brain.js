@@ -20,6 +20,10 @@ function create() {
     style: Array(outputs).fill(0),
     next: {},
     trials: 0,
+    rng: 1337,
+    hesitateUntil: 0,
+    lastRoute: -1,
+    routeRun: 0,
     nextSample: 0,
     mx: 0,
     my: 0,
@@ -38,6 +42,7 @@ function gain(b, i, n = 1) {
 }
 function resetRound(b) {
   b.study = b.reward = b.pulse = b.read = null;
+  b.hesitateUntil = 0;
   b.lastMove = b.lastKey = '';
   for (const r of Object.values(b.book)) r.cast = null;
   return b;
@@ -121,7 +126,17 @@ function situation(b, f, o) {
     }
   if (likely >= 2 && !visible) danger = b.iq >= 75 && likely >= 3 && x <= 260 ? 2 : 1;
   for (const k of Object.keys(b.book)) if (k.startsWith(enemy) && remaining(b, b.book[k])) available++;
-  if (b.read) danger = Math.max(danger, b.read.warn);
+  // One sampled button, interpreted using this match's observations only.
+  if (b.read && b.read.key !== 'dodge') {
+    const { key, move } = b.read;
+    const sample = move && b.book[enemy + move];
+    const known = sample?.hits > 0;
+    const reach = known ? sample.range + 48 : key === 'atk' ? 260 : 720;
+    const depth = known ? sample.span + 32 : key === 'atk' ? 65 : 140;
+    const lead = known ? sample.delay - (b.clock - sample.cast) : 0;
+    if (x <= reach && y <= depth && lead <= 215 && lead >= -60)
+      danger = Math.max(danger, key === 'ult' ? 4 : 3);
+  }
   const axis = dx < 0 ? -1 : 1;
   const edge = Math.round(f.d > 0 ? f.x : 1800 - f.x);
   const vec = [
@@ -184,6 +199,19 @@ function train(b, x, k, reward) {
   b.updated++;
   gain(b, 5);
 }
+// Entries are legal actions, highest score first. A miss with no alternative
+// means hesitation. One draw per decision, never one independent retry per frame.
+function select(b, ranked, follow = false) {
+  // Preserve the learning curve through 99. Emergence sharply cuts exploration.
+  const [initial, target, emerged] = follow ? [32, 8, 2] : b.mode === 2 ? [40, 10, 3] : [28, 5, 1];
+  const chance = b.iq === 100 ? emerged * 100 : initial * 100 - (initial - target) * b.iq;
+  b.rng = (Math.imul(b.rng, 1664525) + 1013904223) >>> 0;
+  const roll = (b.rng / 4294967296) * 10000;
+  if (roll >= chance) return ranked[0];
+  if (ranked.length > 1) return ranked[ranked.length > 2 && roll < chance / 4 ? 2 : 1];
+  b.hesitateUntil = b.clock + 360;
+  return -1;
+}
 function checksum(b) {
   let n = 2166136261;
   const feed = (v) => {
@@ -209,6 +237,10 @@ function checksum(b) {
     b.study,
     b.updated,
     b.trials,
+    b.rng,
+    b.hesitateUntil,
+    b.lastRoute,
+    b.routeRun,
     b.mx,
     b.my,
     b.nextSample,
@@ -224,6 +256,7 @@ module.exports = {
   remaining,
   situation,
   scores,
+  select,
   train,
   gain,
   actions,

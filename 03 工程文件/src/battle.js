@@ -181,13 +181,19 @@ class Battle {
     // Check before character commands (including instant casts and held attacks).
     if (f.escapeLag > 0 || f.a?.k === 'escape') return false;
     if (key === 'one' && f.character.switchMode) return f.character.switchMode(this, f);
+    if (key === 'atk' && f.character.deferBasic?.(f)) return false;
     const special = f.character.command?.(this, f, key);
     if (special != null) return special;
     if (f.rising || f.forced || f.down) return false;
     const o = this.f[1 - f.id],
       a = f.a;
     if (key === 'dodge') {
-      if (f.cd[2] > 0 || (f.held && f.held === o.character.unbreakableHold) || a || f.down > 0)
+      if (
+        f.cd[2] > 0 ||
+        (f.held && f.held === o.character.unbreakableHold) ||
+        (a && !f.character.canDodgeCancel?.(f)) ||
+        f.down > 0
+      )
         return false;
       const hurt = f.held || f.stun > 0;
       const fee = f.character.escapeCost ?? 1;
@@ -254,7 +260,7 @@ class Battle {
     if (!f.a && (f.auto || (f.queue && f.q === 'atk')) && this.start(f, 'atk')) f.queue = 0;
   }
   input(f, key) {
-    if (this.lab && !this.end) this.lab.pressed[f.id] = key;
+    if (!this.end) this.lab?.command(f, key);
     if (!this.end && f.hp && key === 'one' && f.character.switchMode) return f.character.switchMode(this, f);
     if (key === 'ult' && f.holding) return;
     if (f.brain?.pulse) f.brain.pulse = null;
@@ -439,6 +445,8 @@ class Battle {
   botAction(f, key) {
     if (key === 'dodge' && !abilityRoll(this.level.defend)) return false;
     const launched = this.start(f, key);
+    // Bots probe several buttons in a decision. Only a committed input can be read.
+    if (launched) this.lab?.command(f, key);
     // Leave room for the opponent to act after a committed move on lower tiers.
     if (launched && key !== 'dodge' && this.level.reset) {
       f.restUntil = this.t + (f.a?.len || 0) + this.level.reset * (key === 'atk' ? 0.38 : 1);
