@@ -1,18 +1,18 @@
-# 公理之外 0.19.3
+# 公理之外 0.20.0
 
-[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.19.3/AxiomDuel-0.19.3-android-65-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.19.3/AxiomDuel-0.19.3.1-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.19.3) · [更新日志](../README.md)
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.20.0/AxiomDuel-0.20.0-android-66-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.20.0/AxiomDuel-0.20.0.1-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.20.0) · [更新日志](../README.md)
 
-- 冯·诺依曼普攻第二击命中后可提前拨杆，第三击出手前能改方向。后拨先打正面再换边，背靠墙时向前让出位置。修正面朝左时第一拳跨步方向。
-- 上拨、下拨后继续普攻，第四、五击自动追打标出的落点。放宽命中后的点按衔接时间，保留替身和保护机制。
-- 二技能的五条路径固定在场地上。三条横线贯穿全场，两条斜线连接上下两路的两端，在场地中心交叉。施放时的朝向决定斜上、斜下对应哪条线。
+- 第九位角色艾伦·图灵参战。五段近战普攻沿朝向踏步，二技能「读写头」抓取后由 AI 自动选择回拉、膝击、绕后或换位。
+- 一技能切换永不接管、保守接管、激进接管。AI 在本局观察双方行动，学习招式和冷却。接管后 1.5 秒内没有受控，回一豆并强化该决策。
+- 神经网络在 3v3 接力换场时保留训练进度。智慧达到 100 时开启智慧涌现，读指令间隔 12 秒。四豆奥义「图灵测试」加入独立终结演出。
 
 ## 安装
 
-安卓构建 65 使用本地调试签名。Windows 文件版本 0.19.3.1，适用于 64 位 Windows 10 / 11。下载后双击 EXE，首次启动会将程序放进当前用户的独立目录。双方都更新至 0.19.3 后再联机。
+安卓构建 66 使用本地调试签名。Windows 文件版本 0.20.0.1，适用于 64 位 Windows 10 / 11。下载后双击 EXE，首次启动会将程序放进当前用户的独立目录。双方都更新至 0.20.0 后再联机。
 
 [操作和联机说明](../05%20项目资料/) · [构建方法](../03%20工程文件/)
 
 ## SHA-256
 
-- 安卓 APK · `b549423c12b130ec1ae34cbd81a10665613aeaf7a5337e1435589d195e22671a`
-- Windows EXE · `003011a40b411fa40019db5cc31f19779533cada963a8ca4b29649cbed3a7b17`
+- 安卓 APK · `43eab6b11a61196d8680832e23c8c07ce0d094ea19fca8afdec8e782a889f794`
+- Windows EXE · `06735205cef2beb3731e6cfb1663d0e5c854b0267fca75c2026d5a34856c607d`

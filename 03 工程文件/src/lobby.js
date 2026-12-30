@@ -325,6 +325,7 @@ function opening() {
       scene = 'roster';
     },
   });
+  if (view.tapPortrait) hot.push({ x: 980, y: 277, w: 548, h: 510, fn: view.tapPortrait });
   const pad = window.desktopPad?.active;
   if (pad) {
     const [atk, one, two, ult, dodge] = pad.labels;
@@ -457,7 +458,10 @@ function pickerScreen() {
     c.translate(x, y);
     path([...frame, frame[0]], null, edge, active ? 3 : 1.6);
     c.restore();
-    hot.push({ x, y, w, h, fn: () => pickCharacter(i) });
+    hot.push({ x, y, w, h, fn: () => {
+      pickCharacter(i);
+      if (scene === 'roster' && v.tapPortrait) v.tapCard(x, y, w, h);
+    } });
   }
   if (pages > 1) {
     for (const d of [-1, 1]) arrowButton(640 + d * 114, 662, d, () => turnPage(d));

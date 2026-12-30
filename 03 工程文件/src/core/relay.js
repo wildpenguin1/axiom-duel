@@ -19,6 +19,7 @@ class Relay {
   enter(game) {
     game.relay = this;
     game.time = Infinity;
+    game.attachRelay?.(this);
     if (!this.carry) return;
     game.f.forEach((f, i) => {
       if (f.character.meter) f.character.meter.enter(f, this.carry.mp[i]);

@@ -243,3 +243,16 @@
 !/src/characters/newton/titan.js
 !/tests/titan.cjs
 !/tests/redirect.cjs
+!/src/characters/turing/*.js
+!/tests/turing.cjs
+!/assets/at-strike.webp
+!/assets/at-move.webp
+!/assets/at-duo.webp
+!/assets/at-run.webp
+!/assets/at-kit.webp
+!/assets/at-lab.webp
+!/assets/at-splash.webp
+!/assets/at-candy.webp
+!/assets/at-end.webp
+!/assets/at-verdict.webp
+!/assets/at-bounce.webp

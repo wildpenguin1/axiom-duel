@@ -8,6 +8,7 @@ function duelSignature(g) {
     g.end?.id,
     g.end?.art,
     Math.round(g.time * 60) || 0,
+    g.lab?.signature(),
     ...g.f.map((f) => [
       f.hp,
       f.mp,
@@ -392,6 +393,7 @@ const lan = {
         f[flag] = on;
       }
       if (key === 'atk') f.auto = on;
+      if (key === 'ult') f.character.holdUlt?.(f,on);
       if (on) game.input(f, key);
       if (key === 'dodge' && f.a?.k === 'dodge')
         f.a.awaitSwipe = on && !f.a.steered && Math.hypot(f.dx, f.dy) < 0.15;

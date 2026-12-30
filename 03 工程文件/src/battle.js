@@ -149,6 +149,7 @@ class Battle {
     }
     f.armorFlash = 0;
     f.a = { k, len, at, armor: f.character.armor[k] || Armor.NONE, t: 0, done: false, hit: false, ...data };
+    this.lab?.action(f, f.a);
     if (k !== 'atk') {
       f.chain = 0;
       f.seq = 0;
@@ -179,6 +180,7 @@ class Battle {
       return false;
     // Check before character commands (including instant casts and held attacks).
     if (f.escapeLag > 0 || f.a?.k === 'escape') return false;
+    if (key === 'one' && f.character.switchMode) return f.character.switchMode(this, f);
     const special = f.character.command?.(this, f, key);
     if (special != null) return special;
     if (f.rising || f.forced || f.down) return false;
@@ -252,6 +254,10 @@ class Battle {
     if (!f.a && (f.auto || (f.queue && f.q === 'atk')) && this.start(f, 'atk')) f.queue = 0;
   }
   input(f, key) {
+    if (this.lab && !this.end) this.lab.pressed[f.id] = key;
+    if (!this.end && f.hp && key === 'one' && f.character.switchMode) return f.character.switchMode(this, f);
+    if (key === 'ult' && f.holding) return;
+    if (f.brain?.pulse) f.brain.pulse = null;
     if (f.selecting && key !== 'dodge') {
       this.start(f, key);
       return;
@@ -343,6 +349,8 @@ class Battle {
     const raw = o.comboLimit ? Math.min(scaled, o.comboLimit - o.damage) : scaled;
     const amount = o.character.reduceHit?.(this, o, f, raw, opts) ?? raw;
     o.hp = Math.max(0, o.hp - amount);
+    this.lab?.contact(f, o, amount, !armored && !opts.periodic &&
+      (opts.grab || (!opts.quiet && ((opts.stun ?? 0.58) > 0 || opts.vz))), !!opts.vz);
     o.combo++;
     o.damage += amount;
     o.grace = opts.comboWindow ?? 1.25;
@@ -445,6 +453,7 @@ class Battle {
   }
   tick(dt) {
     if (this.end) return;
+    this.lab?.tick(this,dt);
     for (const f of this.f) {
       // AI issues discrete moves without a physical button. Paused fighters have no input clock.
       if (!(this.bot && f.id) && (!this.frozenBy || this.frozenBy === f)) sampleAttackGap(f, dt);
@@ -572,10 +581,12 @@ class Battle {
           f.fromQueue = false;
         }
         if ((!f.a || f.character.autoAttack?.(f.a)) && f.auto) this.start(f, 'atk');
-        if ((!f.a || recovering || f.character.canMove?.(f)) && (f.dx || f.dy)) {
+        const steer = f.character.steering?.(f);
+        const mx = steer ? steer[0] : f.dx, my = steer ? steer[1] : f.dy;
+        if ((!f.a || recovering || f.character.canMove?.(f)) && (mx || my)) {
           const stride = dt * moveScale(f);
-          const x = clamp(f.x + f.dx * moveSpeed.x * stride, field.left, field.right);
-          const y = clamp(f.y + f.dy * moveSpeed.y * stride, field.top, field.bottom);
+          const x = clamp(f.x + mx * moveSpeed.x * stride, field.left, field.right);
+          const y = clamp(f.y + my * moveSpeed.y * stride, field.top, field.bottom);
           // Step cadence is independent of movement tuning. Do not cycle against a wall.
           const moved = Math.hypot((x - f.x) / moveSpeed.x, (y - f.y) / moveSpeed.y);
           f.x = x;

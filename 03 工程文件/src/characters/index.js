@@ -9,6 +9,7 @@ const characters = [
   require('./darwin/index.js'),
   require('./tesla/index.js'),
   require('./neumann/index.js'),
+  require('./turing/index.js'),
 ];
 const byId = new Map();
 for (const role of characters) {

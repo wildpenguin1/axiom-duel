@@ -844,6 +844,7 @@ function clearInput() {
   }
   if (game) {
     let p = game.f[0];
+    p.character.holdUlt?.(p,false);
     p.auto = p.oneHeld = p.oneLong = p.twoLong = false;
     p.hold = p.dx = p.dy = p.queue = 0;
   }
@@ -940,6 +941,7 @@ function syncAction(key) {
     f.oneHeld = on;
   }
   if (key === 'atk') f.auto = on;
+  if (key === 'ult') f.character.holdUlt?.(f,on);
   if (key === 'two') {
     if (on) {
       f.twoSince = performance.now();

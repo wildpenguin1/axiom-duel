@@ -90,7 +90,9 @@ function lobbyKey(k) {
   } else if (k === 'enter') menuBack();
 }
 function plate(i, page = 0) {
-  const plates = views[i].portraits;
+  const v = views[i];
+  if (v.displayPlate && (scene === 'menu' || scene === 'roster' || scene === 'art')) return v.displayPlate();
+  const plates = v.portraits;
   return plates[Math.min(+page, plates.length - 1)];
 }
 function portrait(i, page, x, y, w, h, focus = 0.49, face = 0.29, scale = 1) {
@@ -305,7 +307,8 @@ function rosterScreen() {
   );
   btn('‹   返回', 103, 48, 145, 48, menuBack);
   btn('查看立绘', 368, 48, 167, 48, () => (scene = 'art'));
-  hot.push({ x: 246, y: 303, w: 465, h: 415, fn: () => (scene = 'art') });
+  hot.push({ x: 246, y: 303, w: 465, h: 415, fn: view.tapPortrait || (() => (scene = 'art')) });
+  view.continueCard?.();
   fitName(view.fullName, 246, 499, 428, 45);
   txt(view.latin, 246, 551, 19, gold, 'center', true);
   chooseButton(241, 638, '切换角色', browseProfile);
@@ -363,5 +366,5 @@ function fullArt() {
   const width = (720 * img.width) / img.height;
   c.drawImage(img, (1280 - width) / 2, 0, width, 720);
   btn('‹   返回技能', 135, 51, 207, 52, menuBack);
-  hot.push({ x: 640, y: 360, w: 1280, h: 720, fn: menuBack });
+  hot.push({ x: 640, y: 360, w: 1280, h: 720, fn: views[profile].tapPortrait || menuBack });
 }
