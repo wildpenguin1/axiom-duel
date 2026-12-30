@@ -1,5 +1,5 @@
 'use strict';
-const { clamp, field } = require('../../core/rules.js');
+const { field } = require('../../core/rules.js');
 const shots = require('../../core/projectiles.js');
 const ray = shots.define('neumann.ray');
 const lanes = ['上', '中', '下', '斜上', '斜下'];
@@ -13,16 +13,19 @@ function encode(x, y) {
   if (ay < 0.18 || ay < ax * 0.42) return 1;
   return ax < ay * 0.42 ? (y < 0 ? 0 : 2) : y < 0 ? 3 : 4;
 }
+// Both diagonals join the outer lane centres and cross at the arena midpoint.
+// Facing chooses a diagonal; the cast position is only the emitter.
+function slope(p, k) {
+  return k < 3 ? 0 : ((k === 3 ? -1 : 1) * p.d * 2 * depth) / (field.right - field.left);
+}
 function center(p, k, x) {
   if (k < 3) return field.top + (k + 0.5) * depth;
-  return p.y + (k === 3 ? -1 : 1) * (x - p.x) * p.d * 0.245;
+  return (field.top + field.bottom) / 2 + slope(p, k) * (x - (field.left + field.right) / 2);
 }
 function inside(p, k, v) {
-  if (k < 3)
-    return (
-      v.y >= field.top + k * depth && (k === 2 ? v.y <= field.bottom : v.y < field.top + (k + 1) * depth)
-    );
-  return (v.x - p.x) * p.d >= 0 && Math.abs(v.y - center(p, k, v.x)) <= depth / 2;
+  if (v.y < field.top || v.y > field.bottom) return false;
+  if (k < 3) return v.y >= field.top + k * depth && (k === 2 || v.y < field.top + (k + 1) * depth);
+  return v.x >= field.left && v.x <= field.right && Math.abs(v.y - center(p, k, v.x)) <= depth / 2 + 1e-8;
 }
 const oneReady = (f) => f.memory.length < 3 && f.clocks.length < 3;
 const twoReady = (f) => !!f.memory.length && (!f.cd[1] || f.repeat > 0);
@@ -69,12 +72,8 @@ function execute(g, f, p) {
   let projectile;
   if (k === 1 || k === 3) {
     const edge = p.d > 0 ? field.right : field.left;
-    const source = k === 1 ? { x: p.x, y: center(p, k, p.x) } : p;
-    const endX = hit(o)
-      ? o.x
-      : k === 1
-        ? edge
-        : clamp(p.x + (p.d * (p.y - field.top)) / 0.245, field.left, field.right);
+    const source = { x: p.x, y: center(p, k, p.x) };
+    const endX = hit(o) ? o.x : edge;
     projectile = shots.trace(g, f, ray, { x: endX, y: center(p, k, endX) }, source);
     if (!projectile) return;
   }
@@ -114,6 +113,7 @@ function tick(g, f, dt) {
 }
 module.exports = {
   encode,
+  slope,
   center,
   inside,
   depth,

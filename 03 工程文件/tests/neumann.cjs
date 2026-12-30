@@ -49,7 +49,11 @@ for (const [dx, dy, k] of [
     run(1 / 120);
     assert(p.fired && o.hp < maxHp);
     assert.equal(f.mp, 1);
-    if (k >= 3) assert(!inside(p, k, { x: p.x - d, y: p.y }));
+    if (k >= 3) {
+      const x = p.x - d * 320;
+      assert(inside(p, k, { x, y: center(p, k, x) }));
+      assert(!inside(p, k, { x, y: center(p, k, x) - 40 }));
+    }
   }
 }
 for (let y = field.top; y <= field.bottom; y++)

@@ -4,6 +4,14 @@
 
 [当前版本](01%20当前版本/)　·　[历史版本](02%20历史版本/)　·　[工程文件](03%20工程文件/)　·　[测试记录](04%20测试记录/)　·　[项目资料](05%20项目资料/)
 
+# 0.19.3
+
+- 冯·诺依曼普攻第二击命中后可提前拨杆，第三击出手前能改方向。后拨先打正面再换边，背靠墙时向前让出位置。修正面朝左时第一拳跨步方向。
+- 上拨、下拨后继续普攻，第四、五击自动追打标出的落点。放宽命中后的点按衔接时间，保留替身和保护机制。
+- 二技能的五条路径固定在场地上。三条横线贯穿全场，两条斜线连接上下两路的两端，在场地中心交叉。施放时的朝向决定斜上、斜下对应哪条线。
+
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.19.3/AxiomDuel-0.19.3-android-65-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.19.3/AxiomDuel-0.19.3.1-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.19.3)
+
 # 0.19.2
 
 - 牛顿第一形态「经典力学」恢复早期版本的魁梧造型、抱拳架势和重击动作，补齐跑动、连拳、受击与起身的过渡帧。

@@ -242,3 +242,4 @@
 !/assets/nw-hurt.webp
 !/src/characters/newton/titan.js
 !/tests/titan.cjs
+!/tests/redirect.cjs

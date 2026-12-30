@@ -1,6 +1,7 @@
 'use strict';
 const { field, clamp } = require('../../core/rules.js');
-const { center, depth, wait } = require('./program.js');
+const { slope, center, depth, wait } = require('./program.js');
+const { confirmed, canFollow } = require('./combo.js');
 const { machine } = require('./motion.js');
 const warm = '#ffd268',
   cold = '#5dfff9',
@@ -27,22 +28,20 @@ function sparks(x, y, u, count = 20) {
   c.restore();
 }
 function belt(p, k, real) {
-  const slope = k < 3 ? 0 : (k === 3 ? -1 : 1) * 0.245 * p.d;
-  const left = k >= 3 && p.d === 1 ? p.x : field.left,
-    right = k >= 3 && p.d === -1 ? p.x : field.right;
-  const y = center(p, k, p.x),
-    l = left - p.x,
-    r = right - p.x,
+  const mid = (field.left + field.right) / 2;
+  const y = center(p, k, mid),
+    l = field.left - mid,
+    r = field.right - mid,
     h = depth / 2;
   const tint = real ? warm : cold,
     charge = unit(p.t / wait);
   c.save();
-  c.translate(p.x, y);
-  c.transform(1, slope, 0, 1, 0, 0);
+  c.translate(mid, y);
+  c.transform(1, slope(p, k), 0, 1, 0, 0);
   rect(l, -h, r - l, depth, tint + (real ? '58' : k < 3 ? '23' : '19'));
   for (const dir of [-1, 1]) rect(l, dir * (h - 2) - 1, r - l, real ? 4 : 2, tint + (real ? 'ff' : 'bb'));
   c.globalAlpha *= real ? 1 : 0.8;
-  for (const dir of k < 3 ? [-1, 1] : [p.d]) {
+  for (const dir of [-1, 1]) {
     c.save();
     c.scale(dir, 1);
     for (let i = (charge * 260) % 104; i < (dir === 1 ? r : -l); i += 104) {
@@ -106,24 +105,16 @@ function launch(p) {
       if (t === 1) sparks(x, y - 20, u, 8);
     }
   } else {
-    const end = d > 0 ? field.right : field.left;
-    const tip =
-      k === 1
-        ? end
-        : clamp(
-            p.x + (d * (k === 3 ? p.y - field.top : field.bottom - p.y)) / 0.245,
-            field.left,
-            field.right,
-          );
-    const left = k === 1 ? (d > 0 ? field.left : field.right) : p.x;
+    const left = d > 0 ? field.left : field.right;
+    const tip = d > 0 ? field.right : field.left;
     const points = [
       [left, center(p, k, left) - 65],
       [tip, center(p, k, tip) - 65],
     ];
-    const a = k === 1 ? 0 : k === 3 ? -0.24 * d : 0.24 * d;
+    const a = Math.atan(slope(p, k));
     if (k === 4) {
-      for (let x = p.x; (tip - x) * d >= 0; x += d * 102)
-        machine(7, x + 40 * s * d, center(p, k, x) - 45, 130, d, a + Math.sin(65 * u) * 0.06);
+      for (let x = left + 40 * s * d; (tip - x) * d >= 0; x += d * 102)
+        machine(7, x, center(p, k, x) - 45, 130, d, a + Math.sin(65 * u) * 0.06);
     } else {
       for (const [w, col] of [
         [78, '#00ffd844'],
@@ -137,7 +128,28 @@ function launch(p) {
   }
   c.restore();
 }
+// The two brass brackets stay at the throw destination between punches.
+function landing(f, add) {
+  const a = f.a;
+  if (a && a.k !== 'atk') return;
+  const o = game.f[1 - f.id];
+  const marker = a?.target && a.n >= 4 && !a.done
+    ? a.target
+    : f.seq >= 3 && f.seq <= 4 && (a ? confirmed(f, o) : canFollow(f, o)) && f.bus;
+  if (!marker || !o.stun || o.held || o.down) return;
+  const { x, y } = marker;
+  add(y + 0.3, () => {
+    const span = 62 + 4 * Math.cos(game.t * 19);
+    for (const d of [-1, 1]) {
+      const arc = [[x + d * (span - 14), y - 11], [x + d * span, y], [x + d * (span - 14), y + 11]];
+      path(arc, null, '#15262f', 8);
+      path(arc, null, warm, 4);
+    }
+    ring(x, y, span - 9, 12, cold, 2, '#1d938837');
+  });
+}
 function props(f, add) {
+  landing(f, add);
   for (const [i, p] of f.programs.entries()) {
     if (p.fired) add(center(p, p.k, p.x) + 1, () => launch(p));
     else
@@ -176,8 +188,9 @@ function props(f, add) {
     c.globalAlpha *= unit(u * 4) * (1 - fade ** 3);
     const tx = dest.x,
       ty = dest.y - (n === 1 ? 143 : 96) - (dest.z || 0);
-    const x = sx + (tx - sx) * e,
-      y = sy + (ty - sy) * e;
+    const lock = n === 4 && a.target;
+    const x = lock ? tx : sx + (tx - sx) * e,
+      y = lock ? ty : sy + (ty - sy) * e;
     if (n === 1) {
       path(
         [

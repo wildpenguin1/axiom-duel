@@ -143,4 +143,31 @@ for (const reverse of [false, true]) {
   assert.equal(p.traits, 0);
   assert.equal(p.stock, 0);
 }
+for (const [dx, dy, turn] of [[0, -1, 'up'], [0, 1, 'down'], [-1, 0, 'back']]) {
+  const { game, p, finger, send } = setup('neumann');
+  const o = game.f[1];
+  o.x = p.x + 155;
+  const stick = finger(1, 144, 559);
+  const flick = finger(1, 144 + dx * 62, 559 + dy * 62);
+  const atk = finger(2, 1162, 602);
+  const advance = (n) => {
+    for (let i = 0; i < n; i++) game.tick(1 / 120);
+  };
+  send('touchstart', [stick, atk], [stick, atk]);
+  advance(53);
+  send('touchmove', [flick, atk], [flick]);
+  advance(5);
+  send('touchend', [atk], [flick]);
+  advance(29);
+  assert.equal(p.a.turn, turn);
+  assert.equal(o.combo, 3);
+  send('touchend', [], [atk]);
+  advance(30);
+  assert(!p.a);
+  send('touchstart', [atk], [atk]);
+  assert.equal(p.a.n, 4);
+  advance(70);
+  send('touchend', [], [atk]);
+  assert.equal(o.combo, 5);
+}
 console.log('Multi-touch continuity, release, cancel, move, mouse fallback and Gauss ride passed');

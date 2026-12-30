@@ -565,7 +565,7 @@ class Battle {
       f.moving = false;
       if (!f.stun && !f.down && !f.held) {
         const recovering = escapeRecovery(f);
-        if (!f.a || recovering) orient(f);
+        if ((!f.a || recovering) && !f.character.holdFacing?.(f, o)) orient(f);
         if (f.queue) {
           f.fromQueue = true;
           if (this.start(f, f.q)) f.queue = 0;

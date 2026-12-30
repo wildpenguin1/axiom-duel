@@ -38,7 +38,7 @@ function attack(g, f, o, dt) {
     }
   }
   if (f.a === a && a.t >= a.len) {
-    if (a.k === 'atk') f.chain = 0.52;
+    if (a.k === 'atk') combo.finish(f, a);
     f.a = null;
   }
 }
@@ -67,6 +67,7 @@ module.exports = {
   form: () => '存储程序',
   speed: () => 1,
   restartGap: 0.23,
+  holdFacing: combo.holdFacing,
   cost: () => 4,
   art: () => 10,
   skills: ['solve'],
@@ -80,6 +81,8 @@ module.exports = {
     writing: 0,
     period: 5,
     bus: null,
+    branchD: 0,
+    branchTurn: '',
     polish: 0,
   }),
   cooldowns: (f) => [4, f.period || 5],
@@ -106,6 +109,10 @@ module.exports = {
     f.seq,
     f.a?.n,
     f.a?.turn,
+    f.a?.buffer,
+    f.branchD,
+    f.branchTurn,
+    f.bus?.d,
     f.a?.ticks,
     f.bus?.x,
     f.bus?.y,
