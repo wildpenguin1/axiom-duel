@@ -179,9 +179,8 @@ function footprint(w) {
   star(0, 0, 10, paper);
   c.restore();
 }
-function ward(f) {
+function lockHalo(f) {
   if (!sheltered(f)) return;
-  const flash = (f.wardFlash || 0) / 0.2, side = f.wardSide || 1;
   c.save();
   c.translate(f.x, f.y);
   const radius = 60 + 3 * Math.sin(game.t * 4);
@@ -189,19 +188,6 @@ function ward(f) {
   for (let j = 0; j < 3; j++) {
     const a = game.t + j * tau / 3;
     star(Math.cos(a) * radius, Math.sin(a) * 15, 7, mint);
-  }
-  if (flash) {
-    c.scale(side, 1);
-    c.globalAlpha *= flash;
-    const x = 69 + (1 - flash) * 17;
-    for (let j = -1; j <= 1; j++) {
-      const y = -103 + j * 52;
-      const pts = Array.from({ length: 7 }, (_, i) => [
-        x - Math.abs(j) * 10 + 18 * Math.cos(i * tau / 6), y + 30 * Math.sin(i * tau / 6),
-      ]);
-      path(pts, '#5dfad357', paper, 2.5);
-    }
-    star(x, -103, 24, brass);
   }
   c.restore();
 }
@@ -283,7 +269,7 @@ const swipe = require('./projection.js');
 function props(f, add) {
   const w = f.wave;
   if (w) add(w.y, () => curve(w));
-  if (sheltered(f)) add(f.y, () => ward(f));
+  if (sheltered(f)) add(f.y, () => lockHalo(f));
 }
 function foreground() {
   for (const f of game.f) {

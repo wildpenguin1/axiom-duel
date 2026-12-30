@@ -5,7 +5,6 @@ const zone = require('./survey.js'),
   wave = require('./wave.js'),
   ult = require('./summation.js');
 const construction = require('./construction.js');
-const { outside } = require('./territory.js');
 function cast(g, f, key) {
   if (key === 'ult') return ult.begin(g, f);
   if (key === 'atk') {
@@ -62,12 +61,6 @@ module.exports = {
     wave: null,
   }),
   speed: (f) => (f.count >= 25 ? series.speed : 1),
-  blocksDamage(f, source) {
-    if (!outside(f, source)) return false;
-    f.wardFlash = 0.2;
-    f.wardSide = Math.sign(source.x - f.x) || f.d;
-    return true;
-  },
   escapeCost: 0,
   escapeCD: series.escape,
   meter: {
@@ -101,7 +94,6 @@ module.exports = {
   beforeClock(g, f, dt) {
     const o = g.f[1 - f.id];
     if (!o.hp) return;
-    if (f.wardFlash) f.wardFlash = Math.max(0, f.wardFlash - dt);
     zone.tick(g, f, o, dt);
     if (!g.end) wave.advance(g, f, o, dt);
   },

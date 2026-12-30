@@ -1,5 +1,5 @@
 'use strict';
-const { slot, move, near, face, strike, trail, toward } = require('./forms.js');
+const { slot, move, near, face, strike, trail, point } = require('./forms.js');
 const shots = require('../../core/projectiles.js');
 const bullet = shots.define('darwin.shot'),
   blade = shots.define('darwin.leaf');
@@ -10,59 +10,87 @@ const bullet = shots.define('darwin.shot'),
 const chains = [
   // Capsid jab, flagellum backfist, palm burst
   [
-    [0.09, 154, 95, 0.26],
-    [0.11, 150, 105, 0.27],
-    [0.14, 164, 145, 0.31],
+    [0.09, 196, 95, 0.26],
+    [0.11, 191, 105, 0.27],
+    [0.14, 208, 145, 0.31],
   ],
   // Fin, tail, mantis club
   [
-    [0.084, 153, 93, 0.25],
-    [0.11, 164, 109, 0.27],
-    [0.14, 171, 149, 0.32],
+    [0.084, 194, 93, 0.25],
+    [0.11, 208, 109, 0.27],
+    [0.14, 217, 149, 0.32],
   ],
   // Webbed hand, frog kick, snapping jaw
   [
-    [0.096, 154, 98, 0.26],
-    [0.116, 169, 112, 0.28],
-    [0.142, 167, 144, 0.315],
+    [0.096, 196, 98, 0.26],
+    [0.116, 215, 112, 0.28],
+    [0.142, 212, 144, 0.315],
   ],
   // Feather blade, talon kick, wing uppercut
   [
-    [0.09, 155, 96, 0.25],
-    [0.12, 162, 110, 0.28],
-    [0.15, 164, 145, 0.31],
+    [0.09, 197, 96, 0.25],
+    [0.12, 206, 110, 0.28],
+    [0.15, 208, 145, 0.31],
   ],
   // Flint, hammer, rifle
   [
-    [0.092, 154, 98, 0.26],
-    [0.12, 160, 117, 0.28],
-    [0.17, 360, 195, 0.38],
+    [0.092, 196, 98, 0.26],
+    [0.12, 203, 117, 0.28],
+    [0.17, 450, 195, 0.38],
   ],
   // Kelp lash, fungal palm, tide
   [
-    [0.09, 156, 93, 0.26],
-    [0.115, 151, 105, 0.28],
-    [0.14, 167, 143, 0.31],
+    [0.09, 198, 93, 0.26],
+    [0.115, 192, 105, 0.28],
+    [0.14, 212, 143, 0.31],
   ],
   // Coiled fern, bark elbow, timber thrust
   [
-    [0.09, 155, 95, 0.26],
-    [0.12, 145, 118, 0.28],
-    [0.15, 172, 150, 0.325],
+    [0.09, 197, 95, 0.26],
+    [0.12, 184, 118, 0.28],
+    [0.15, 218, 150, 0.325],
   ],
   // Rosebud, fruit hook, rising bloom
   [
-    [0.09, 156, 95, 0.26],
-    [0.115, 157, 110, 0.27],
-    [0.15, 165, 145, 0.31],
+    [0.09, 198, 95, 0.26],
+    [0.115, 199, 110, 0.27],
+    [0.15, 210, 145, 0.31],
   ],
   // Grass sweep, sickle, wind blade
   [
-    [0.085, 154, 95, 0.25],
-    [0.11, 159, 113, 0.27],
-    [0.17, 360, 195, 0.38],
+    [0.085, 196, 95, 0.25],
+    [0.11, 202, 113, 0.27],
+    [0.17, 450, 195, 0.38],
   ],
 ];
+// Anticipation, drive and braking are anchored to the attack clock. A step
+// commits in the facing direction even on a whiff. Never home onto another lane.
+const strides = [
+  [72, 64, 94],
+  [87, 99, 105],
+  [77, 116, 126],
+  [92, 110, 123],
+  [82, 92, 0],
+  [68, 80, 84],
+  [72, 94, 81],
+  [74, 86, 97],
+  [84, 89, 0],
+];
+function closeX(mover, target, amount, stop) {
+  const gap = target.x - mover.x;
+  point(mover, mover.x + Math.sign(gap) * Math.min(amount, Math.max(0, Math.abs(gap) - stop)), mover.y);
+}
+function drive(f, o, a) {
+  const t = Math.min(1, Math.max(0, (a.t - a.approach) / (a.at - a.approach)));
+  const next = strides[a.form][a.n - 1] * t * t * (3 - 2 * t);
+  let travel = next - a.distance;
+  a.distance = next;
+  if (Math.abs(f.y - o.y) <= 44) {
+    const gap = (o.x - f.x) * f.d;
+    if (gap >= 0) travel = Math.min(travel, Math.max(0, gap - 105));
+  }
+  point(f, f.x + f.d * travel, f.y);
+}
 function start(g, f) {
   // Steps 1 and 2 wind up. The third strike repeats across forms until the
   // shared release window expires or another action breaks the string.
@@ -71,7 +99,8 @@ function start(g, f) {
     phase = f.evo || 1,
     form = slot(f, phase);
   const [at, reach, dmg, len] = chains[form][n - 1],
-    link = step === 4 && f.link && f.attackGap < 0.15;
+    link =
+      step === 4 && f.link && f.attackGap < f.character.restartGap && Math.abs(g.f[1 - f.id].y - f.y) <= 44;
   f.link = false;
   f.seq = n;
   f.chain = 0;
@@ -79,11 +108,12 @@ function start(g, f) {
   const approach = link ? Math.max(0, Math.abs(o.x - f.x) - 96) / 1900 : 0;
   move(g, f, 'atk', len + approach, at + approach, {
     n,
+    distance: 0,
     flowing: step === 4,
     phase,
     form,
     reach,
-    dmg,
+    dmg: Math.round(dmg * (n === 3 ? 1.2 : 1.1)),
     approach,
     link,
   });
@@ -93,14 +123,14 @@ function ranged(g, f, o, a) {
   const leaf = f.flora;
   if (!a.p) {
     a.p = shots.launch(f, leaf ? blade : bullet, { d: f.d });
-    trail(f, leaf ? 'grass' : 'shot', f.x, f.y, 92, 0.24, { w: a.reach });
+    trail(f, leaf ? 'grass' : 'shot', f.x, f.y, 92, leaf ? 0.3 : 0.24, { w: a.reach });
     g.emit('dartD', f);
   }
   const p = a.p,
     x = p.x,
     step = leaf ? Math.min(a.reach, Math.max(0, (a.t - a.at) * 2300 + 20)) : a.reach;
   if (!shots.advance(g, p, p.origin.x + p.d * step, p.y)) return;
-  const touch = (q) => Math.abs(q.y - p.y) <= 24 && (q.x - x) * p.d >= -24 && (q.x - p.x) * p.d <= 0;
+  const touch = (q) => Math.abs(q.y - p.y) <= 44 && (q.x - x) * p.d >= -24 && (q.x - p.x) * p.d <= 0;
   g.strikeProps(f, touch, a.dmg, p);
   if (!touch(o)) {
     if (step < a.reach) {
@@ -144,27 +174,35 @@ function ranged(g, f, o, a) {
 }
 function tick(g, f, o, a, dt) {
   if (a.link && a.t <= a.at) {
-    if (!o.stun || o.safe || o.forced || o.down || o.held) {
+    if (Math.abs(o.y - f.y) > 44 || !o.stun || o.safe || o.forced || o.down || o.held) {
       a.link = false;
     } else {
       f.d = face(f, o);
-      if (f.flora) toward(o, f, 2050 * dt, 88);
-      else toward(f, o, 2050 * dt, 88);
+      if (f.flora) closeX(o, f, 2050 * dt, 88);
+      else closeX(f, o, 2050 * dt, 88);
     }
   }
+  if (!a.done && !a.link) drive(f, o, a);
   if (a.done || a.t + 1e-8 < a.at) return;
   a.done = true;
   if (!a.fired) {
     a.fired = true;
     if (a.n === 3) {
       f.evo = (a.phase % 5) + 1;
+      f.formCue = .78;
       g.emit('adapt', f, a.n);
     }
   }
   if (a.phase === 5 && a.n === 3) return ranged(g, f, o, a);
-  const close = (q) => near(f, q, a.reach, 32);
-  g.strikeProps(f, close, a.dmg);
-  trail(f, 'basicSwipe', f.x, f.y, f.z, 0.21, { n: a.n, phase: a.phase, w: a.reach, form: a.form });
+  const close = (q) => near(f, q, a.reach, 44);
+  // A forward step can cross a stationary seedling before contact. Sweep
+  // scenery from the planted foot, without extending a fighter's rear hitbox.
+  g.strikeProps(
+    f,
+    (p) => close(p) || (!a.link && near({ x: a.sx, y: f.y, d: f.d }, p, (f.x - a.sx) * f.d, 44)),
+    a.dmg,
+  );
+  trail(f, 'basicSwipe', f.x, f.y, f.z, 0.255, { n: a.n, phase: a.phase, w: a.reach, form: a.form });
   if (!close(o)) return;
   const upper = a.n === 3 && a.phase === 4;
   const opts = {
@@ -177,18 +215,14 @@ function tick(g, f, o, a, dt) {
   if (!strike(g, f, o, a.dmg, opts, a)) return;
   // Finish a short string within reach of the next opener. The hammer
   // and sickle make a little space for the final projectile instead.
-  if (a.n === 3) toward(o, f, 36, 80);
-  else if (a.n === 1 || a.phase !== 5) toward(f, o, 21, 124);
-  if (a.phase > 1 && a.phase < 5) {
-    if (!f.flora && f.dx * f.d > 0.1) toward(f, o, 42, 78);
-    if (f.flora && f.reclaim > 0) {
-      toward(o, f, 42, 78);
-      f.reclaim = 0;
-    }
+  if (a.n === 3) closeX(o, f, 55, 80);
+  if (f.flora && f.reclaim > 0 && a.phase > 1 && a.phase < 5) {
+    closeX(o, f, 42, 78);
+    f.reclaim = 0;
   }
   if (f.mark > 0) {
     f.mark = 0;
-    toward(o, f, 78, 74);
+    closeX(o, f, 78, 74);
     trail(f, 'spark', o.x, o.y, 60);
   }
 }

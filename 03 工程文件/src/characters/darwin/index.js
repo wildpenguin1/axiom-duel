@@ -64,6 +64,7 @@ module.exports = {
   name: '达尔文',
   form: (f) =>
     f.selecting ? '待选择' : (f.flora ? '植物' : '动物') + ' · ' + stages[f.evo ? slot(f) + 1 : 0],
+  restartGap: 0.25,
   speed: () => 1,
   cost: () => 4,
   art: (f) => (f.flora ? 8 : 7),
@@ -73,6 +74,7 @@ module.exports = {
   armor,
   choose(f, key) {
     f.flora = key === 'two';
+    f.formCue = .78;
   },
   saveForm: (f) => f.evo,
   restoreForm(f, n) {
@@ -127,6 +129,12 @@ module.exports = {
     ...f.things.map((p) => p.kind + Math.round(p.x)),
   ],
   images: {
+    daTransit: 'da-transit.webp',
+    daSprout: 'da-sprout.webp',
+    daExtinction: 'da-extinction.webp',
+    daCanopy: 'da-canopy.webp',
+    daAspects: 'da-aspects.webp',
+    daAdapt: 'da-adapt.webp',
     daOcean: 'da-ocean.webp',
     daIcons: 'da-icons.webp',
     daHero: 'da-hero.webp',

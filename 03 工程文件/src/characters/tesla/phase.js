@@ -72,7 +72,7 @@ function shock(g, f, o, e) {
   g.hurt(
     f,
     o,
-    e.third ? 165 : 94,
+    e.third ? 132 : 75,
     { high: true, origin: e, fromX: e.x, stun: e.third ? 0.52 : 0.34, push: 32, vz: e.third ? 425 : 0 },
     null,
   );
@@ -81,13 +81,13 @@ function tick(g, f, dt) {
   const o = g.f[1 - f.id];
   f.parryCD = Math.max(0, f.parryCD - dt);
   f.volts = f.volts.filter((v) => (v.t += dt) < v.len);
-  if (f.reverse && (f.reverse.left -= dt) <= 0) f.reverse = null;
+  if (f.reverse && f.a?.k !== 'surge' && (f.reverse.left -= dt) <= 1e-8) f.reverse = null;
   // Resolve outside the source's active hit callback, which can still be using its action.
   if (f.discharge) {
     const p = f.discharge;
     f.discharge = null;
     trail(f, 'bolt', p, o, 0.25, '#ffde89');
-    g.hurt(f, o, 350, { exact: true, high: true, stun: 0.4, push: 0, origin: p, retaliation: true }, null);
+    g.hurt(f, o, 280, { exact: true, high: true, stun: 0.4, push: 0, origin: p, retaliation: true }, null);
     if (g.end) return;
   }
   for (const e of f.phases) {

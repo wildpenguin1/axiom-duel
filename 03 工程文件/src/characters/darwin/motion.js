@@ -2,6 +2,28 @@
 // The atlas uses variable-width silhouettes. Keep the ground and pelvis pinned
 // even when a wing, a spear or an open jaw extends outside the column.
 const frames = {
+  Transit: [
+    [24, 13, 346, 397, 156],
+    [421, 26, 824, 393, 578],
+    [839, 19, 1235, 397, 970],
+    [20, 430, 398, 792, 150],
+    [456, 404, 750, 795, 557],
+    [807, 425, 1248, 796, 955],
+    [21, 814, 335, 1242, 151],
+    [406, 804, 779, 1242, 543],
+    [807, 802, 1234, 1243, 972],
+  ],
+  Sprout: [
+    [27, 80, 421, 404, 163],
+    [435, 66, 763, 406, 575],
+    [793, 87, 1218, 406, 945],
+    [21, 438, 364, 807, 158],
+    [410, 435, 755, 807, 585],
+    [765, 452, 1225, 803, 919],
+    [25, 839, 376, 1221, 158],
+    [391, 845, 780, 1221, 545],
+    [798, 806, 1218, 1220, 939],
+  ],
   Fang: [
     [14, 40, 411, 391, 152],
     [443, 34, 804, 398, 578],
@@ -161,6 +183,8 @@ const cutouts = {
   Tools9: [[597, 1159, 14, 27]],
 };
 const scale = {
+  Transit: 0.513,
+  Sprout: 0.55,
   Fang: 0.54,
   Bloom: 0.54,
   Meadow: 0.419,
@@ -245,7 +269,26 @@ function punch(f, a) {
   const eagle = a.form === 3,
     human = a.form === 4,
     lawn = a.form === 8;
-  if (j < -0.024) {
+  const animal = a.form >= 1 && a.form <= 3,
+    plant = a.form >= 5 && a.form <= 7;
+  const idx = (a.form - (animal ? 1 : 5)) * 3 + step;
+  const prep = a.at - a.approach,
+    progress = (j + prep) / prep;
+  const release = j / (a.len - a.at);
+  if (animal || plant) {
+    const sheet2 = animal ? 'Transit' : 'Sprout';
+    const linked = idx === 5 && animal;
+    if (progress < 0.22) return draw('Strike', step === 2 ? 7 : 0, -4);
+    // Closed jaw follows the bite. Hold the open mouth on approach.
+    if (progress < 0.79) {
+      if (linked) return draw('Beast', 4, -7 + progress * 12, 0, -0.08 + 0.09 * progress);
+      if (eagle && step === 2 && progress < 0.46) return draw('Plume', 1);
+      return draw(sheet2, idx, -9 + progress * 14, 3 * (1 - progress), -0.055 * (1 - progress));
+    }
+    if (release > 0.86) return draw('Strike', 3);
+    if (release > (linked ? 0.18 : 0.56)) return draw(sheet2, idx, 16 * (1 - release), 0, -0.04 * release);
+  }
+  if (!animal && !plant && j < -0.024) {
     if (eagle && step === 1) return draw('Meadow', 1);
     if (eagle && step === 2) return draw('Plume', j < -0.104 ? 0 : j < -0.065 ? 1 : 2);
     if (human && step === 1) return draw('Tools', 5);
@@ -253,14 +296,19 @@ function punch(f, a) {
     if (j < -0.073) return draw('Strike', step === 2 ? 0 : 3);
     return draw('Strike', [1, 4, 7][step], -3);
   }
-  if (j > 0.118) return draw(eagle ? 'Plume' : 'Strike', eagle ? 5 : 3);
-  if (j > 0.075) {
+  if (!animal && !plant && j > 0.118) return draw(eagle ? 'Plume' : 'Strike', eagle ? 5 : 3);
+  if (!animal && !plant && j > 0.075) {
     if (human && step === 2) return draw('Tools', 3);
     if (eagle && step === 1) return draw('Meadow', 1);
     if (eagle && step === 2) return draw('Plume', 2);
   }
-  const drive = Math.sin((Math.PI * (j + 0.024)) / 0.142);
-  draw(sheet, i, drive * (step === 2 ? 11 : 7), -drive * 2, drive * (step === 1 ? -0.021 : 0.025));
+  // Snap on contact and return on a longer arc. Keep the pelvis aligned
+  // through the switch from the wind-up sheet to the transformed pose.
+  const drive = j < 0 ? Math.max(0, 1 + j / (prep * 0.25)) : (1 - j / 0.12) ** 2;
+  const thrust = [13, 16, 21][step] * drive;
+  // A planted boot stays on the baseline as the weapon sweeps out.
+  const tilt = animal ? [-0.14, 0.21, -0.07, 0.14, -0.17, 0.06, 0.14, -0.12, -0.19][idx] : 0.047;
+  pose(sheet, i, f.x + thrust * f.d, f.y - f.z - 3 * drive, f.d, 1 + 0.068 * drive, tilt * drive * f.d);
 }
 function hovering(f) {
   const a = f.a,
@@ -352,24 +400,51 @@ function draw(f) {
     case 'fall':
       return leaf(4);
     case 'bloom':
-      return leaf(a.done ? 4 : 5);
+      return t < 0.056 ? show('Sprout', 6) : t < 0.092 ? show('Sprout', 8) : leaf(a.done ? 4 : 5);
     case 'fern':
-      return leaf(a.back ? 3 : 2);
+      return t < 0.058 ? show('Sprout', 3) : leaf(a.back ? 3 : 2);
     case 'mantis':
-      return t < a.at ? hand(1) : beast(0);
+      return t < 0.045 ? hand(1) : t < a.at || t > a.at + 0.17 ? show('Transit', 2) : beast(0);
     case 'leap':
-      return t < 0.05 ? hand(8) : beast(2);
+      return t < 0.042
+        ? hand(8)
+        : t < 0.099
+          ? show('Transit', 4)
+          : t < 0.23
+            ? beast(2)
+            : t < 0.33
+              ? show('Fang', 7)
+              : beast(2);
     case 'perch':
       return beast(a.wall === 'top' ? 2 : 3, 3 * Math.sin(t * 6));
     case 'drop':
     case 'dive':
       return t < a.at ? beast(2) : hand(11);
     case 'roll':
-      return beast(a.caught ? 5 : 4);
+      if (t < 0.052) return hand(7);
+      if (a.caught == null && !a.done) return beast(4);
+      if (a.caught != null && t - a.caught < 0.1) return show('Transit', 5);
+      return a.done ? hand(3) : beast(5);
     case 'fin':
-      return beast(1);
+      return t < 0.047
+        ? hand(4)
+        : t < 0.108
+          ? show('Transit', 1)
+          : t < 0.19
+            ? show('Fang', 4)
+            : t < 0.298
+              ? beast(1)
+              : t < 0.39
+                ? show('Transit', 1)
+                : hand(3);
     case 'rhino':
-      return beast(a.done ? 7 : 6);
+      return t < 0.045
+        ? hand(8)
+        : t < 0.105
+          ? beast(7)
+          : a.done && a.len - t < 0.05
+            ? hand(3)
+            : beast(a.done ? 7 : 6);
     case 'eagle':
       return hovering(f);
     case 'swoop':
@@ -393,6 +468,77 @@ module.exports = {
     ring(f.x, f.y, 59, 11, f.id ? red : blue, 2, '#090f236b');
     c.save();
     if (f.escapeSafe || f.wake || f.rising) c.globalAlpha *= 0.54;
+    const a = f.a;
+    if (a && !f.stun && !f.held && !f.down && !f.juggled && !gripping(f)) {
+      // Rotate around the planted foot. The shared hit stop still freezes
+      // the actor because every phase is evaluated on its own action clock.
+      const t = a.t,
+        at = a.at || 0.12;
+      const wind = Math.sin(Math.PI * Math.min(1, t / at));
+      const recovery = Math.min(1, Math.max(0, (t - at) / Math.max(0.01, a.len - at)));
+      const drive = Math.sin(Math.PI * Math.sqrt(recovery));
+      const sway = Math.sin(t * 9);
+      let tilt = 0,
+        step = 0,
+        lift = 0;
+      switch (a.k) {
+        case 'atk':
+          if (t >= a.approach) {
+            tilt = -0.058 * wind + 0.035 * drive;
+            step = -7 * wind;
+            lift = 3 * wind;
+          }
+          break;
+        case 'rhino':
+          tilt = -0.09 * wind + (a.done ? -0.14 : 0.1 * drive);
+          lift = 8 * wind;
+          break;
+        case 'leap':
+        case 'dive':
+          tilt = 0.26 * (2 * Math.min(1, t / at) - 1);
+          break;
+        case 'eagle':
+        case 'perch':
+          tilt = 0.036 * sway;
+          lift = 4 * sway;
+          break;
+        case 'roll':
+          tilt = a.caught != null ? -0.31 * Math.sin((t - a.caught) * 9.81) : 0.13 * drive;
+          break;
+        case 'fin':
+          tilt = -0.17 * wind + 0.19 * drive;
+          step = 17 * drive;
+          break;
+        case 'mantis':
+        case 'virus':
+        case 'fire':
+        case 'throw':
+          tilt = -0.13 * wind + 0.12 * drive;
+          step = 19 * drive - 7 * wind;
+          lift = 6 * wind;
+          break;
+        case 'fern':
+          tilt = 0.11 * Math.sin(t * 10);
+          step = a.r * 0.041;
+          break;
+        case 'fruit':
+        case 'timber':
+        case 'mesh':
+        case 'bloom':
+        case 'emerge':
+          tilt = -0.09 * wind + 0.088 * drive + 0.022 * sway;
+          step = 9 * drive;
+          break;
+        case 'rest':
+          tilt = 0.024 * Math.sin(t * 4);
+          lift = -3 * Math.sin(t * 4);
+          break;
+      }
+      const y = f.y - f.z;
+      c.translate(f.x + step * f.d, y + lift);
+      c.rotate(tilt * f.d);
+      c.translate(-f.x, -y);
+    }
     draw(f);
     c.restore();
   },

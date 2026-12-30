@@ -3,7 +3,7 @@ const { clamp, protectedNow, resists } = require('../../core/rules.js');
 const { point, at, trail, append, line, crosses, spawn } = require('./phase.js');
 const ultimate = require('./ultimate.js');
 const steps = [90, 75, 180, 95, 320],
-  power = [124, 144, 146, 172, 272];
+  power = [100, 115, 117, 138, 218];
 function axis(f) {
   const n = Math.hypot(f.dx, f.dy);
   return n > 0.16 ? [f.dx / n, f.dy / n] : [f.d, 0];
@@ -12,10 +12,10 @@ function begin(g, f, k, n = 0, back = null) {
   const [x, y] = axis(f),
     start = point(f),
     w = n ? steps[n - 1] : k === 'breakdown' ? 455 : 445;
-  const dest = back || at(f.x + w * x, f.y + w * y * 0.7);
-  const atTime = n ? [0.098, 0.108, 0.078, 0.116, 0.139][n - 1] : 0.06;
+  const dest = back || at(f.x + w * x, f.y + w * y * (n ? 0.18 : k === 'surge' ? 0.22 : 0.7));
+  const atTime = n ? [0.12, 0.13, 0.1, 0.14, 0.165][n - 1] : 0.06;
   const span = n ? [0.052, 0.055, 0.092, 0.064, 0.145][n - 1] : 0.17;
-  const len = n ? [0.235, 0.24, 0.246, 0.265, 0.389][n - 1] : 0.31;
+  const len = n ? [0.28, 0.29, 0.3, 0.32, 0.46][n - 1] : 0.31;
   f.d = Math.sign(dest.x - start.x) || f.d;
   g.act(f, k, len, atTime, { n, start, dest, span, back: !!back, d: f.d });
   if (!n) g.emit('dashT', f);
@@ -78,8 +78,8 @@ function guide(g, f, o, a, dt) {
   trail(f, 'nova', f, f, 0.33, '#a895ff');
   g.emit('impactT', f);
   const inside = (p) => crosses(f, f, p, 154, 68);
-  g.strikeProps(f, inside, 425);
-  if (inside(o) && g.hurt(f, o, 425, { high: true, skill: true, push: 38, stun: 0.54 }))
+  g.strikeProps(f, inside, 340);
+  if (inside(o) && g.hurt(f, o, 340, { high: true, skill: true, push: 38, stun: 0.54 }))
     spawn(f, saved, true);
 }
 function move(g, f, o, a) {
@@ -105,7 +105,7 @@ function move(g, f, o, a) {
   const dash = !n || n === 3 || n === 5;
   const head = dash ? f : { x: f.x + f.d * 107, y: f.y };
   const test = (p) => crosses(prev, head, p, dash ? 57 : 29, dash ? 35 : 30);
-  g.strikeProps(f, test, n ? Math.max(150, power[n - 1]) : 395, a);
+  g.strikeProps(f, test, n ? power[n - 1] : a.back ? 236 : 316, a);
   if (!a.checked && test(o)) {
     a.checked = true;
     const flags = {
@@ -116,7 +116,7 @@ function move(g, f, o, a) {
       push: n === 2 ? 135 : n === 5 ? 71 : 32,
       vz: n === 4 ? 450 : n === 5 ? 480 : 0,
     };
-    if (g.hurt(f, o, n ? power[n - 1] : a.back ? 295 : 395, flags, a)) {
+    if (g.hurt(f, o, n ? power[n - 1] : a.back ? 236 : 316, flags, a)) {
       if (n === 5 || !n) {
         spawn(f, line(a.start, a.dest), false, n === 5);
         a.carry = n === 5 && !protectedNow(o) && !resists(o, flags) && o.stun > 0;
@@ -135,7 +135,7 @@ function move(g, f, o, a) {
   a.done = true;
   if (n === 3 || n === 5) f.d = Math.sign(o.x - f.x) || -a.d;
   if (a.k === 'surge' && !a.back) {
-    f.reverse = { start: a.start, left: 0.61, awarded: a.award };
+    f.reverse = { start: a.start, left: 2, duration: 2, awarded: a.award };
   }
 }
 function attack(g, f, o, dt) {

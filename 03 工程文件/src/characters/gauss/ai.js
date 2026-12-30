@@ -4,7 +4,7 @@ const { protectedNow, resists } = require('../../core/rules.js');
 const { tactics } = require('../../core/bot.js');
 const { covered, ready } = require('./survey.js');
 const { reach } = require('./summation.js');
-const { outside, sheltered } = require('./territory.js');
+const { progress, outside } = require('./territory.js');
 const { sum, series, normal, bell } = require('./config.js');
 function plan(g, f, o, dt) {
   if (f.a?.k !== 'curve') f.hold = false;
@@ -59,7 +59,7 @@ function plan(g, f, o, dt) {
       (a && !b && Math.hypot(f.x - a.x, f.y - a.y) > 255) ||
       (b && Math.abs(f.y - (a.y + b.y) / 2) > 77))
   ) {
-    if (go('one')) return;
+    if (progress(f.nodes, f) >= 1 && go('one')) return;
   }
   if (!o.air && lane <= depth && r < (f.count >= 75 ? 440 : 245) && (!resists(o, {}) || o.stun)) {
     go('atk');
@@ -79,14 +79,6 @@ function plan(g, f, o, dt) {
 }
 plan.avoid = (g, f, o) => {
   if (f.a || f.held || f.stun || f.air || protectedNow(f) || f.domain) return false;
-  // Enter the opponent's active triangle before trying to hit through it.
-  if (g.difficulty >= 2 && sheltered(o) && !covered(o.nodes, f) && !sheltered(f)) {
-    const cx = o.nodes.reduce((x, p) => x + p.x / 3, 0);
-    const cy = o.nodes.reduce((y, p) => y + p.y / 3, 0);
-    f.dx = Math.sign(cx - f.x);
-    f.dy = Math.abs(cy - f.y) > 10 ? Math.sign(cy - f.y) : 0;
-    return true;
-  }
   const w = o.wave,
     dx = Math.abs(o.x - f.x),
     lane = Math.abs(o.y - f.y);
@@ -111,7 +103,7 @@ plan.avoid = (g, f, o) => {
     if (!f.cd[2]) g.botAction(f, 'dodge');
     return true;
   }
-  if (g.difficulty >= 2 && dx > 250 && !sheltered(o) && covered(o.nodes, f) && !o.down && !o.stun) {
+  if (g.difficulty >= 2 && dx > 250 && covered(o.nodes, f) && !o.down && !o.stun) {
     f.dy = f.y > 540 ? -1 : 1;
     f.dx = Math.sign(o.x - f.x);
     return true;

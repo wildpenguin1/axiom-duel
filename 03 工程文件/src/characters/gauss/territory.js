@@ -18,10 +18,15 @@ function covered(nodes, p) {
   const d = cross(a, b, c);
   return d !== 0 && cross(a, b, p) * d >= 0 && cross(b, c, p) * d >= 0 && cross(c, a, p) * d >= 0;
 }
-// Keep the painted edges playable. A line or three collinear points has no interior.
+// A short baseline can leave no room for the third point in the 220-unit lane.
+function progress(nodes, p) {
+  const [a, b] = nodes;
+  if (!a) return 1;
+  return b ? Math.abs(cross(a, b, p)) / (2 * s.minArea) : Math.hypot(p.x - a.x, p.y - a.y) / s.minBase;
+}
 function triangle(f) {
-  return f.fieldLife > 0 && f.nodes.length === 3 && cross(...f.nodes) !== 0;
+  return f.fieldLife > 0 && f.nodes.length === 3 && progress(f.nodes, f.nodes[2]) >= 1;
 }
 const sheltered = (f) => triangle(f) && covered(f.nodes, f);
 const outside = (f, target) => sheltered(f) && !covered(f.nodes, target);
-module.exports = { cross, covered, triangle, sheltered, outside };
+module.exports = { progress, cross, covered, triangle, sheltered, outside };

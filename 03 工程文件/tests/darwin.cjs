@@ -77,6 +77,10 @@ function match(evo = 1, flora = false, r = 85) {
     save: noop,
     restore: noop,
     translate: noop,
+    rotate: noop,
+    drawImage: noop,
+    ellipse: noop,
+    stroke: noop,
     scale: noop,
     beginPath: noop,
     moveTo: noop,
@@ -84,6 +88,8 @@ function match(evo = 1, flora = false, r = 85) {
     fill: noop,
     globalAlpha: 1,
   };
+  global.images = { daAspects: {}, daAdapt: {} };
+  global.ring = noop;
   global.white = '#fff';
   try {
     for (const [phase, flora] of [
@@ -101,6 +107,8 @@ function match(evo = 1, flora = false, r = 85) {
   } finally {
     delete global.game;
     delete global.c;
+    delete global.images;
+    delete global.ring;
     delete global.white;
   }
 }
@@ -124,7 +132,7 @@ for (const flora of [false, true]) {
         assert(f.cd[0] > 3);
       }
   for (const n of [1, 2, 3])
-    for (const gap of [17, 18, 60]) {
+    for (const gap of [17, 18, 29, 30, 60]) {
       const { f, run, cast, g } = match(3, flora, 490);
       f.seq = n - 1;
       f.chain = 0.46;
@@ -134,7 +142,7 @@ for (const flora of [false, true]) {
       run(gap / 120);
       g.input(f, 'atk');
       run(0.075);
-      assert.equal(f.seq, gap >= 18 ? 1 : Math.min(3, n + 1), [n, gap, f.attackGap]);
+      assert.equal(f.seq, gap >= 30 ? 1 : Math.min(3, n + 1), [n, gap, f.attackGap]);
       assert.equal(f.evo, n === 3 ? 4 : 3);
     }
   {
@@ -234,7 +242,7 @@ for (const flora of [false, true]) {
 {
   const { g, f, o, run, cast } = match();
   cast('atk');
-  run(0.256);
+  run(0.356);
   g.input(f, 'atk');
   run(0.26);
   assert.equal(f.seq, 1);

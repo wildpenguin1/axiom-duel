@@ -1,19 +1,20 @@
-# 公理之外 0.17.0
+# 公理之外 0.18.0
 
-[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.17.0/AxiomDuel-0.17.0-android-57-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.17.0/AxiomDuel-0.17.0.1-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.17.0) · [更新日志](../README.md)
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.18.0/AxiomDuel-0.18.0-android-61-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.18.0/AxiomDuel-0.18.0.4-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.18.0) · [更新日志](../README.md)
 
-- 新增特斯拉。第五拳雷光冲拳、一技能冲刺或二技能瞬移电击命中，都会生成两道电分身，沿位移路线先后追击。
-- 一技能可再次按下折返。二技能用方向键操纵电弧，再按一次瞬移到电弧处，电击周围目标。
-- 有电分身时，按住普攻也能触发相位交换。防反成功会与一道分身换位，分身化为电流反击，不增加奥义点。
-- 四点奥义发动「全球无线输电」。突进命中后架设特斯拉线圈，全球输电网络依次点亮，雷暴集中落下。
+- 达尔文用局部变形出招，补画 18 个过渡姿势。动物、植物两条路线分别演出「自然选择」，切阶时在本体上弹出单字圆印。
+- 达尔文普攻随动作横向跨步，不跨纵轴。近战和远射的纵向容差统一为 44，松手满 0.25 秒重置拳序。扩大多项技能的攻击范围。
+- 达尔文投矛、射箭、执火、倒木和特斯拉折返在收招后各留 2 秒续按。达尔文奥义落空后可在 2 秒内补抓，挂墙与鹰扑也有更长的操作时间。
+- 高斯前两点距离至少 300，三角形面积至少 16000。无效落点显示「当前点位无法测量」，不消耗存量。取消三角领域的域外伤害免疫。
+- 特斯拉五段普攻用时从 1.375 秒调至 1.65 秒。削弱普攻和电光驰跃的纵向位移，降低普攻、技能、电分身及防反伤害，奥义总伤害由 2800 调至 2240。
 
 ## 安装
 
-安卓构建 57 使用本地调试签名。Windows 文件版本 0.17.0.1，适用于 64 位 Windows 10 / 11。下载后双击 EXE，首次启动会将程序放进当前用户的独立目录。双方都更新至 0.17.0 后再联机。
+安卓构建 61 使用本地调试签名。Windows 文件版本 0.18.0.4，适用于 64 位 Windows 10 / 11。下载后双击 EXE，首次启动会将程序放进当前用户的独立目录。双方都更新至 0.18.0 后再联机。
 
 [操作和联机说明](../05%20项目资料/) · [构建方法](../03%20工程文件/)
 
 ## SHA-256
 
-- 安卓 APK · `ad11235144fbb63c8da6d37de5c897e03d59f845bd37d9660cfb4a083b7d8b17`
-- Windows EXE · `e55908b2cb665c937c54130d25697cf962bbb673c85f6b32a6b9e96bab24481a`
+- 安卓 APK · `9297aefd22b479f56c52518b011dd9097483597eb7d44b27b266d3a3b58f5a68`
+- Windows EXE · `36354f6f948b61b676f6d051e09959cfeb4a07316bca50aed33d725c1689a0d9`

@@ -47,8 +47,9 @@ const near = (f, o, w, h = 40) =>
 function trail(f, kind, x = f.x, y = f.y, z = f.z, len = 0.34, more = {}) {
   f.tracesD.push({ kind, x, y, z, d: f.d, len, t: 0, ...more });
 }
-function follow(f, i, k, left, data = {}) {
-  f.follow[i] = { k, left, ...data };
+function follow(f, i, k, data = {}) {
+  // Start counting only when the opener has finished or been cancelled.
+  f.follow[i] = { k, left: 2, duration: 2, source: f.a?.k, age: 0, ...data };
 }
 function move(g, f, k, len, at, extra = {}) {
   g.act(f, k, len, at, { sx: f.x, sy: f.y, ...extra });

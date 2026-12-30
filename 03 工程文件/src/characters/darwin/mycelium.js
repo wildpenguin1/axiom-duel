@@ -99,8 +99,10 @@ function colony(m) {
     layers.set(m, a);
   }
   const { ctx, tile } = a;
-  const w = Math.ceil(m.w),
-    h = Math.ceil(m.h);
+  // During expansion reuse the fringe for several ticks. The visible clip
+  // and the final resting tile always follow the actual footprint.
+  const w = m.left === 7 ? Math.min(838, Math.ceil(m.w / 24) * 24) : Math.ceil(m.w),
+    h = m.left === 7 ? Math.min(110, Math.ceil(m.h / 2) * 2) : Math.ceil(m.h);
   if (w === a.w && h === a.h) return tile;
   a.w = w;
   a.h = h;
@@ -197,9 +199,9 @@ function net(m) {
     2 * w + 8,
     2 * h + 8,
   );
-  const rays = Math.ceil(w / 10);
+  const rays = Math.ceil(w / 16);
   for (let i = 0; i < rays; i++) {
-    const x = (i % 2 ? 1 : -1) * (8 + Math.floor(i / 2) * 20),
+    const x = (i % 2 ? 1 : -1) * (8 + Math.floor(i / 2) * 32),
       y = Math.sin(i * 67.51) * h * 0.92;
     const age = (t * 0.49 + i * 0.618) % 1;
     c.globalAlpha = alpha * Math.sin(age * pi);

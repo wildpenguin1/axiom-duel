@@ -224,6 +224,8 @@ for (const [n, dx] of [
   assert.equal(f.stock, 3);
   for (let j = 0; j < 3; j++) {
     if (j) step(g, 0.3);
+    f.x = j ? 840 : 500;
+    f.y = j === 2 ? 650 : 530;
     assert(g.start(f, 'one'));
     assert.equal(f.stock, 2 - j);
   }
@@ -398,8 +400,8 @@ for (const id of ['newton', 'hawking', 'einstein', 'gauss']) {
       o.seriesDelay = 0.001;
     } else {
       f.nodes = [
-        { x: o.x - 50, y: o.y },
-        { x: o.x + 50, y: o.y },
+        { x: o.x - 205, y: o.y },
+        { x: o.x + 205, y: o.y },
       ];
       if (kind === 'triangle') {
         f.nodes.push({ x: o.x, y: o.y + 80 });

@@ -8,7 +8,7 @@ function contact(g, f, o, a, prev, u) {
     const saved = o.recalled;
     if (
       !resists(o, flags) &&
-      g.hurt(f, o, 200, flags) &&
+      g.hurt(f, o, 160, flags) &&
       !g.end &&
       saved === o.recalled &&
       !protectedNow(o)
@@ -38,7 +38,7 @@ function exclusive(g, f, dt) {
   };
   if (!a.powered && a.t >= 1.1) {
     a.powered = true;
-    strike(300);
+    strike(240);
     g.emit('towerT', f);
   }
   if (!a.pulse && a.t >= 2.68) {
@@ -46,13 +46,13 @@ function exclusive(g, f, dt) {
     g.emit('pulseT', f);
   }
   while (a.ticks < 12 && a.t >= 3.02 + 0.14 * a.ticks - 0.004 * a.ticks * a.ticks) {
-    strike(50);
+    strike(40);
     a.ticks++;
     g.emit('stepT', f, a.ticks);
   }
   if (!a.final && a.t >= 4.58) {
     a.final = true;
-    strike(1700);
+    strike(1360);
     g.emit('planetT', f);
   }
   if (a.t < a.len) return;

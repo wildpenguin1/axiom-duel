@@ -444,6 +444,7 @@ function controller() {
     skillButton(f, i, 0, 0, r, window.desktopPad?.active?.labels[i] ?? k, names[i], cd, ready);
     if (i === 0) view.attackBadge?.(f, r);
     if (i === 1 || i === 2) view.badge?.(f, r, i);
+    if (i === 3) view.ultimateBadge?.(f,r);
     if (i === 4) evasionButton(r);
     if (press) ring(0, 0, r - 2, r - 2, white, 4, 'rgba(255,224,150,' + 0.29 * press + ')');
     c.restore();
@@ -583,6 +584,12 @@ function arena() {
       framing.find((a) => a?.focusX != null)?.focusX,
       Math.min(framing[0]?.topY ?? Infinity, framing[1]?.topY ?? Infinity),
     );
+  const cut = game.f.find((f) => f.character.isExclusive?.(f));
+  if (cut && viewFor(cut).opaqueCutscene) {
+    viewFor(cut).cutscene(cut.a.t);
+    btn('Ⅱ', 640, 55, 70, 37, pause, false, 17);
+    return;
+  }
   c.save();
   c.translate(
     640 + (Math.random() - 0.5) * shake * 0.68,
@@ -606,7 +613,7 @@ function arena() {
   for (const f of game.f) viewFor(f).props?.(f, add);
   for (const f of game.f) {
     const view = viewFor(f);
-    add(f.y, () => view.draw(f), f);
+    add(f.y + (view.frontOnTie?.(f) ? .01 : 0), () => view.draw(f), f);
     view.companions?.(f, (y, draw) => add(y, draw, f));
   }
   for (const { draw, fighter: f } of layers.sort((a, b) => a.y - b.y)) {
@@ -622,7 +629,6 @@ function arena() {
   sceneFX(true);
   for (const view of views) view.foreground?.();
   c.restore();
-  const cut = game.f.find((f) => f.character.isExclusive?.(f));
   if (cut) {
     viewFor(cut).cutscene(cut.a.t);
     btn('Ⅱ', 640, 55, 70, 37, pause, false, 17);

@@ -2,14 +2,12 @@
 const { protectedNow, resists } = require('../../core/rules.js');
 const { grounded } = require('./wave.js');
 const { survey: s, series } = require('./config.js');
-const { cross, covered, triangle } = require('./territory.js');
+const { progress, covered, triangle } = require('./territory.js');
 const pulse = { periodic: true, quiet: true, exact: true, sweep: true };
 const ready = (f) => f.stock > 0 && f.nodes.length < 3;
 // Completing a line or triangle triggers one ground stagger. Keeping this
 // separate from damage avoids an extra hit, stack, shove or combo reset.
 function stagger(g, f) {
-  const [a, b, c] = f.nodes;
-  if (c ? !cross(a, b, c) : a.x === b.x && a.y === b.y) return;
   const o = g.f[1 - f.id];
   if (
     !grounded(o) ||
@@ -32,6 +30,11 @@ function stagger(g, f) {
 }
 function plant(g, f) {
   if (!ready(f)) return false;
+  if (progress(f.nodes, f) < 1) {
+    f.measureWarning = 1.35;
+    return false;
+  }
+  f.measureWarning = 0;
   if (!g.free) {
     if (f.stock === s.capacity) f.cd[0] = s.cd;
     f.stock--;
@@ -53,10 +56,12 @@ function recharge(g, f) {
   f.cd[0] = f.stock < s.capacity ? s.cd : 0;
 }
 function tick(g, f, o, dt) {
-  const area = f.nodes.length === 3;
+  const area = triangle(f);
+  if (f.measureWarning)
+    f.measureWarning = progress(f.nodes, f) >= 1 ? 0 : Math.max(0, f.measureWarning - dt);
   let refreshing = false;
   if (f.surveyFlash) f.surveyFlash = Math.max(0, f.surveyFlash - dt);
-  if (f.nodes.length >= 2) {
+  if (f.nodes.length === 2 || area) {
     const inside = covered(f.nodes, o);
     f.fieldPulse -= dt;
     if (f.fieldPulse <= 1e-8) {
@@ -64,7 +69,7 @@ function tick(g, f, o, dt) {
       g.strikeProps(f, (p) => covered(f.nodes, p), area ? s.areaDamage : s.lineDamage);
       // The line only hits the ground. A true area also reaches airborne targets.
       // An overlapping measurement field deals damage locally at the feet.
-      if (inside && (grounded(o) || triangle(f)))
+      if (inside && (grounded(o) || area))
         g.hurt(f, o, area ? s.areaDamage : s.lineDamage, { ...pulse, high: area, origin: o }, null);
     }
     refreshing = inside && grounded(o) && !protectedNow(o);

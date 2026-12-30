@@ -1,5 +1,6 @@
 'use strict';
 const { survey, series, bell, sum } = require('./config.js');
+const { progress } = require('./territory.js');
 const { compass, protractor } = require('./instruments.js');
 const { bellHeight } = require('./wave.js');
 function practice(mode) {
@@ -82,6 +83,18 @@ function badge(f, r, i) {
   if (i !== 1) return;
   for (let j = 0; j < survey.capacity; j++)
     ring(r * 0.47 + j * 14, -r * 0.78, 6, 6, gold, 1.4, j < f.stock ? gold : ink);
+  if (f.nodes?.length === 1 || f.nodes?.length === 2) {
+    const ratio = progress(f.nodes, f);
+    const valid = ratio >= 1;
+    rect(-108, -r - 49, 110, 25, '#031326e6');
+    txt(
+      (f.nodes.length === 1 ? '间距 ' : '面积 ') + (valid ? '达标' : Math.floor(ratio * 100) + '%'),
+      -53,
+      -r - 36,
+      16,
+      valid ? '#82ffcc' : '#ffbc75',
+    );
+  }
   if (f.stock > 0 && f.stock < survey.capacity && f.cd[0])
     ring(0, 0, r + 3, r + 3, '#88ffee', 2, null, -pi / 2, tau * (1 - f.cd[0] / survey.cd));
 }
@@ -90,6 +103,16 @@ module.exports = {
   ...require('./effects.js'),
   icon,
   meter,
+  status() {
+    const f = game.f[localSide()];
+    if (!f.measureWarning || intro || game.end) return;
+    c.save();
+    c.globalAlpha *= Math.min(1, f.measureWarning / 0.21);
+    rect(508, 167, 264, 45, '#061627ed');
+    rect(508, 210, 264 * f.measureWarning / 1.35, 3, '#ffb760');
+    txt('当前点位无法测量', 640, 190, 24, '#ffdb97');
+    c.restore();
+  },
   badge,
   fullName: '卡尔 · 弗里德里希 · 高斯',
   latin: 'C A R L    F.    G A U S S',
@@ -122,7 +145,7 @@ module.exports = {
     [
       '三点成域后持续 ' + survey.life + ' 秒。高斯在内、对手在外时，普攻与波浪获得强化。',
       ['尺规作图', '域外锁定', '自动命中域外对手，只扣血，无硬直、击退或击飞。'],
-      ['大地测量', '区域防护', '免疫域外伤害。域内黑洞和豌豆仍可命中。三角形持续伤害可对空。'],
+      ['大地测量', '成域条件', '前两点相距 300，三角面积至少 16000。未达标不耗点。域外攻击仍有效。'],
       ['正态分布', '追踪 / 纯伤害', '不限距离追踪，波尾命中时折返。高斯离开领域后恢复普通波。'],
       ['等差数列求和', '奥义规则不变', '对手进入领域后普攻和波浪恢复普通判定。求和仍需瞄准。'],
     ],

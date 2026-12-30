@@ -2,7 +2,7 @@
 const { slot, stages, moves } = require('./forms.js');
 function progress(f) {
   const a = f.a;
-  if (f.attackGap >= 0.15 || f.stun || f.down || f.held) return 0;
+  if (f.attackGap >= f.character.restartGap || f.stun || f.down || f.held) return 0;
   if (a?.k === 'atk') return a.flowing ? 3 : a.n - 1 + Number(!!a.fired);
   return f.chain ? f.seq : 0;
 }

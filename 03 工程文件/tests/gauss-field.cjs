@@ -26,11 +26,6 @@ for (const side of [0, 1]) {
   for (const opts of [{}, { skill: true }, { periodic: true }, { ult: true }, { grab: true }]) {
     const { g, f, o, x } = setup('newton', side);
     assert(sheltered(f) && outside(f, o));
-    assert(!g.hurt(o, f, 250, opts));
-    assert.equal(f.hp, maxHp);
-    assert.equal(o.mp, 2);
-    assert(!f.combo);
-    o.x = x(520); o.y = 500;
     assert(g.hurt(o, f, 250, opts));
     assert.equal(f.hp, maxHp - 250);
   }
@@ -39,8 +34,8 @@ for (const side of [0, 1]) {
     const origin = { id: o.id, x: x(inside ? 520 : 610), y: 510 };
     if (!inside) Object.assign(o, { x: x(510), y: 500 });
     detonate(g, o, origin);
-    assert.equal(f.hp < maxHp, inside, 'blast origin');
-    assert.equal(!!o.implosion, inside);
+    assert.equal(f.hp < maxHp, true, 'blast crosses boundary');
+    assert.equal(!!o.implosion, true);
   }
   for (const inside of [false, true]) for (const kind of [0, 1, 2, 3]) {
     const { f, o, x, tick } = setup('mendel', side);
@@ -49,8 +44,8 @@ for (const side of [0, 1]) {
     p.t = p.grow;
     o.plants = [p];
     tick(50);
-    assert.equal(f.hp < maxHp, inside, 'plant origin ' + kind);
-    assert.equal(!!f.held, inside && !!(kind % 2));
+    assert.equal(f.hp < maxHp, true, 'plant origin ' + kind);
+    assert.equal(!!f.held, !!(kind % 2));
   }
   for (const inside of [false, true]) {
     const { g, f, o, x, tick } = setup('newton', side);
@@ -61,7 +56,7 @@ for (const side of [0, 1]) {
     tick(19);
     o.x = x(inside ? 720 : 510);
     tick(25);
-    assert.equal(f.hp < maxHp, inside, 'shot source stays at release');
+    assert.equal(f.hp < maxHp, true, 'projectile crosses boundary');
   }
   for (const hz of [30, 60, 120]) {
     for (const count of [0, 75]) {

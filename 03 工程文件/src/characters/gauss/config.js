@@ -3,6 +3,8 @@ const survey = {
   capacity: 3,
   cd: 3.5,
   width: 28,
+  minBase: 300,
+  minArea: 16000,
   slow: 0.3,
   linger: 0.5,
   closure: 0.22,

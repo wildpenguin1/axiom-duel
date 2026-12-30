@@ -2,6 +2,8 @@
 
 © 2026 wildpenguin1 及《公理之外》项目贡献者
 
+0.18.0 新增的达尔文过渡动作（da-transit、da-sprout）、招式特效（da-aspects、da-adapt）及奥义场景（da-extinction、da-canopy）使用生成式 AI 辅助制作，动作以本项目角色原画为参考。
+
 除另有标注外，项目方有权许可的原创素材采用 [知识共享署名 4.0 国际许可协议（CC BY 4.0）](https://creativecommons.org/licenses/by/4.0/deed.zh-hans)。授权条款以[许可法律文本](https://creativecommons.org/licenses/by/4.0/legalcode.zh-hans)为准。
 
 ## 适用范围

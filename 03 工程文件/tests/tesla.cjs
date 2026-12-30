@@ -126,7 +126,7 @@ for (const [opts, exchange] of [
     assert.equal(f.x, 210);
     assert.equal(f.phases.length, 1);
     run(0.025);
-    assert.equal(o.hp, maxHp - 350);
+    assert.equal(o.hp, maxHp - 280);
     assert.equal(f.mp, 0);
     assert(f.parryCD > 2.9 && o.stun > 0);
     spawn(f, line({ x: 780, y: 539 }, f));
@@ -160,10 +160,10 @@ for (const role of characters) {
   assert(!g.start(o, 'dodge'));
   run(5.5);
   assert.equal(f.mp, 0);
-  assert.equal(o.hp, maxHp - 2800, role.id);
+  assert.equal(o.hp, maxHp - 2240, role.id);
   assert(!o.held && !f.a);
 }
-for (const hp of [100, 420, 780, 1099, 2800]) {
+for (const hp of [100, 420, 780, 1099, 2240]) {
   const { f, o, g, cast, run } = match();
   o.hp = hp;
   f.mp = 4;

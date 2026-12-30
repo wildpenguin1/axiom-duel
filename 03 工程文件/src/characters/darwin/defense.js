@@ -71,7 +71,7 @@ function afterContact(g, f, o, opts, armored) {
   f.tideLock = 0.78;
   trail(f, 'wave', x, y, 0, 0.7, { d: dir });
   g.emit('waveD', f);
-  if (Math.abs(o.x - x) < 455 && Math.abs(o.y - y) < 90) {
+  if (Math.abs(o.x - x) < 510 && Math.abs(o.y - y) < 106) {
     const stop = Math.abs(o.x - f.x) < 85;
     if (stop) point(f, o.x - 128 * dir, o.y);
     const fromX = o.x - dir * 12;
@@ -89,9 +89,9 @@ function intercept(g, f, p, path) {
   if (!p.projectile.absorbable) return;
   const a = f.a;
   if (a?.k === 'bloom' && !a.done && a.t >= a.at) {
-    const mid = { x: f.x + f.d * 72, y: f.y };
+    const mid = { x: f.x + f.d * 97, y: f.y };
     const spot = shots.closest(path, mid, 1.8);
-    if (Math.abs(spot.x - mid.x) < 99 && Math.abs(spot.y - mid.y) < 48) {
+    if (Math.abs(spot.x - mid.x) < 124 && Math.abs(spot.y - mid.y) < 60) {
       f.catchFlower = true;
       return 'absorb';
     }
@@ -114,7 +114,7 @@ function onAbsorb(g, f) {
       f.a.done = true;
       f.a.len = f.a.t + 0.15;
     }
-    trail(f, 'bloom', f.x + f.d * 74, f.y, 70, 0.5);
+    trail(f, 'bloom', f.x + f.d * 97, f.y, 70, 0.5);
     g.emit('greenD', f);
   }
 }

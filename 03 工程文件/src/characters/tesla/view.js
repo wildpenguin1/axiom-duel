@@ -32,7 +32,7 @@ function training(k) {
   o.x = k === 'two' ? 1060 : 910;
   if (k === 'ult') {
     f.mp = 4;
-    o.hp = 2450;
+    o.hp = 2100;
     game.refillOpponent = false;
   }
   game.start(f, k);
@@ -42,6 +42,11 @@ module.exports = {
   props,
   behind,
   attackBadge,
+  badge(f, r, i) {
+    const q = f.reverse;
+    const left = i === 1 && q ? q.left / q.duration : i === 2 && f.a?.orb ? 1 - f.a.t / f.a.len : 0;
+    if (left > 0) ring(0, 0, r + 2, r + 2, '#8cfaff', 4, null, -pi / 2, tau * left);
+  },
   icon,
   cutscene,
   camera: (f) => (f.a?.orb ? { wide: true } : undefined),
@@ -59,12 +64,12 @@ module.exports = {
   guide: [
     [
       '位移命中才生成两道分身，依次沿原轨迹出击。新分身出现时旧分身逸散。',
+      ['雷霆脉冲', '五段 · 相位交换', '第五拳携敌冲刺。分身在场时，每拳前 0.15 秒可防反，成功后冷却 3 秒。'],
       [
-        '雷霆脉冲',
-        '五段 · 相位交换',
-        '第五拳携敌冲刺。分身在场时，每拳前 0.15 秒可防反，成功后冷却 3 秒。',
+        '电光驰跃',
+        '霸体 · 6 秒',
+        '横向长冲、纵向短移，收招后 2 秒内再按折返。来回共回一点奥义，分身和反击不回点。',
       ],
-      ['电光驰跃', '霸体 · 6 秒', '沿摇杆冲刺，再按可折返。来回共回一点奥义，分身和反击不回点。'],
       ['先导放电', '霸体 · 8 秒', '摇杆操纵电弧，再按或到时瞬移至电弧处放电。命中后分身重走轨迹。'],
       ['全球无线输电', '四豆 · 突进抓取', '突进命中架设高塔，全球电流反向汇聚，三相交替突击后释放雷暴。'],
     ],

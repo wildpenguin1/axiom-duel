@@ -239,7 +239,9 @@ function trail(e) {
   if (k === 'swing') viewFor(game.f[e.id]).swing?.(e, u, col);
   if (k === 'hit' && !e.periodic) {
     c.translate(0, -118);
-    viewFor(game.f[1 - e.id]).hit?.(e, u);
+    const view=viewFor(game.f[1-e.id]);
+    view.hit?.(e,u);
+    if(view.hitScale)c.scale(view.hitScale,view.hitScale);
     c.rotate(hash(x + v) * pi);
     const big = v >= 380,
       p = out(progress(u, 0, 0.48)),

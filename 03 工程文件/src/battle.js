@@ -31,8 +31,8 @@ const { characters, characterFor } = require('./characters/index.js');
 
 // Measure a player's release from the first active frame, including hit stop.
 // A tap already in the buffer has chosen its branch even if released before recovery.
-const restartGap = 0.15;
 function sampleAttackGap(f, dt) {
+  const restartGap = f.character.restartGap ?? 0.15;
   const a = f.a;
   if (f.air || (a ? a.k !== 'atk' || a.t + 1e-8 < a.at : !f.chain)) return;
   if (f.attackGap >= restartGap || (f.queue && f.q === 'atk')) return;
@@ -138,7 +138,7 @@ class Battle {
   }
   // Keep the old follow-up window available to skills and motion (e.g. Gauss).
   basicStep(f, count) {
-    return f.chain && f.attackGap < restartGap && f.seq < count ? f.seq + 1 : 1;
+    return f.chain && f.attackGap < (f.character.restartGap ?? 0.15) && f.seq < count ? f.seq + 1 : 1;
   }
   act(f, k, len, at = 0, data = {}) {
     f.attackGap = 0;
