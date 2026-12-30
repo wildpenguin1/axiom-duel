@@ -12,7 +12,7 @@ function begin(g, f) {
   if (x) f.d = Math.sign(x);
   const root = f.flora;
   const a = move(g, f, 'select', root ? 0.6 : 0.54, root ? 0.18 : 0.08, { retry, root });
-  const distance = root ? (Math.hypot(f.dx, f.dy) > 0.12 ? 310 : 106) : retry ? 316 : 400;
+  const distance = root ? (Math.hypot(f.dx, f.dy) > 0.12 ? 445 : 189) : retry ? 455 : 555;
   const dest = root && retry ? retry : { x: f.x + x * distance, y: f.y + y * distance };
   point(a, dest.x, dest.y);
   g.emit('branchD', f);
@@ -34,7 +34,7 @@ function cast(g, f, o, a) {
       }
     }
     a.head = { x, y };
-    if (Math.abs(o.x - x) < (a.root && !a.retry ? 135 : 94) && Math.abs(o.y - y) <= 56 && o.z < 230) {
+    if (Math.abs(o.x - x) < (a.root && !a.retry ? 228 : 147) && Math.abs(o.y - y) <= 94 && o.z < 230) {
       if (
         (a.root || !a.retry || u >= 0.4) &&
         strike(

@@ -19,19 +19,19 @@ module.exports = function (g, f, o, dt) {
   f.dy = y > 16 ? Math.sign(dy) : 0;
   if (f.a) {
     if (f.a.k === 'perch') {
-      f.dx = dx / 480;
+      f.dx = dx / 640;
       f.dy = dy / 220;
       go('one');
     }
-    if (f.a.k === 'eagle' && x < 388 && y < 90) go('two');
-    if (f.a.k === 'burrow' && x < 322) go('one');
+    if (f.a.k === 'eagle' && x < 558 && y < 95) go('two');
+    if (f.a.k === 'burrow' && x < 515) go('one');
     if (f.a.k === 'rest' && f.a.stored > 150) go('two');
     return;
   }
   if (
-    y < 48 &&
+    y < 84 &&
     !o.down &&
-    (f.follow[2] || (!team.save && x < (f.flora ? 205 : 423) && f.mp >= 4)) &&
+    (f.follow[2] || (!team.save && x < (f.flora ? 396 : 622) && f.mp >= 4)) &&
     go('ult')
   )
     return;
@@ -45,10 +45,10 @@ module.exports = function (g, f, o, dt) {
     return;
   if (n === 5 && !f.kelp && x < 340 && go('two')) return;
   if (n === 8 && x > 320 && f.hp < 12000 && go('two')) return;
-  if (y > 44) return;
+  if (y > 77) return;
   if ((f.follow[1] || (n === 7 && x > 170) || (n === 2 && x < 135)) && go('two')) return;
-  if ((f.follow[0] || (x > 190 && x < 493) || n === 5) && go('one')) return;
-  if (x < 257 && !o.down && go('atk')) return;
+  if ((f.follow[0] || (x > 190 && x < 598) || n === 5) && go('one')) return;
+  if (y <= 44 && x < 257 && !o.down && go('atk')) return;
   if (x < 415 && go('two')) return;
   if (x > 380 && n !== 4 && n !== 7 && n !== 8) go('atk');
 };

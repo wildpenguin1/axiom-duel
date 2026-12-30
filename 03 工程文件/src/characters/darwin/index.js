@@ -1,6 +1,6 @@
 'use strict';
 const { Armor } = require('../../core/rules.js');
-const { stages, slot, moves, state, ready, ground } = require('./forms.js');
+const { stages, slot, moves, state, ready, ground, settle } = require('./forms.js');
 const combo = require('./combo.js'),
   field = require('./field.js'),
   defense = require('./defense.js');
@@ -47,6 +47,7 @@ function cast(g, f, key) {
 function attack(g, f, o, dt) {
   const a = f.a;
   a.t += dt;
+  settle(f, a);
   if (a.k === 'select') return ult.cast(g, f, o, a);
   if (a.k === 'atk') combo.tick(g, f, o, a, dt);
   else if (f.flora && a.k !== 'drift' && a.k !== 'virus') plant.tick(g, f, o, a, dt);
@@ -72,9 +73,11 @@ module.exports = {
   skills,
   labels,
   armor,
-  choose(f, key) {
+  inputBuffer: (f, key) => (f.a.k === 'atk' && (key === 'one' || key === 'two') ? 0.4 : 0.26),
+  choose(f, key, g) {
     f.flora = key === 'two';
-    f.formCue = .78;
+    f.formCue = 0.78;
+    g?.emit('adapt', f);
   },
   saveForm: (f) => f.evo,
   restoreForm(f, n) {

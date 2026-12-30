@@ -129,7 +129,7 @@ class Battle {
   }
   opening(f, key) {
     if (key !== 'one' && key !== 'two') return false;
-    f.character.choose(f, key);
+    f.character.choose(f, key, this);
     f.selecting = false;
     return true;
   }
@@ -264,7 +264,7 @@ class Battle {
     if (f.a && interruptible(f) && key !== 'dodge') {
       f.q = key;
       f.queuedStage = f.evo;
-      f.queue = key === 'atk' ? 0.34 : 0.26;
+      f.queue = key === 'atk' ? 0.34 : (f.character.inputBuffer?.(f, key) ?? 0.26);
     }
   }
   up(f) {

@@ -228,7 +228,7 @@ for (const flora of [false, true]) {
     assert.equal(o.hp, Math.max(0, hp - 2500));
     assert.equal(g.end?.art, hp > 2500 ? undefined : flora ? 8 : 7);
   }
-  const b = match(3, flora, 550);
+  const b = match(3, flora, 740);
   b.f.mp = 4;
   b.cast('ult');
   b.run(0.68);
@@ -309,7 +309,7 @@ for (const wall of ['left', 'right', 'top']) {
   cast('atk');
 }
 {
-  const { g, f, o, run, cast } = match(4, true, 320);
+  const { g, f, o, run, cast } = match(4, true, 470);
   f.hp = 8000;
   cast('one');
   run(0.09);
@@ -377,7 +377,7 @@ for (const mode of ['manual', 'timeout', 'grab', 'rush']) {
   assert(Math.abs(o.x - f.x) < 120 && o.stun);
 }
 {
-  const { f, o, run, cast } = match(4, true, 600);
+  const { f, o, run, cast } = match(4, true, 875);
   cast('two');
   run(1);
   assert(f.things[0].grounded);

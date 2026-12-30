@@ -235,17 +235,19 @@ function skill(f, a) {
     case 'drift':
       if (!a.back)
         for (let j = 0; j < 3; j++)
-          spirit(0, 46 - 63 * j, -89 + 37 * Math.sin(19 * t + j * 2), 142, 0, 0.95 - j * 0.22);
+          spirit(0, 69 - 81 * j, -89 + 37 * Math.sin(19 * t + j * 2), 182, 0, 0.95 - j * 0.22);
       break;
     case 'mantis':
       if (!a.done) {
         const r = unit(t / 0.33);
         ring(115, -116, 64 - 42 * r, 57 - 34 * r, '#d4faff', 3);
         spray(103, -108, r, 7);
+        if (r > 0.65) for (let i = 0; i < 3; i++) ring(141 + i * 27, -115, 8, 44 - i * 7, '#ffdc8a', 3);
       }
       break;
     case 'fin':
       foam(-36, -31, u, -0.09);
+      slash(21, -48, -0.28, 156, 74, 26, '#a6f6ff');
       spray(-67, -10, u);
       break;
     case 'leap':
@@ -275,7 +277,8 @@ function skill(f, a) {
           slash(-86, -64, -0.21, 159, -84, 18, '#dfff7f');
         }
       } else if (!a.done)
-        for (let d of [-1, 1]) slash(111, -114 + d * 26, d * (0.42 - 0.55 * beat), 88, d * 19, 10, '#fff49b');
+        for (let d of [-1, 1])
+          slash(111, -114 + d * 26, d * (0.42 - 0.55 * beat), 147, d * 31, 10, '#fff49b');
       break;
     case 'rhino':
       if (a.done)
@@ -306,7 +309,7 @@ function skill(f, a) {
       feathers(-62, -134, (t * 2) % 1);
       break;
     case 'swoop':
-      if (!a.done && a.caught == null) rake(46, -137, u, 0.86);
+      if (!a.done && a.caught == null) rake(82, -137, u, 0.86);
       break;
     case 'mesh':
       spirit(12, 0, -48, 130 * unit(t * 6), 0, 0.84);
@@ -315,13 +318,18 @@ function skill(f, a) {
       spirit(13, a.r * 0.71, -69, Math.min(167, a.r * 0.63), -0.23 + 0.2 * Math.sin(a.r / 60));
       break;
     case 'timber':
-      spirit(6, (a.x - f.x) * f.d, -95 * beat, 216 * beat, -Math.PI / 2);
+      spirit(6, (a.x - f.x) * f.d, -95 * beat, 312 * beat, -Math.PI / 2);
       break;
     case 'bloom':
-      if (!a.done) spirit(7, 113, -108, unit(t / 0.09) * 211, 0.15 * Math.cos(t * 14));
+      if (!a.done) {
+        const r = unit(t / 0.075),
+          x = 234 * r;
+        slash(21, -56, -0.22, x, 85, 32, '#58a849');
+        spirit(7, x, -114, r * 335, 0.12 * Math.cos(t * 14));
+      }
       break;
     case 'emerge':
-      spirit(8, 14, -33, 188, -1.42 * beat);
+      spirit(8, 58, -51, 243, -1.42 * beat);
       break;
     case 'rest':
       for (let i = 0; i < 4; i++) {

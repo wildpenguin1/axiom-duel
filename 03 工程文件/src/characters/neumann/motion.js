@@ -10,7 +10,37 @@ const falls = [
   [455, 894, 782, 1249],
   [878, 785, 1190, 1254],
 ];
-function pose(img, i, x, y, d, s = 1, angle = 0) {
+// Forehead anchors in the sprite's original cell coordinates. The sweep inherits
+// the same head rotation, mirroring and walk frame as the character.
+function reflection(img, i, foot, u) {
+  if (u <= 0 || u >= 1) return;
+  const center = (img === images.vnCommand ? [191, 186, 167, 167] : [212, 210, 208, 206, 219, 218, 216, 216])[
+    i
+  ];
+  if (!center) return;
+  c.save();
+  c.translate(center - 181, 21 - foot);
+  c.rotate(0.48);
+  c.beginPath();
+  c.ellipse(0, 0, 10.4, 6.7, 0, 0, tau);
+  c.clip();
+  c.globalAlpha *= Math.sin(pi * u) ** 0.72;
+  const x = u * 23 - 12;
+  const g = c.createRadialGradient(x, 0, 0, x, 0, 12);
+  g.addColorStop(0, '#fffffd');
+  g.addColorStop(0.42, '#fff49c');
+  g.addColorStop(1, '#ffbf3d00');
+  rect(-12, -8, 24, 16, g);
+  c.beginPath();
+  c.moveTo(x - 9, -1);
+  c.quadraticCurveTo(x, -9, x + 10, -1);
+  c.quadraticCurveTo(x, -5, x - 9, -1);
+  c.fillStyle = '#fff';
+  c.fill();
+  ring(x, 0, 4.2, 2.7, null, 0, '#fff');
+  c.restore();
+}
+function pose(img, i, x, y, d, s = 1, angle = 0, shine = 0) {
   const fall = img === images.vnFall;
   const l = (i % 4) * 362,
     t = Math.floor(i / 4) * 362;
@@ -22,6 +52,7 @@ function pose(img, i, x, y, d, s = 1, angle = 0) {
   c.rotate(angle * d);
   c.scale(d * k, k);
   c.drawImage(img, a, b, r - a, h - b, (a - r) / 2, -foot, r - a, h - b);
+  if (shine) reflection(img, i, foot, shine);
   c.restore();
 }
 function machine(i, x, y, w, d = 1, angle = 0) {
@@ -50,8 +81,10 @@ function draw(f) {
   ring(x, y, 56, 10, f.id ? red : blue, 2, '#07122177');
   c.save();
   if (f.wake || f.rising || f.escapeSafe) c.globalAlpha *= 0.56;
-  const stance = (i, h = 0, r = 0) => pose(images.vnStride, i, x, base - h, d, 1, r);
-  const hand = (i, r = 0) => pose(images.vnCommand, i, x, base, d, 1, r);
+  const phase = (game.t + f.id * 2.7) % 10.6;
+  const flash = (phase < 5 ? phase - 1.45 : phase - 7.18) / 0.34;
+  const stance = (i, h = 0, r = 0) => pose(images.vnStride, i, x, base - h, d, 1, r, i < 8 ? flash : 0);
+  const hand = (i, r = 0) => pose(images.vnCommand, i, x, base, d, 1, r, i < 4 ? flash : 0);
   if (f.down || f.rising || f.stun || f.juggled || f.held) {
     const i = f.down
       ? 5

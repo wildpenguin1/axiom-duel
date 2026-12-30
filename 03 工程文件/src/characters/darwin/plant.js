@@ -1,6 +1,18 @@
 'use strict';
 const { clamp } = require('../../core/rules.js');
-const { axis, point, near, move, follow, trail, strike, hold, toward, dist } = require('./forms.js');
+const {
+  axis,
+  point,
+  near,
+  move,
+  follow,
+  trail,
+  strike,
+  hold,
+  toward,
+  dist,
+  recoverLane,
+} = require('./forms.js');
 const { fire, drop } = require('./field.js');
 const { heal, returnDamage } = require('./defense.js');
 function recast(g, f, k) {
@@ -23,7 +35,7 @@ function recast(g, f, k) {
 function cast(g, f, k, q) {
   switch (k) {
     case 'mesh':
-      f.net = { x: f.x, y: f.y, w: 180, h: 55, left: 7 };
+      f.net = { x: f.x, y: f.y, w: 310, h: 89, left: 7 };
       move(g, f, k, 1.34, 0);
       break;
     case 'kelp':
@@ -34,7 +46,7 @@ function cast(g, f, k, q) {
       break;
     case 'timber': {
       const a = move(g, f, k, 0.37, 0.16);
-      point(a, f.x + f.d * (176 + 195 * Math.max(0, f.d * f.dx)), f.y);
+      point(a, f.x + f.d * (207 + 290 * Math.max(0, f.d * f.dx)), f.y);
       break;
     }
     case 'fall':
@@ -58,6 +70,13 @@ function cast(g, f, k, q) {
 }
 function tick(g, f, o, a, dt) {
   const t = a.t;
+  if (a.bind && f.grasp && o.held === 'nature') {
+    const m = a.bind,
+      r = clamp((t - m.t) / 0.14, 0, 1),
+      u = 1 - (1 - r) ** 2;
+    point(o, m.x + (f.x + f.d * 84 - m.x) * u, m.y + (f.y - m.y) * u);
+    if (r === 1) a.bind = null;
+  }
   switch (a.k) {
     case 'mesh': {
       if (a.done) return;
@@ -66,20 +85,22 @@ function tick(g, f, o, a, dt) {
         a.len = t + 0.14;
       }
       const u = clamp(t / 1.2, 0, 1);
-      Object.assign(f.net, { w: 180 + 658 * u, h: 55 + 55 * u, left: 7 });
+      Object.assign(f.net, { w: 310 + 528 * u, h: 89 + 21 * u, left: 7 });
       break;
     }
     case 'fern': {
       if (t < a.at) return;
-      a.r = clamp(a.r + (a.back ? -1 : 1) * dt * 1400, 0, 395);
-      if (a.r >= 395) a.back = true;
-      if (!a.done && near(f, o, a.r + 28, 48) && Math.abs(o.x - f.x) >= a.r - 39) {
+      a.r = clamp(a.r + (a.back ? -1 : 1) * dt * 1980, 0, 590);
+      if (a.r >= 590) a.back = true;
+      if (!a.done && near(f, o, a.r + 52, 84) && Math.abs(o.x - f.x) >= a.r - 54) {
         a.done = true;
         const close = !a.back && a.r <= 132;
-        a.pull = strike(g, f, o, 515, { vz: close ? 411 : 0, push: 0, stun: 0.6 }) && !close;
+        const hit = strike(g, f, o, 515, { vz: close ? 411 : 0, push: 0, stun: 0.6 });
+        a.pull = hit && !close;
+        if (hit && close) recoverLane(f, o);
         a.back = true;
       }
-      if (a.pull && o.stun && !o.held && !o.safe) toward(o, f, dt * 1640, 85);
+      if (a.pull && o.stun && !o.held && !o.safe) toward(o, f, dt * 2200, 85);
       if (a.back && !a.r) a.len = Math.min(a.len, t + 0.1);
       break;
     }
@@ -87,7 +108,7 @@ function tick(g, f, o, a, dt) {
       if (!a.done && t >= a.at) {
         a.done = true;
         follow(f, 1, 'fall', { kind: 'fall', x: a.x, y: a.y, d: f.d, meter: a });
-        if (dist(a, o) < 121) strike(g, f, o, 300, { origin: a, high: true, vz: 495 });
+        if (dist(a, o) < 204) strike(g, f, o, 300, { origin: a, high: true, vz: 495 });
       }
       break;
     case 'bloom':
@@ -100,18 +121,16 @@ function tick(g, f, o, a, dt) {
       }
       if (!flower) {
         const u = clamp(t / a.at, 0, 1);
-        point(f, a.sx + 304 * a.x * u, a.sy + 180 * a.y * u);
-        if (t > a.at) {
-          a.done = true;
-          return;
-        }
+        point(f, a.sx + 454 * a.x * u, a.sy + 210 * a.y * u);
+        if (t >= a.at) a.done = true;
       }
       if (
-        near(f, o, flower ? 218 : 120, flower ? 60 : 52) &&
+        near(f, o, flower ? 398 : 165, flower ? 92 : 88) &&
         strike(g, f, o, flower ? 530 : 570, { grab: true, high: flower, pin: true })
       ) {
+        if (!flower) recoverLane(f, o);
         hold(f, o, 0.4);
-        point(o, f.x + f.d * 84, f.y);
+        a.bind = { x: o.x, y: o.y, t };
         a.done = true;
         a.len = t + 0.31;
         trail(f, 'bloom', o.x, o.y, 65, 0.41);

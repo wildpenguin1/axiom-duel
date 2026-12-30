@@ -111,8 +111,9 @@ function trace(p, color) {
       swipe(p, u);
       break;
     case 'burst':
-      spirit(14, 0, -37, 139 + 128 * u, -0.2 + u * 0.43);
-      seeds(0, -22, u, 156);
+      spirit(14, 0, -37, 220 + 185 * u, -0.2 + u * 0.43);
+      seeds(0, -22, u, 232);
+      ring(0, 0, 236 * Math.sqrt(u), 106 * Math.sqrt(u), '#ffb355', 6 * (1 - u));
       burst(0, -23, u, '#ff6039');
       break;
     case 'spark':
@@ -131,24 +132,31 @@ function trace(p, color) {
       break;
     case 'wave':
       for (let j = 2; j >= 0; j--) {
-        const x = 475 * (1 - (1 - u) ** 3) - j * 62;
+        const x = 600 * (1 - (1 - u) ** 3) - j * 62;
         spirit(5, x, -93, 298 - j * 33, -0.1, 0.95 - j * 0.25);
       }
-      spray(350 * u, -135, u, 17);
+      spray(504 * u, -135, u, 17);
       break;
     case 'wind':
       for (let i = 0; i < 7; i++) spirit(8, (i - 3) * 65 * u, -52 - 119 * u, 96, i * 0.45 - 2.92);
       break;
     case 'shock':
-      ring(0, 0, 165 * Math.sqrt(u), 38 * Math.sqrt(u), p.kind === 'wind' ? mint : sun, 6 * (1 - u));
+      if (p.wide) {
+        ring(0, 0, 245 * Math.sqrt(u), 104 * Math.sqrt(u), '#a7eb68', 8 * (1 - u));
+        for (let i = 0; i < 12; i++) {
+          const x = 235 * Math.cos((i * pi) / 6) * Math.sqrt(u),
+            y = 94 * Math.sin((i * pi) / 6) * Math.sqrt(u);
+          ribbon(x, y, x * 1.16, y - 86 * Math.sin(pi * u), 45, 13, i % 2 ? '#d4ff83' : '#499758');
+        }
+      } else ring(0, 0, 165 * Math.sqrt(u), 38 * Math.sqrt(u), sun, 6 * (1 - u));
       for (let j = 0; j < 19; j++) ribbon(0, 0, (j - 9) * 21 * u, 0, (30 + (j % 5) * 21) * u, 9, color);
       break;
     case 'bloom':
       spirit(7, 0, -55, 143 + 55 * u, -1.2);
       break;
     case 'wood':
-      spirit(6, 0, -36, 235, 0);
-      grass(0, 0, 82, 170, p.t);
+      spirit(6, 0, -36, 400, 0);
+      grass(0, 0, 207, 170, p.t);
       burst(0, -54, u, mint);
       break;
     default: {
@@ -158,14 +166,17 @@ function trace(p, color) {
       } else if (p.move === 'mantis') {
         for (let j = 0; j < 3; j++)
           ring(
-            131 + u * 57 + j * 22,
+            p.w * (0.38 + 0.38 * u + j * 0.102),
             -108,
             9 + 17 * u,
             24 + u * 31 - j * 3,
             j === 1 ? '#fffddb' : '#ff9148',
             4,
           );
-        spray(p.w, -104, u, p.charge ? 18 : 8);
+        for (let j = -2; j <= 2; j++) {
+          ribbon(92, -108 + j * 7, p.w, -108 + j * (14 + 14 * u), 34 * j, 12, j ? '#fff3a9' : '#fff');
+        }
+        spray(p.w, -104, u, p.charge ? 24 : 15);
         if (p.charge) ring(p.w, -107, 48 * u, 121 * u, '#bdf6ff', 6 * (1 - u));
         break;
       } else if (p.move === 'virus') {
@@ -205,15 +216,16 @@ function thing(p) {
     ribbon(0, -16, 21, -27, 13, 9, '#70ad3a');
     if (age > 0.87) burst(0, 0, (age - 0.87) * 4, sun);
   } else if (p.kind === 'trap') {
-    spirit(0, 0, -33, 129, 0.2 * Math.sin(p.t * 19));
+    ring(0, 0, 196, 96, mint, 3, '#26837355');
+    spirit(0, 0, -33, 198, 0.2 * Math.sin(p.t * 19));
     for (let i = 0; i < 18; i++)
-      ring(44 * Math.cos(i + p.t * 6), 11 * Math.sin(i * 5), 9, 5, mint, 2, '#077069cc', i);
+      ring(137 * Math.cos(i + p.t * 6), 58 * Math.sin(i * 5), 9, 5, mint, 2, '#077069cc', i);
   } else if (p.kind === 'fall' || p.kind === 'fallen') {
     if (p.kind === 'fallen') {
-      c.translate(-111, 0);
+      c.translate(-165, 0);
       c.rotate((1.5 * p.t) / 0.12);
     }
-    const h = p.kind === 'fall' ? 224 * clamp((p.age + 0.02) * 9, 0, 1) : 224;
+    const h = p.kind === 'fall' ? 332 * clamp((p.age + 0.02) * 9, 0, 1) : 332;
     path(
       [
         [-45, 0],
@@ -258,15 +270,23 @@ function behind(f) {
     ribbon(f.x, f.y, q.x, q.y, 18, 8, mint);
     grass(q.x, q.y, 18, 55, q.left);
   }
+  if ((a?.k === 'leap' || a?.k === 'dive') && !a.wall && !a.done) {
+    const r = clamp(a.t / a.at, 0, 1);
+    c.save();
+    c.globalAlpha *= 0.3 + 0.6 * r;
+    ring(a.x, a.y, 245, 104, '#67a92c', 3, '#a1ff6733');
+    ring(a.x, a.y, 142, 66, white, 2, '#62bd503b');
+    c.restore();
+  }
   if (a?.k === 'perch' && f.id === localSide()) {
     const p = lan.playing ? aim(f, lan.pad.dx, lan.pad.dy, f.auto) : aim(f);
     c.save();
     c.beginPath();
     c.rect(field.left, field.top, field.right - field.left, field.bottom - field.top);
     c.clip();
-    ring(p.x, p.y, 86, 41, white, 3, '#36ef9266');
+    ring(p.x, p.y, 142, 66, white, 3, '#36ef9266');
     c.setLineDash([10, 7]);
-    ring(p.x, p.y, 150, 62, mint, 3);
+    ring(p.x, p.y, 245, 104, mint, 3);
     c.restore();
     for (let i = -1; i <= 1; i++) ring(p.x + i * 12, p.y - 11 + i * i * 5, 4, 4, null, 0, mint);
     ring(p.x, p.y + 4, 10, 7, null, 0, mint);
@@ -307,11 +327,12 @@ function props(f, add) {
     if (a.k === 'fern') {
       const x = f.x + f.d * a.r;
       for (let i = 0; i < 4; i++) ribbon(f.x, f.y - 115, x, f.y - 36, 11 * i, 10, i % 2 ? mint : '#4b8935');
-      ring(x, f.y - 52, 31, 31, '#93c33b', 11);
+      ring(x, f.y - 52, 45, 45, '#93c33b', 13);
+      spirit(13, x - f.d * 14, f.y - 58, 112, 0.55 * Math.sin(a.r / 81));
     }
     if (a.k === 'select' && a.head && f.flora) {
-      grass(a.head.x, a.head.y, 130, 198, a.t);
-      spirit(7, a.head.x, a.head.y - 78, 209, -1.5);
+      grass(a.head.x, a.head.y, a.retry ? 147 : 228, 212, a.t);
+      spirit(7, a.head.x, a.head.y - 86, 280, -1.5);
     }
     if (
       ['rhino', 'swoop', 'drift', 'dive', 'fin'].includes(a.k) &&

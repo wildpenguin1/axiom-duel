@@ -44,6 +44,34 @@ function toward(f, p, amount, stop = 0) {
 }
 const near = (f, o, w, h = 40) =>
   Math.abs(f.y - o.y) <= h && (o.x - f.x) * f.d >= -32 && (o.x - f.x) * f.d <= w;
+// Skill steps cover actual distance. Stop short of crossing a nearby target.
+function stepIn(f, o, a, distance, depth) {
+  const wind = a.windup || 0;
+  const u = clamp((a.t - wind) / (a.at - wind), 0, 1);
+  const gap = (o.x - f.x) * f.d;
+  const step = Math.max(0, distance * u * u * (3 - 2 * u) - (f.x - a.sx) * f.d);
+  const free = gap >= 0 && Math.abs(f.y - o.y) <= depth ? Math.max(0, gap - 104) : step;
+  point(f, f.x + f.d * Math.min(step, free), f.y);
+}
+// Only confirmed skill hits may close the lane gap. Basics stay on their own Y.
+function recoverLane(f, o, gap = (o.x - f.x) * f.d) {
+  const offset = o.y - f.y;
+  f.a.settle = {
+    t: f.a.t,
+    x: f.x,
+    y: f.y,
+    dx: o.x - gap * f.d - f.x,
+    dy: Math.sign(offset) * Math.max(0, Math.abs(offset) - 30),
+  };
+}
+function settle(f, a) {
+  const m = a.settle;
+  if (!m) return;
+  const r = clamp((a.t - m.t) / 0.105, 0, 1),
+    u = 1 - (1 - r) ** 2;
+  point(f, m.x + m.dx * u, m.y + m.dy * u);
+  if (r === 1) a.settle = null;
+}
 function trail(f, kind, x = f.x, y = f.y, z = f.z, len = 0.34, more = {}) {
   f.tracesD.push({ kind, x, y, z, d: f.d, len, t: 0, ...more });
 }
@@ -106,6 +134,9 @@ module.exports = {
   face,
   toward,
   near,
+  stepIn,
+  recoverLane,
+  settle,
   trail,
   follow,
   move,

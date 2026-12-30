@@ -21,14 +21,7 @@ function returnDamage(g, f, o) {
   }
 }
 function reduceHit(g, f, o, amt, opts) {
-  if (
-    f.mark > 0 &&
-    o.a?.k === 'atk' &&
-    !opts.skill &&
-    !opts.ult &&
-    !opts.grab &&
-    Math.abs(o.x - f.x) < 215
-  ) {
+  if (f.mark > 0 && o.a?.k === 'atk' && !opts.skill && !opts.ult && !opts.grab && Math.abs(o.x - f.x) < 215) {
     f.mark = 0;
     f.deflect = true;
     amt = Math.round(amt * 0.5);
@@ -46,12 +39,10 @@ function reduceHit(g, f, o, amt, opts) {
 function afterContact(g, f, o, opts, armored) {
   const free = f.deflect;
   f.deflect = false;
-  if (f.a?.k === 'rest' && (opts.grab || (!armored && !opts.periodic && !opts.quiet)))
-    returnDamage(g, f, o);
+  if (f.a?.k === 'rest' && (opts.grab || (!armored && !opts.periodic && !opts.quiet))) returnDamage(g, f, o);
   if (opts.sweep && f.a?.k === 'burrow') f.a = null;
   if (free && !opts.grab) return true;
-  if (!f.kelp || opts.grab || opts.lock || opts.periodic || opts.quiet || f.held || o.a?.lethal)
-    return false;
+  if (!f.kelp || opts.grab || opts.lock || opts.periodic || opts.quiet || f.held || o.a?.lethal) return false;
   f.kelp = 0;
   const x = f.x,
     y = f.y;
@@ -71,7 +62,7 @@ function afterContact(g, f, o, opts, armored) {
   f.tideLock = 0.78;
   trail(f, 'wave', x, y, 0, 0.7, { d: dir });
   g.emit('waveD', f);
-  if (Math.abs(o.x - x) < 510 && Math.abs(o.y - y) < 106) {
+  if (Math.abs(o.x - x) < 614 && Math.abs(o.y - y) < 128) {
     const stop = Math.abs(o.x - f.x) < 85;
     if (stop) point(f, o.x - 128 * dir, o.y);
     const fromX = o.x - dir * 12;
@@ -89,9 +80,9 @@ function intercept(g, f, p, path) {
   if (!p.projectile.absorbable) return;
   const a = f.a;
   if (a?.k === 'bloom' && !a.done && a.t >= a.at) {
-    const mid = { x: f.x + f.d * 97, y: f.y };
+    const mid = { x: f.x + f.d * 183, y: f.y };
     const spot = shots.closest(path, mid, 1.8);
-    if (Math.abs(spot.x - mid.x) < 124 && Math.abs(spot.y - mid.y) < 60) {
+    if (Math.abs(spot.x - mid.x) <= 215 && Math.abs(spot.y - mid.y) <= 92) {
       f.catchFlower = true;
       return 'absorb';
     }
