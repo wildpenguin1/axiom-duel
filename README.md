@@ -4,6 +4,13 @@
 
 [当前版本](01%20当前版本/)　·　[历史版本](02%20历史版本/)　·　[工程文件](03%20工程文件/)　·　[测试记录](04%20测试记录/)　·　[项目资料](05%20项目资料/)
 
+# 0.19.2
+
+- 牛顿第一形态「经典力学」恢复早期版本的魁梧造型、抱拳架势和重击动作，补齐跑动、连拳、受击与起身的过渡帧。
+- 保留现有选人立绘、奥义插图、技能特效和第二形态「万有引力」。攻击节奏、位移、伤害和判定不变。
+
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.19.2/AxiomDuel-0.19.2-android-64-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.19.2/AxiomDuel-0.19.2.1-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.19.2)
+
 # 0.19.1
 
 - 达尔文开局选路和每次切阶都有提示音，动物与植物的音色不同，五阶依次升调。

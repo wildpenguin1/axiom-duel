@@ -236,3 +236,9 @@
 !/assets/vn-portrait.webp
 !/assets/vn-cloud.webp
 !/tests/adaptation.cjs
+!/assets/titan.png
+!/assets/nw-fist.webp
+!/assets/nw-stride.webp
+!/assets/nw-hurt.webp
+!/src/characters/newton/titan.js
+!/tests/titan.cjs

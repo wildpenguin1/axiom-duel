@@ -1,4 +1,5 @@
 'use strict';
+const titan = require('./titan.js');
 const { classic } = require('./config.js');
 function apple(x, y) {
   c.save();
@@ -20,11 +21,8 @@ function apple(x, y) {
   c.restore();
 }
 // Pose clips sampled in simulation time. Contact keys stay pinned through hit stop.
-// The last classic poses duplicated a knee lift and a foot plant out of order.
-const runCycles = { run: [0, 1, 2, 3, 4, 7, 5], coatRun: [0, 1, 2, 3, 4, 5, 6, 7] };
 function runningPose(sheet, phase) {
-  const frames = runCycles[sheet];
-  return [sheet, frames[Math.floor((phase % 1) * frames.length)]];
+  return [sheet, Math.floor((phase % 1) * 8)];
 }
 function pose(f) {
   if (f.victory != null) {
@@ -44,7 +42,7 @@ function pose(f) {
   const fall = f.g ? 'tumble' : 'crash',
     run = f.g ? 'coatRun' : 'run';
   if (f.down) return sample(fall, [9, 10, 11, 12], (1.5 - f.down) / 0.27);
-  if (f.rising) return sample(fall, [12, 13, 14, 15], 1 - f.rising / 0.4);
+  if (f.rising) return sample(fall, f.g ? [12, 13, 14, 15] : [12, 13, 14, 17, 15], 1 - f.rising / 0.4);
   if (f.held === 'spin') return sample(fall, [4, 5, 6, 8, 6, 5], (game.f[1 - f.id].a.t - 0.13) / 0.81);
   if (f.juggled || (f.z && !f.air)) {
     const i =
@@ -64,6 +62,7 @@ function pose(f) {
     return [fall, f.recoil < 0.06 ? 2 : i];
   }
   if (f.held || f.stun || !f.hp) {
+    if (!f.g && f.held === 'rush') return ['crash', f.flash > 0.1 ? 2 : 16];
     if (f.held === 'void' || f.held === 'metric') return [fall, 1];
     if (f.held) return [fall, [0, 1, 2, 1][(game.f[1 - f.id].a?.n ?? 1) % 4]];
     return sample(fall, f.combo % 2 ? [1, 0, 2, 0, 15] : [2, 3, 0, 1, 15], 1 - f.stun / 0.55);
@@ -79,10 +78,10 @@ function pose(f) {
     if (t < 0.2) return sample('power', [13, 14, 15], t / 0.2);
     if (t < 2.42)
       return a.n % 2
-        ? sample('boxing', [4, 6, 7, 3], ((t - 0.2) % 0.091) / 0.091)
+        ? sample('boxing', [6, 6, 7, 3], ((t - 0.2) % 0.091) / 0.091)
         : sample('hooks', [2, 1, 0, 1], ((t - 0.2) % 0.091) / 0.091);
     if (t < 3.12) return sample('boxing', [7, 1, 2, 2, 2, 3], (t - 2.42) / 0.7);
-    return sample('boxing', [4, 5, 5, 5, 6, 7, 8], (t - 3.12) / 0.46);
+    return sample('hooks', [2, 2, 2, 2, 6, 1, 0], (t - 3.12) / 0.46);
   }
   if (k === 'grab') return sample('power', [12, 13, 13, 13, 14, 12, 8]);
   if (k === 'dash')
@@ -140,31 +139,26 @@ function pose(f) {
 const scales = {
   aerial: 0.834,
   arcana: 0.834,
-  crash: 0.84,
   tumble: 0.84,
-  run: 0.81,
   coatRun: 0.83,
-  hooks: 0.82,
-  boxing: 0.61,
-  power: 0.938,
 };
 const pivots = {
-  hooks: [0.48, 0.44, 0.36, 0.47, 0.48, 0.48, 0.47, 0.48, 0.48, 0.47, 0.47, 0.48, 0.49, 0.48, 0.49, 0.48],
-  boxing: [0.49, 0.49, 0.49, 0.47, 0.39, 0.39, 0.46, 0.49, 0.49],
   aerial: [0.54, 0.61, 0.65, 0.42, 0.47, 0.44, 0.51, 0.51, 0.55, 0.41, 0.44, 0.51, 0.51, 0.53, 0.64, 0.52],
   arcana: [0.56, 0.55, 0.34, 0.33, 0.5, 0.35, 0.4, 0.44, 0.41, 0.44, 0.42, 0.42, 0.51, 0.51, 0.51, 0.47],
 };
 function drawF(f) {
-  const [sheet, i] = pose(f),
-    [sx, sy, w, h] = bounds[sheet][i],
-    s = scales[sheet];
+  const [clip, i] = pose(f);
+  const sprite = f.g ? null : titan.frame(clip, i);
+  const sheet = sprite?.sheet ?? clip;
+  const [sx, sy, w, h] = sprite?.rect ?? bounds[sheet][i];
+  const s = sprite?.scale ?? scales[sheet];
   const a = f.a,
     k = a?.k,
     t = a?.t || 0,
     x = f.x,
     y = f.y - f.z,
     b = f.id ? red : blue;
-  const pivot = pivots[sheet]?.[i] ?? 0.5;
+  const pivot = sprite?.pivot ?? pivots[sheet]?.[i] ?? 0.5;
   const breath =
     !f.stun && !a && !f.moving && !f.air && !f.down && !f.rising ? 2 * Math.sin(game.t * 4 + f.id) : 0;
   const after =
