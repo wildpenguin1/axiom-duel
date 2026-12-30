@@ -226,3 +226,12 @@
 !/assets/da-canopy.webp
 !/src/characters/darwin/aspects.js
 !/tests/balance.cjs
+!/src/characters/neumann/*.js
+!/tests/neumann.cjs
+!/assets/vn-command.webp
+!/assets/vn-stride.webp
+!/assets/vn-machine.webp
+!/assets/vn-fall.webp
+!/assets/vn-victory.webp
+!/assets/vn-portrait.webp
+!/assets/vn-cloud.webp
