@@ -1,5 +1,6 @@
 'use strict';
 const { observe, counterEinstein } = require('./core/bot.js');
+const traits = require('./core/traits.js');
 const shots = require('./core/projectiles.js');
 const rules = require('./core/rules.js');
 const {
@@ -149,7 +150,7 @@ class Battle {
       f.escapeSafe = false;
     }
     f.armorFlash = 0;
-    f.a = { k, len, at, armor: f.character.armor[k] || Armor.NONE, t: 0, done: false, hit: false, ...data };
+    f.a = { k, tags: f.character.traits?.[k], len, at, armor: f.character.armor[k] || Armor.NONE, t: 0, done: false, hit: false, ...data };
     this.lab?.action(f, f.a);
     if (k !== 'atk') {
       f.chain = 0;
@@ -307,6 +308,7 @@ class Battle {
   }
   strikeProps(f, inside, damage, source) {
     const o = this.f[1 - f.id];
+    traits.contact(this, f, source?.tags || f.a?.tags, inside, source || f.a);
     o.character.damageProps?.(this, o, inside, damage, source);
   }
   // An independently placed hazard or a projectile owns its point of origin.

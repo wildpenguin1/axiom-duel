@@ -10,10 +10,19 @@ const characters = [
   require('./tesla/index.js'),
   require('./neumann/index.js'),
   require('./turing/index.js'),
+  require('./shen/index.js'),
 ];
+// Keep the same finish(art, time, player) hook for every role, including replay.
+function finishInInk(art, t) {
+  inkFinish(this.inkFinish, t);
+}
 const byId = new Map();
 for (const role of characters) {
   if (!role.id || byId.has(role.id)) throw Error('Missing or duplicate character ID: ' + role.id);
+  if (role.origin === 'CN') {
+    const loadView = role.view;
+    role.view = () => ({ ...loadView(), finish: finishInInk });
+  }
   byId.set(role.id, role);
 }
 function characterFor(id = characters[0].id) {

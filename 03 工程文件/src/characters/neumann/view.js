@@ -2,24 +2,92 @@
 const { draw, machine } = require('./motion.js');
 const { props, ground } = require('./effects.js');
 const ui = require('./icons.js');
+function registerIcon(f, r) {
+  const swap = !!(f.held || f.stun);
+  c.save();
+  c.scale(r / 50, r / 50);
+  c.translate(0, -7);
+  const lit = swap ? '#ffb758' : '#6dffdc',
+    light = '#ffedbd';
+  rect(-50, -47, 100, 104, grad(-45, 45, swap ? '#653626' : '#135049', '#0a1522'));
+  for (let j = -2; j <= 2; j++) {
+    const y = 12 * j;
+    path(
+      [
+        [-46, y],
+        [-21, y],
+        [-9, y - 7],
+        [34, y - 7],
+      ],
+      null,
+      '#79ddc455',
+      1.2,
+    );
+    ring(34, y - 7, 2, 2, lit, 1);
+  }
+  function chip(x, y, tint) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(-0.15);
+    for (let i = -1; i <= 1; i++) {
+      rect(-15, 6 * i - 1.5, 30, 3, tint);
+      rect(6 * i - 1.5, -15, 3, 30, tint);
+    }
+    rect(-11, -11, 22, 22, '#0d2430');
+    rect(-9, -9, 18, 18, tint);
+    rect(-6, -6, 12, 12, '#183532');
+    rect(-3, -3, 6, 6, light);
+    c.restore();
+  }
+  if (swap) {
+    chip(-18, 7, '#8fffe2');
+    chip(18, -7, light);
+    for (let d of [-1, 1]) {
+      c.save();
+      c.scale(d, d);
+      path(
+        [
+          [-28, -12],
+          [-19, -25],
+          [-1, -25],
+          [-1, -31],
+          [9, -22],
+          [-4, -14],
+          [-3, -20],
+          [-16, -20],
+          [-23, -10],
+        ],
+        lit,
+      );
+      c.restore();
+    }
+  } else {
+    chip(-11, 0, lit);
+    for (let j = 0; j < 2; j++) {
+      let x = 4 + 14 * j;
+      path(
+        [
+          [x, -24],
+          [x + 9, -24],
+          [x + 22, 0],
+          [x + 3, 24],
+          [x - 7, 24],
+          [x + 12, 0],
+        ],
+        j ? light : lit,
+      );
+    }
+    for (let j = -1; j <= 1; j++) rect(-40, j * 7 - 1, 14, 2, light);
+  }
+  c.restore();
+}
 function icon(f, i, r) {
+  if (i === 4) return registerIcon(f, r);
   const kind = ui.choice(f, i);
   if (kind != null) return ui.glyph(kind, r);
   ring(0, 0, r, r, '#ffda87', 2, '#082224');
   if (i === 3) c.drawImage(images.vnCloud, 365, 0, 940, 940, -r, -r, r * 2, r * 2);
-  else if (i === 4) {
-    for (let j = -1; j <= 1; j++)
-      path(
-        [
-          [-r * 0.58 + j * 9, r * 0.5],
-          [j * 9, -r * 0.58],
-          [r * 0.53 + j * 9, -r * 0.58],
-        ],
-        null,
-        j ? '#249e86' : '#d7ffdd',
-        5,
-      );
-  } else machine([0, 3, 5][i], 0, 0, r * 1.86);
+  else machine([0, 3, 5][i], 0, 0, r * 1.86);
 }
 function training(k, enemy = false) {
   start(true, true);

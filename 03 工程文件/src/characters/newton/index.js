@@ -9,6 +9,7 @@ module.exports = {
     game.waves = [];
   },
   id: 'newton',
+  traits: require('../../core/traits.js').moves({"dash":"突进 冲击","charge":"蓄力","smash":"范围 冲击","press":"范围 重力","drop":"重力 冲击","lift":"浮空","rise":"移动","spin":"抓取 牵引","shift":"变身","grab":"抓取","rush":"奥义 突进","meteor":"奥义 范围"}),
   name: '牛顿',
   form: (f) => (f.g ? '万有引力' : '经典力学'),
   speed: (f) =>

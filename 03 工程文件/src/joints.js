@@ -117,6 +117,16 @@ const portraitRig = (() => {
         -2 * p + 3 * l,
         1.6 * r,
       ],
+      skPortrait: () => [
+        -0.92 * p + 0.69 * l,
+        -1.1 * f + 2.2 * l + 0.5 * idle,
+        3.3 * p - 1.8 * u + 0.52 * b,
+        4.3 * p - 1.4 * u + 1.18 * late,
+        3.5 * f - 3 * r - 2 * u,
+        -0.93 * g + 0.45 * b,
+        -3.6 * l + 0.55 * idle,
+        3 * g,
+      ],
       vnPortrait: () => [
         -1.5 * p,
         4.5 * f - 5 * l + 1.4 * idle,
@@ -259,7 +269,7 @@ const portraitRig = (() => {
         0.54 * g -
         0.38 * l +
         0.23 * late;
-      const parent = key === 'daHero' && !i ? head : key === 'gaPortrait' && !i ? bones[3] : spine;
+      const parent = key === 'daHero' && !i ? head : key === 'gaPortrait' && !i ? bones[3] : key === 'skPortrait' && !i ? bones[4] : spine;
       bones.push(hinge(parent, ax, ay, sway * amplitude));
     });
     bones.push(prop);

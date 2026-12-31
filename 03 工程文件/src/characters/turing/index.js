@@ -65,6 +65,7 @@ function exclusive(g, f, dt) {
 }
 module.exports = {
   id: 'turing',
+  traits: require('../../core/traits.js').moves({"readTape":"抓取","testStart":"抓取","imitation":"奥义"}),
   name: '图灵',
   form: () => '机器智能',
   speed: () => 1,

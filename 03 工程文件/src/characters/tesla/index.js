@@ -6,6 +6,7 @@ const moves = require('./moves.js'),
 const labels = { surge: '电光驰跃', leader: '先导放电', impulse: '回击', breakdown: '全球无线输电' };
 module.exports = {
   id: 'tesla',
+  traits: require('../../core/traits.js').moves({"surge":"突进","leader":"路径","impulse":"范围 放电 点火","breakdown":"奥义 突进","grid":"奥义 放电"}),
   name: '特斯拉',
   form: () => '三相交流电',
   speed: () => 1.1,

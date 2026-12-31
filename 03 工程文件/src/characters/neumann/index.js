@@ -63,6 +63,7 @@ function exclusive(g, f, dt) {
 }
 module.exports = {
   id: 'neumann',
+  traits: require('../../core/traits.js').moves({"solve":"抓取","minimax":"奥义","program":"状态"}),
   name: '冯·诺依曼',
   form: () => '存储程序',
   speed: () => 1,

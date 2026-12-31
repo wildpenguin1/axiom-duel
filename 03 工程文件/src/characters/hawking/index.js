@@ -6,7 +6,8 @@ const disk = require('./accretion.js');
 const orb = require('./blackhole.js');
 module.exports = {
   createState: () => ({ mass: 0, orb: null, disk: null, implosion: null, grip: null }),
-  id: 'hawking', name: '霍金', comboLimits,
+  id: 'hawking',
+  traits: require('../../core/traits.js').moves({"seed":"发射 牵引","radiate":"范围 吞吸","horizon":"奥义 抓取","silence":"奥义"}), name: '霍金', comboLimits,
   form: () => '黑洞物理',
   canMove: (f) => f.a?.k === 'atk',
   speed: (f) => mass.speed(f.mass) * (f.a?.k === 'atk' ? pulse.moveScale : 1),

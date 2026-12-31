@@ -85,6 +85,15 @@ const motionArt = (() => {
         [185.254, 29.994, 3.721, 1.007, -0.16, '#9b5244', '#ebb196'],
       ],
     },
+    skPortrait: {
+      root: [183, 186],
+      tempo: 1.68,
+      phase: 0.58,
+      eyes: [
+        [158.0, 39.48, 2.92, 0.96, 0.08, '#703518', '#df8857'],
+        [171.52, 40.31, 3.91, 1.05, 0.02, '#72341d', '#c57649'],
+      ],
+    },
     vnPortrait: {
       root: [177, 201],
       tempo: 1.68,
@@ -1844,6 +1853,39 @@ const motionArt = (() => {
   // All offsets within a character's pose are relative to its contact point.
   // Secondary motion lags the gesture; scenery is drawn outside these pivots.
   const staging = {
+    skPortrait({ t, beat, trail, spark, follow, attach }) {
+      return {
+        back() {
+          // The river and the geese remain in world space as he lifts the brush.
+          for (let i = 0; i < 21; i++) {
+            const x = 29 + 14 * sin(i * 14.81) + 2 * sin(t + i);
+            const y = 124 + (i * 7.73) % 19;
+            stroke([[x, y], [x + 2.4 + 2 * sin(t * 2 + i), y]], '#fff6c9', 0.36, 0.42 + 0.34 * sin(i + t * 3));
+          }
+          for (let i = 0; i < 6; i++) {
+            const x = ((t * 11 + 35) % 434) - 8.7 * i;
+            const y = 32 - 8 * sin(t * 0.24) + i * 2.4 * (i % 2 ? -1 : 1);
+            const lift = 1.45 * sin(t * 4.7 - i * 1.4) - 0.4;
+            stroke([[x - 3, y + lift], [x - 1, y - 0.64], [x, y], [x + 1, y - 0.66], [x + 2.6, y + lift]], '#493a36', 0.38, 0.75);
+          }
+          shine(335, 44, 6, '#ffe8ac', 0.52 * follow);
+        },
+        over() {
+          attach(5, () => {
+            glint(13.4, 151.5, 6, '#ffbd54', beat * 0.57);
+            shine(25.1, 140.1, 3.7, '#fff1af', spark);
+          });
+          attach(8, () => {
+            const route = [[219, 153], [235, 151], [244, 153], [254, 148], [267, 147], [264, 143], [283, 138], [300, 125], [304, 118], [319, 110]];
+            const p = Math.min(8.999, 9 * trail);
+            const j = Math.floor(p);
+            const tip = route[j].map((v, i) => v + (route[j + 1][i] - v) * (p - j));
+            stroke([...route.slice(0, j + 1), tip], '#fffdb3', 0.72, 0.95 * trail);
+            glint(...tip, 5.1, '#ffbc35', trail);
+          });
+        },
+      };
+    },
     impact({ t, breath, breeze, beat, trail, spark, q, attach, at, look, follow, second, action }) {
       return {
         back() {

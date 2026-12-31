@@ -125,6 +125,7 @@ function beforeClock(g, f, dt) {
 }
 module.exports = {
   id: 'einstein',
+  traits: require('../../core/traits.js').moves({"metric":"牵引 抓取","bridge":"场上物 空间","twins":"召唤","travel":"位移 空间","still":"奥义 时停","warp":"奥义 空间"}),
   name: '爱因斯坦',
   createState,
   saveForm: (f) => f.space,

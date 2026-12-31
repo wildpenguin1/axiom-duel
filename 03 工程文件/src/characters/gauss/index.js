@@ -49,6 +49,7 @@ function attack(g, f, o, dt) {
 }
 module.exports = {
   id: 'gauss',
+  traits: require('../../core/traits.js').moves({"measure":"场上物 范围","curve":"蓄力","sum":"奥义"}),
   name: '高斯',
   form: () => '数列',
   createState: () => ({

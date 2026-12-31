@@ -79,8 +79,9 @@ function lobbyKey(k) {
     if (k === 'enter') acceptDraft();
   } else if (scene === 'roster') {
     if (k === 'c') browseProfile();
-    if (+k >= 1 && +k <= heroes.length) {
-      profile = +k - 1;
+    const slot = k === '0' ? 10 : +k;
+    if (slot >= 1 && slot <= heroes.length) {
+      profile = slot - 1;
       chapter = 0;
     }
     const count = views[profile].tabs.length;

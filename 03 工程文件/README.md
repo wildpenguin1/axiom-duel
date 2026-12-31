@@ -14,7 +14,17 @@
 
 ## 角色开发
 
-游戏的角色入口是 [角色注册表](src/characters/index.js)。目前有九个独立角色模块。另见[爱因斯坦](src/characters/einstein/)、[高斯](src/characters/gauss/)、[孟德尔](src/characters/mendel/)、[达尔文](src/characters/darwin/)、[特斯拉](src/characters/tesla/)、[冯·诺依曼](src/characters/neumann/)和[图灵](src/characters/turing/)。角色代码引用公共规则，角色之间不互相导入。
+游戏的角色入口是 [角色注册表](src/characters/index.js)。目前有十个独立角色模块。另见[爱因斯坦](src/characters/einstein/)、[高斯](src/characters/gauss/)、[孟德尔](src/characters/mendel/)、[达尔文](src/characters/darwin/)、[特斯拉](src/characters/tesla/)、[冯·诺依曼](src/characters/neumann/)、[图灵](src/characters/turing/)和[沈括](src/characters/shen/)。角色代码引用公共规则，角色之间不互相导入。
+
+### 中国科学家的奥义终结画面
+
+在角色模块标记 `origin: 'CN'`，视图配置 `inkFinish`，由 [共享终结画面](src/finish.js) 同时处理奥义击杀与回放。以[沈括](src/characters/shen/view.js)为例，`art` 是静态奥义图，`titleArt` 和 `verseArt` 是透明墨底题字和中文题句。`title` 与 `verse` 记录图上的原文。只用中文，从左向右显现题字和题句，不加外语字幕。按构图选择横向中心 `x`，避开人物脸、手和道具。
+
+### 科学家的技能属于什么属性？
+
+新招式在角色模块按生效阶段声明 [标签](src/core/traits.js)。用 `moves({ bolt: '范围 放电 点火' })` 描述招式，在实际判定时调用场上物检测。场上物通过 `surfaces` 暴露位置与标签，通过 `react` 处理对应反应。新增人物不用向沈括模块写入角色名。
+
+[飞行物](src/core/projectiles.js)注册后默认可拦截。用 `shots.define('example.arrow', { tags: ['点火'] })` 补充属性，特殊弹可设 `blockable: false`。射线与人物位移分开处理。参考[沈括的油面和铜鉴](src/characters/shen/book.js)以及[交互测试](tests/shen.cjs)。
 
 | 需求 | 牛顿 | 霍金 |
 | --- | --- | --- |

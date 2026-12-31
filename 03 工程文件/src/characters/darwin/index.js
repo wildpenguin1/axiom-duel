@@ -62,6 +62,7 @@ const oneAgain = (f) => ['burrow', 'perch', 'fern'].includes(f.a?.k);
 const twoAgain = (f) => ['rest', 'eagle'].includes(f.a?.k);
 module.exports = {
   id: 'darwin',
+  traits: require('../../core/traits.js').moves({"dive":"突进","swoop":"抓取","fall":"冲击","emerge":"抓取","select":"状态","origin":"突进","drift":"范围","virus":"状态","fin":"突进","mantis":"冲击","leap":"位移","roll":"抓取","rhino":"突进","eagle":"位移","throw":"发射","fire":"近身","mesh":"范围","kelp":"状态","fern":"牵引","timber":"场上物 拦截","bloom":"抓取 吞吸","fruit":"发射","burrow":"位移","rest":"恢复"}),
   name: '达尔文',
   form: (f) =>
     f.selecting ? '待选择' : (f.flora ? '植物' : '动物') + ' · ' + stages[f.evo ? slot(f) + 1 : 0],

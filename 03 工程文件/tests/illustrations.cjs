@@ -106,7 +106,7 @@ function stage(inspectTrain, inspectTile) {
     },
   };
 }
-test('All 11 portraits have distinct background and transparent actor assets', () => {
+test('All 12 portraits have distinct background and transparent actor assets', () => {
   assert.deepEqual(ids.sort(), [
     'atCandy',
     'atSplash',
@@ -117,6 +117,7 @@ test('All 11 portraits have distinct background and transparent actor assets', (
     'mePortrait',
     'relativity',
     'scholar',
+    'skPortrait',
     'teCover',
     'vnPortrait',
   ]);
@@ -423,7 +424,7 @@ test('Joints remain connected through gestures and planted hands reach their tar
 
 // Check actual decoded geometry too. A triangle can retain its winding
 // while stretching a metal bracer, a fist or a row of punched tape.
-test('Rigid landmarks in all 11 skins retain their distance within 0.1 percent', () => {
+test('Rigid landmarks in all 12 skins retain their distance within 0.1 percent', () => {
   const pairs = {
     impact: [
       [77, 120, 211, 119],
@@ -457,6 +458,11 @@ test('Rigid landmarks in all 11 skins retain their distance within 0.1 percent',
     teCover: [
       [122, 74, 113, 102],
       [157, 114, 175, 122],
+    ],
+    skPortrait: [
+      [79, 40, 288, 43],
+      [16, 150, 73, 100],
+      [289, 148, 338, 106],
     ],
     vnPortrait: [
       [111, 70, 109, 108],

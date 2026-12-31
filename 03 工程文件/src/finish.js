@@ -88,6 +88,48 @@ function illustratedFinish(img, t, title, line, color, subtitle, crop) {
   c.fillText(subtitle, 640, 614, 1110);
   c.restore();
 }
+// Chinese scholars use hand-lettered title and verse layers on top of the
+// static finisher painting. The same entry point serves victory and replay.
+function inkFinish(card, t) {
+  const image = images[card.art];
+  const x = card.x ?? 310;
+  const shown = out(progress(t, 0, 0.24));
+  c.save();
+  rect(0, 0, 1280, 720, '#071324');
+  c.globalAlpha = shown;
+  const w = 1280 * (1.002 + 0.017 * out(progress(t, 0, 1.16)));
+  c.drawImage(image, 640 - w / 2, 0, w, (w * image.height) / image.width);
+  const wash = c.createRadialGradient(x, 740, 58, x, 740, 335);
+  wash.addColorStop(0, '#041322f5');
+  wash.addColorStop(0.52, '#03162998');
+  wash.addColorStop(1, '#02233300');
+  rect(0, 0, 1280, 720, wash);
+  rect(0, 612, 1280, 108, grad(612, 720, '#050b1600', '#030b18de'));
+  // An uneven advancing edge reveals the strokes without distorting their shapes.
+  function write(sheet, y, width, start, duration) {
+    const q = out(progress(t, start, duration));
+    if (!q) return;
+    const h = width * sheet.height / sheet.width;
+    const left = x - width / 2;
+    c.save();
+    if (q < 1) {
+      const edge = left + (width + 38) * q;
+      const contour = [[left, y - h / 2]];
+      for (let i = 0; i <= 28; i++)
+        contour.push([edge - hash(100 + i) * 28, y - h / 2 + (i / 28) * h]);
+      contour.push([left, y + h / 2]);
+      path(contour);
+      c.clip();
+    }
+    c.shadowColor = '#020913';
+    c.shadowBlur = 6;
+    c.drawImage(sheet, left, y - h / 2, width, h);
+    c.restore();
+  }
+  write(images[card.titleArt], 567, 438, 0.05, 0.65);
+  write(images[card.verseArt], 654, 296, 0.31, 0.84);
+  c.restore();
+}
 function replayFinish() {
   game.rewatch = scene === 'end';
   clearInput();

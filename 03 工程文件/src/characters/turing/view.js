@@ -126,6 +126,98 @@ function training(key, enemy = false) {
   }
   game.start(f, key);
 }
+// The silhouettes are laid out on a terminal's 16-column raster.
+function evadeIcon(f, r) {
+  const swap = !!(f.stun || f.held);
+  const tint = f.brain.skin ? '#ff9cde' : '#5cfbc8';
+  c.save();
+  c.scale(r / 50, r / 50);
+  c.translate(0, -7);
+  rect(-50, -46, 100, 108, grad(-48, 38, swap ? '#593458' : '#145060', '#040c21'));
+  for (let y = -40; y < 39; y += 5) rect(-49, y, 98, 0.9, '#8dfce522');
+  const run = [
+    '           ###  ',
+    '          ####  ',
+    '          ###   ',
+    '     ####       ',
+    '    ## #####   #',
+    '   ##  #########',
+    '      ####   ## ',
+    '     ####       ',
+    '    ######      ',
+    '    ##  ###     ',
+    '#####    ##     ',
+    '##       ##     ',
+    '        ###     ',
+  ];
+  const stand = [
+    '  ###  ',
+    ' ##### ',
+    ' ##### ',
+    '  ###  ',
+    '       ',
+    ' ##### ',
+    '#######',
+    '#######',
+    '#######',
+    '# ### #',
+    '# ### #',
+    '  # #  ',
+    ' ## ## ',
+  ];
+  const pixels = (data, x, y, color, echo) => {
+    data.forEach((line, i) =>
+      [...line].forEach((v, j) => {
+        if (v !== '#') return;
+        const dx = echo && j < 3 ? ((i * 7 + j * 11) % 4) * 2 : 0;
+        rect(x + j * 4 - dx, y + i * 4, 4.15, 4.15, dx > 2 ? '#3e92a8' : color);
+      }),
+    );
+  };
+  if (swap) {
+    pixels(stand, -28, -25, tint, true);
+    pixels(stand, 5, -30, '#fff0be', false);
+    path(
+      [
+        [-35, -7],
+        [7, -7],
+        [7, -14],
+        [23, -3],
+        [7, 7],
+        [7, 1],
+        [-35, 1],
+      ],
+      '#fff4ac',
+      '#193547',
+      1.4,
+    );
+    path(
+      [
+        [31, 14],
+        [-2, 14],
+        [-2, 9],
+        [-15, 18],
+        [-2, 27],
+        [-2, 22],
+        [31, 22],
+      ],
+      tint,
+      '#193547',
+      1.4,
+    );
+  } else {
+    for (let i = 0; i < 4; i++) rect(-39 + (i % 2) * 5, i * 8 - 15, 19 + 5 * (i % 3), 3, tint);
+    pixels(run, -34, -26, tint, true);
+    pixels(run, -28, -27, '#e0fff5', false);
+    for (const [x, y] of [
+      [-29, -21],
+      [27, -27],
+      [31, 13],
+    ])
+      rect(x, y, 4, 4, tint);
+  }
+  c.restore();
+}
 module.exports = {
   draw,
   props,
@@ -134,6 +226,7 @@ module.exports = {
   opaqueCutscene: true,
   cutscene: require('./cutscene.js'),
   icon(f, i, r) {
+    if (i === 4) return evadeIcon(f, r);
     ring(0, 0, r, r, gold, 2, '#082120');
     if (i < 4) part([0, 5, 4, 7][i], 0, 0, [2.23, 1.14, 1.71, 1.42][i] * r);
   },

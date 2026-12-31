@@ -1,10 +1,11 @@
 'use strict';
 // A projectile lives on its move's existing state object. Paths can be ballistic,
 // homing, returning or instantaneous. No second simulation clock or entity list.
+const traits=require('./traits.js');
 const kinds = new Map();
 function define(key, options = {}) {
   if (kinds.has(key)) throw Error('Duplicate projectile: ' + key);
-  const kind = Object.freeze({ key, absorbable: true, reducible: true, ...options });
+  const kind = traits.projectile(key, options);
   kinds.set(key, kind);
   return kind;
 }
@@ -27,6 +28,7 @@ function advance(g, p, x, y = p.y) {
   if (p.spent) return false;
   const path = { x0: p.x, y0: p.y, x, y };
   const other = g.f[1 - p.owner];
+  if (traits.intercept(g,p,path)) return false;
   const response = other.character.intercept?.(g, other, p, path);
   if (response === 'absorb' && p.projectile.absorbable) {
     p.spent = true;

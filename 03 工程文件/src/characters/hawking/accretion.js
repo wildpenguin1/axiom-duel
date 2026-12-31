@@ -92,6 +92,7 @@ function tick(g, f, o, dt, explode) {
     return;
   }
   if (!d.remote && Math.abs(f.dx) > 0.35) f.d = Math.sign(f.dx);
+  require('../../core/traits.js').contact(g, f, f.character.traits.radiate, p => inside(f, p), d);
   d.elapsed += dt;
   d.used = Math.min(1, d.used + dt / mass.duration(f.mass));
   d.flash = Math.max(0, d.flash - dt);

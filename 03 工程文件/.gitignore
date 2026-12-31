@@ -37,6 +37,8 @@
 !/assets/portraits/relativity-stage.webp
 !/assets/portraits/scholar-actor.webp
 !/assets/portraits/scholar-stage.webp
+!/assets/portraits/skPortrait-actor.webp
+!/assets/portraits/skPortrait-stage.webp
 !/assets/portraits/teCover-actor.webp
 !/assets/portraits/teCover-stage.webp
 !/assets/portraits/vnPortrait-actor.webp
@@ -291,3 +293,7 @@
 !/assets/at-end.webp
 !/assets/at-verdict.webp
 !/assets/at-bounce.webp
+!/src/core/traits.js
+!/src/characters/shen/*.js
+!/tests/shen.cjs
+!/assets/sk-*.webp

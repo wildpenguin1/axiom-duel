@@ -32,6 +32,7 @@ function attack(g, f, o, dt) {
 }
 module.exports = {
   id: 'mendel',
+  traits: require('../../core/traits.js').moves({"sow":"召唤 植物","cross":"奥义 召唤"}),
   unbreakableHold: 'vine',
   name: '孟德尔',
   form: (f) => garden.names[f.traits],
