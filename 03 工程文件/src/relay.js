@@ -118,8 +118,8 @@ function relayDraft() {
 }
 function relayHUD(r) {
   for (let side = 0; side < 2; side++) {
-    // Under the four meter diamonds when the network occupies the original row.
-    const lower = !!game.f[side].brain;
+    // Under the four meter diamonds when the network or program slots occupy the original row.
+    const lower = !!(game.f[side].brain || game.f[side].memory);
     const y = lower ? 132 : 104;
     for (let n = 0; n < 3; n++) {
       const offset = (lower ? 58 : 188) + n * 36;

@@ -431,7 +431,7 @@ function controller() {
           : (i === 1 && f.character.oneReady?.(f)) || (i === 2 && f.character.twoReady?.(f))
             ? 0
             : f.cd[[3, 0, 1, 3, 2][i]] || 0),
-      ult = i === 3,
+      ult = i === 3 && !f.coding,
       ready = ult && canUltimate(f);
     const age = time - (pressAt.get(key) ?? -1),
       pulse = clamp(1 - age / 0.24, 0, 1);
@@ -461,7 +461,7 @@ function controller() {
 }
 function skillButton(f, i, x, y, r, key, label, cd, ready) {
   const edge = ready ? '#ffdf75' : '#f3d6a0',
-    a = i === 3;
+    a = i === 3 && !f.coding;
   c.save();
   c.translate(x, y);
   if (ready) {

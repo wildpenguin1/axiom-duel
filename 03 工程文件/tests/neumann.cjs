@@ -1,7 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { Battle, Armor, characters, maxHp, field } = require('../src/battle.js');
-const { encode, inside, center } = require('../src/characters/neumann/program.js');
 function match(gap = 180, other = 'newton') {
   const g = new Battle(true, undefined, ['neumann', other]),
     [f, o] = g.f;
@@ -12,93 +11,6 @@ function match(gap = 180, other = 'newton') {
   };
   const cast = (k) => assert(g.start(f, k), k);
   return { g, f, o, run, cast };
-}
-for (const [dx, dy, k] of [
-  [0, 0, 1],
-  [1, 0, 1],
-  [-1, 0, 1],
-  [0, -1, 0],
-  [0, 1, 2],
-  [1, -1, 3],
-  [-1, -1, 3],
-  [-1, 1, 4],
-  [1, 1, 4],
-]) {
-  assert.equal(encode(dx, dy), k);
-  for (const d of [-1, 1]) {
-    const { f, o, cast, run } = match();
-    f.dx = dx;
-    f.dy = dy;
-    cast('one');
-    f.dx = f.dy = 0;
-    f.x += 80;
-    f.d = d;
-    f.y = 550;
-    cast('two');
-    assert(!f.a);
-    assert.equal(f.mp, 1);
-    const p = f.programs[0];
-    assert.deepEqual([p.k, p.x, p.y, p.d], [k, f.x, 550, d]);
-    o.x = p.x + d * 320;
-    o.y = center(p, k, o.x);
-    f.dx = -d;
-    run(95 / 120);
-    assert.equal(o.hp, maxHp);
-    assert(!p.fired);
-    assert.notEqual(f.x, p.x);
-    run(1 / 120);
-    assert(p.fired && o.hp < maxHp);
-    assert.equal(f.mp, 1);
-    if (k >= 3) {
-      const x = p.x - d * 320;
-      assert(inside(p, k, { x, y: center(p, k, x) }));
-      assert(!inside(p, k, { x, y: center(p, k, x) - 40 }));
-    }
-  }
-}
-for (let y = field.top; y <= field.bottom; y++)
-  assert.equal([0, 1, 2].filter((k) => inside({}, k, { y })).length, 1);
-{
-  const { g, f, cast, run } = match(730);
-  assert(!g.start(f, 'two'));
-  for (const dy of [-1, 1, 0]) {
-    f.dy = dy;
-    cast('one');
-  }
-  assert.deepEqual(f.memory, [0, 2, 1]);
-  assert(!g.start(f, 'one'));
-  cast('two');
-  run(2.9);
-  assert.equal(f.mp, 1);
-  cast('two');
-  assert.equal(f.mp, 2);
-  assert.equal(f.programs[0].k, 2);
-  assert(Math.abs(f.cd[1] - 6.1) < 0.001);
-  assert(!g.start(f, 'two'));
-  assert(!g.start(f, 'one'));
-  run(1.2);
-  cast('one');
-  run(5);
-  cast('two');
-  assert.equal(f.mp, 3);
-}
-{
-  const { g, f, o, run, cast } = match(360);
-  cast('one');
-  cast('one');
-  cast('atk');
-  const a = f.a;
-  cast('two');
-  assert.equal(f.a, a);
-  assert(g.hurt(o, f, 80, { pin: true }));
-  assert(!g.start(f, 'two'));
-  run(1.2);
-  assert(o.hp < maxHp);
-  run(2.2);
-  assert(!g.start(f, 'two'));
-  run(2);
-  cast('two');
-  assert.equal(f.period, 5);
 }
 for (const [dx, dy, turn] of [
   [0, 0, 'lift'],
@@ -159,5 +71,5 @@ for (const hp of [70, 380, 880, 2600]) {
   assert.equal(o.hp, maxHp);
 }
 console.log(
-  'Neumann: queue, both facings, five routes, interruption, recast, third-hit steering, all ultimate pairings and KO passed.',
+  'Neumann: third-hit steering, all ultimate pairings and KO passed.',
 );

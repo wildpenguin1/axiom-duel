@@ -73,8 +73,10 @@ module.exports = function (t) {
   if (t < 3.24) {
     for (let j = 0; j < 2; j++) {
       const x = j ? 928 : 354;
+      const wake = 1 - (1 - phase(j * 0.09, 0.42)) ** 3;
       c.save();
       c.translate(x, 308);
+      c.scale(1, 0.015 + 0.985 * wake);
       rect(-197, -96, 394, 192, '#011812ea');
       txt(j ? '乙' : '甲', -166, -67, 25, gold);
       for (let k = 0; k < 6; k++) rect(-180, -50 + k * 24, 360, 1, '#7cfcd91a');
@@ -120,41 +122,42 @@ module.exports = function (t) {
     }
   }
   c.restore();
-  if (t < 0.83) {
-    const w = 1 + 0.07 * t;
+  // The terminal is still live until gameplay resumes. The verdict belongs
+  // exclusively to the actual KO card, including the alternate costume.
+  if (t >= 5.46) {
+    const p = phase(5.46, 1.04),
+      swell = Math.sin(pi * p);
+    const x = alt ? 952 : 640,
+      y = alt ? 211 : 414;
     c.save();
-    c.globalAlpha = 1 - phase(0.57, 0.26);
-    c.drawImage(alt ? images.atCandy : images.atIntro, 640 - 640 * w, 360 - 360 * w, 1280 * w, 720 * w);
+    c.globalAlpha = 1 - p;
+    for (let j = 0; j < 3; j++) {
+      const r = phase(5.46 + j * 0.11, 0.71);
+      if (r > 0 && r < 1) ring(x, y, 584 * r, 259 * r, j === 1 ? gold : tint, 7 * (1 - r));
+    }
+    for (let i = 0; i < 44; i++) {
+      const a = i * 2.399,
+        r = (0.19 + p) * (130 + (i % 9) * 52);
+      c.save();
+      c.translate(x + r * Math.cos(a), y + r * Math.sin(a) * 0.64 + 165 * p * p);
+      c.rotate(a + p * ((i % 7) - 3));
+      rect(-7, -2, 12 + 8 * swell, 4, i % 3 ? tint : gold);
+      c.restore();
+    }
     c.restore();
   }
   rect(0, 0, 1280, 70, '#010913');
   rect(0, 612, 1280, 108, '#010913');
-  const line =
-    t < 1.45
-      ? '图灵测试'
-      : t < 3.24
-        ? '哪一位是人类？'
-        : t < 5.46
-          ? a.emerged
-            ? '谁在测试谁？'
-            : '提交判定'
-          : alt
-            ? '测试未通过喵。'
-            : '测试未通过';
-  letters(c, line, 7, 1700, 665, 0.84, tint);
-  if (t > 5.46) {
-    const p = phase(5.46, 0.85);
-    rect(0, 70, 1280, 542, 'rgba(0,9,16,' + (0.52 + p * 0.47) + ')');
-    for (let j = 0; j < 48; j++) {
-      const x = (j * 157 + 27) % 1280,
-        h = 1 + (j % 5);
-      rect(x, 85 + ((j * 47) % 502), (j % 2 ? -1 : 1) * p * 330, h, j % 3 ? '#24ffad5c' : '#fffac987');
+  if (t < 5.46) {
+    const line =
+      t < 1.45 ? '正在接收信号' : t < 3.24 ? '哪一位是人类？' : a.emerged ? '谁在测试谁？' : '提交判定';
+    letters(c, line, 7, 1700, 665, 0.84, tint);
+  } else {
+    const p = phase(5.46, 1.04);
+    for (let i = 0; i < 96; i++) {
+      const h = 2 + Math.abs(Math.sin(i * 0.21 - p * 18) * Math.cos(i * 0.8 - p * 12)) * (1 - p) * 31;
+      rect(404 + i * 5, 664 - h, 3, 2 * h, tint);
     }
-    if (alt) {
-      c.drawImage(images.atEnd, 0, 0, 1280, 720);
-      rect(0, 600, 1280, 120, '#060816dd');
-      letters(c, '测试未通过喵。', 7, 1800, 665, 0.84, tint);
-    } else letters(c, '测试未通过', 7, 1800, 342, 1.92, '#ffdf82');
   }
   if (pulse > 0.02) rect(0, 0, 1280, 720, 'rgba(255,246,205,' + pulse * 0.42 + ')');
 };

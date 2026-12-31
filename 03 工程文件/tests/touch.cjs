@@ -170,4 +170,28 @@ for (const [dx, dy, turn] of [[0, -1, 'up'], [0, 1, 'down'], [-1, 0, 'back']]) {
   send('touchend', [], [atk]);
   assert.equal(o.combo, 5);
 }
+// Keep the left thumb down through both taps. Choosing a new icon consumes
+// the button press; holding the attack icon must not start a normal attack.
+for (const [i, [x, y]] of [
+  [1162, 602],
+  [990, 609],
+  [1042, 473],
+  [1183, 419],
+].entries()) {
+  const { game, p, finger, send } = setup('neumann');
+  const stick = finger(1, 144, 502),
+    first = finger(2, 990, 609),
+    pick = finger(3, x, y);
+  p.mp = 4;
+  send('touchstart', [stick], [stick]);
+  send('touchstart', [stick, first], [first]);
+  send('touchend', [stick], [first]);
+  assert(p.coding);
+  send('touchstart', [stick, pick], [pick]);
+  for (let j = 0; j < 36; j++) game.tick(1 / 120);
+  assert.deepEqual(p.memory, [i]);
+  assert(!p.auto && !p.a && !p.coding && !p.programs.length);
+  assert(p.dy < 0 && p.mp === 4);
+  send('touchend', [], [stick, pick]);
+}
 console.log('Multi-touch continuity, release, cancel, move, mouse fallback and Gauss ride passed');

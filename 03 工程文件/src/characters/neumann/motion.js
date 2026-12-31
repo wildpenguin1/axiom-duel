@@ -123,6 +123,8 @@ function draw(f) {
   } else if (a) hand(a.done ? 10 : 9);
   else if (f.polish) hand(11);
   else if (f.moving) stance(Math.floor(f.walk * 12) % 8);
+  else if (f.coding) hand(3, 0.014 * Math.sin(game.t * 4));
+  else if (f.programs?.some((p) => p.k === 5 && !p.step)) hand(4);
   else if (f.writing) hand(f.writing > 0.17 ? 3 : 4);
   else if (f.programs?.some((p) => p.t < 0.25)) hand(8);
   else hand(0, 0.009 * Math.sin(game.t * 3.3));

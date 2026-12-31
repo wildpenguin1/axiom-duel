@@ -10,12 +10,24 @@ module.exports = function (t) {
     o = game.f[1 - f.id];
   c.save();
   rect(0, 0, 1280, 720, '#04151b');
-  if (t < 2.52) {
+  if (t < 3.44) {
+    const aim = unit((t - 2.52) / 0.92);
+    const ease = aim * aim * (3 - 2 * aim);
+    c.translate(827 - 187 * ease, 389 + 26 * ease);
+    c.scale(1 + 0.66 * ease, 1 + 0.66 * ease);
+    c.translate(-827, -389);
     for (let x = 0; x < 1280; x += 42) rect(x, 0, 1, 720, '#35827e55');
     for (let y = 0; y < 720; y += 42) rect(0, y, 1280, 1, '#35827e55');
     for (let j = 0; j < 4; j++) ring(364, 350, 70 + j * 86, 70 + j * 86, '#6afac659', 2);
     machine(4, 108, 378, 425, 1, t * 0.8);
-    pose(images.vnCommand, t < 0.38 ? 11 : t < 0.68 ? 3 : t < 2.18 ? 2 : 9, 273, 656, 1, 2.56);
+    pose(
+      images.vnCommand,
+      t < 0.38 ? 11 : t < 0.68 ? 3 : t < 2.18 ? 2 : t < 2.69 ? 9 : 10,
+      273,
+      656,
+      1,
+      2.56,
+    );
     const order = [1.13, 1.84, 8, 2.1, 1.52];
     for (let i = 0; i < 5; i++) {
       const u = 1 - (1 - unit((t - 0.35) / 0.53)) ** 3,
@@ -56,16 +68,68 @@ module.exports = function (t) {
       c.restore();
     }
     txt('MINIMAX    /    ' + String(5 - f.a.ticks).padStart(2, '0'), 78, 91, 28, mint, 'left');
-    if (t > 2.1) ring(827, 389, 112, 112, amber, 5, null, t, tau * unit((t - 2.1) * 4));
-  } else if (t < 3.44) {
-    const u = (t - 2.52) / 0.92;
-    c.drawImage(images.vnPortrait, -551 - 230 * u, -10 - 28 * u, 1920 + 460 * u, 1081 + 259 * u);
-    rect(0, 300, 1280, 420, grad(300, 720, '#04151b00', '#03090f'));
-    txt('极 小 极 大', 640, 532, 101, amber, 'center', true);
-    txt('M I N I M A X', 640, 619, 24, mint);
-    if (u > 0.9) {
-      c.globalAlpha = (u - 0.9) * 10;
-      rect(0, 0, 1280, 720, '#fffbe8');
+    if (t > 2.1) {
+      const engage = unit((t - 2.1) * 4);
+      const rad = 112 - 34 * ease;
+      c.save();
+      c.translate(827, 389);
+      ring(0, 0, rad, rad, amber, 4, null, t, tau * engage);
+      c.globalAlpha = engage;
+      for (let j = 0; j < 32; j++) {
+        c.save();
+        c.rotate((j * tau) / 32 + aim * 1.57);
+        rect(rad + 5, -0.9, j % 4 ? 5 : 12, 1.8, j % 4 ? mint : amber);
+        c.restore();
+      }
+      for (let j = 0; j < 4; j++) {
+        c.rotate(pi / 2);
+        const s = rad + 28 - ease * 64;
+        path(
+          [
+            [s, -19],
+            [s - 14, 0],
+            [s, 19],
+          ],
+          null,
+          amber,
+          4,
+        );
+        path(
+          [
+            [s + 9, 0],
+            [s + 250, 0],
+          ],
+          null,
+          '#8effd666',
+          1.5,
+        );
+      }
+      if (aim > 0) {
+        const y = -150 + 300 * unit(aim * 1.65);
+        rect(-rad, y, rad * 2, 2, mint);
+        for (let j = 0; j < 20; j++) {
+          const r = 206 * (1 - ((aim * 1.4 + j * 0.117) % 1));
+          const a = j * 2.4;
+          path(
+            [
+              [r * Math.cos(a), r * Math.sin(a)],
+              [(r + 15) * Math.cos(a), (r + 15) * Math.sin(a)],
+            ],
+            null,
+            amber,
+            1.7,
+          );
+        }
+        const impact = unit((aim - 0.71) / 0.29);
+        if (impact > 0) {
+          ring(0, 0, 65 * impact, 65 * impact, null, 0, '#ffcf6699');
+          rect(-4 * impact, -460, 8 * impact, 920, '#fffbe8');
+          rect(-650, -2 * impact, 1300, 4 * impact, '#fffbe8');
+          c.globalAlpha = impact ** 4;
+          rect(-900, -600, 1800, 1200, '#fffbe8');
+        }
+      }
+      c.restore();
     }
   } else {
     const v = t - 3.44,

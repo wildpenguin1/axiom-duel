@@ -1,8 +1,7 @@
 'use strict';
-const { field, clamp } = require('../../core/rules.js');
-const { slope, center, depth, wait } = require('./program.js');
+const { clamp } = require('../../core/rules.js');
 const { confirmed, canFollow } = require('./combo.js');
-const { machine } = require('./motion.js');
+const { machine, pose } = require('./motion.js');
 const warm = '#ffd268',
   cold = '#5dfff9',
   lit = '#fffbdc';
@@ -27,104 +26,310 @@ function sparks(x, y, u, count = 20) {
   }
   c.restore();
 }
-function belt(p, k, real) {
-  const mid = (field.left + field.right) / 2;
-  const y = center(p, k, mid),
-    l = field.left - mid,
-    r = field.right - mid,
-    h = depth / 2;
-  const tint = real ? warm : cold,
-    charge = unit(p.t / wait);
-  c.save();
-  c.translate(mid, y);
-  c.transform(1, slope(p, k), 0, 1, 0, 0);
-  rect(l, -h, r - l, depth, tint + (real ? '58' : k < 3 ? '23' : '19'));
-  for (const dir of [-1, 1]) rect(l, dir * (h - 2) - 1, r - l, real ? 4 : 2, tint + (real ? 'ff' : 'bb'));
-  c.globalAlpha *= real ? 1 : 0.8;
-  for (const dir of [-1, 1]) {
-    c.save();
-    c.scale(dir, 1);
-    for (let i = (charge * 260) % 104; i < (dir === 1 ? r : -l); i += 104) {
-      path(
-        [
-          [i - 12, -12],
-          [i + 4, 0],
-          [i - 12, 12],
-        ],
-        null,
-        tint,
-        real ? 5 : 3,
-      );
-    }
-    c.restore();
+const { gateX, chains, nextBlast, limit, slope, fan } = require('./program.js');
+const { accent } = require('./icons.js');
+function circuit(points, tint, width = 4) {
+  path(points, null, '#021827c0', width + 5);
+  path(points, null, tint + '65', width + 10);
+  path(points, null, tint, width);
+  path(points, null, lit, Math.max(1, width * 0.27));
+}
+function dial(x, y, w, h, u, col) {
+  ring(x, y, w, h, col, 2, col + '22');
+  ring(x, y, w * 0.84, h * 0.84, col + '77', 1.5);
+  for (let j = 0; j < 28; j++) {
+    const a = (j * tau) / 28,
+      dx = w * Math.cos(a),
+      dy = h * Math.sin(a),
+      r = j % 4 ? 0.93 : 0.87;
+    path(
+      [
+        [x + r * dx, y + r * dy],
+        [x + dx, y + dy],
+      ],
+      null,
+      j < 28 * u ? lit : col + '55',
+      j % 4 ? 2 : 4,
+    );
   }
-  c.restore();
 }
 function ground() {
-  const active = [];
-  for (const f of game.f) for (const p of f.programs || []) active.push({ p, own: f.id === localSide() });
-  if (!active.length) return;
+  for (const f of game.f)
+    for (const p of f.programs || []) {
+      const { k, x, y, d, t } = p,
+        col = accent[k];
+      c.save();
+      c.globalAlpha *= unit((p.end - t) * 6);
+      if (k === 3) dial(limit(x + d * 325), y, 187, 88, unit(t / 0.46), col);
+      if (k === 6 || k === 13) {
+        const far = k === 13,
+          cx = limit(x + d * (far ? 505 : 270));
+        dial(cx, y, far ? 248 : 178, far ? 110 : 89, unit(t / (far ? 0.83 : 0.76)), col);
+      }
+      if (k === 7)
+        chains.forEach((z, i) => {
+          const u = t - nextBlast(i);
+          if (u < 0.21) dial(limit(x + d * z), y, 146, 79, unit(1 + u / 0.36), col);
+        });
+      if (k === 11 || k === 2) {
+        const w = k === 11 ? 470 : 480,
+          h = k === 11 ? 81 : 71;
+        c.globalAlpha *= 1 - unit((t - 0.14) * 4);
+        for (const s of [-1, 1])
+          path(
+            [
+              [x, y + s * h],
+              [limit(x + d * w), y + s * h],
+            ],
+            null,
+            col,
+            2,
+          );
+        for (let j = 0; j < 6; j++) {
+          const a = x + d * w * ((j / 6 + 1 - t * 2) % 1);
+          path(
+            [
+              [a + 42 * d, y - h * 0.68],
+              [a, y],
+              [a + 42 * d, y + h * 0.68],
+            ],
+            null,
+            col + '96',
+            5,
+          );
+        }
+      }
+      c.restore();
+    }
+}
+function detonate(x, y, u, r, col) {
+  if (u < 0 || u >= 1) return;
   c.save();
-  c.beginPath();
-  c.rect(field.left, field.top, field.right - field.left, field.bottom - field.top);
-  c.clip();
-  if (active.some(({ p }) => !p.fired))
-    rect(field.left, field.top, field.right - field.left, field.bottom - field.top, '#061c36a0');
-  for (const { p, own } of active) {
-    if (p.fired) continue;
-    c.globalAlpha = 0.78 + 0.22 * unit(p.t / wait);
-    for (let k = 0; k < 5; k++) if (!own || k !== p.k) belt(p, k, false);
+  c.translate(x, y);
+  c.globalAlpha *= 1 - u * u;
+  const spread = Math.sqrt(u),
+    w = r * (0.19 + 0.92 * spread);
+  const light = c.createRadialGradient(0, -59, 0, 0, -59, r);
+  light.addColorStop(0, lit);
+  light.addColorStop(0.25, col + 'ca');
+  light.addColorStop(1, col + '00');
+  rect(-r, -59 - r, 2 * r, 2 * r, light);
+  for (let j = 0; j < 16; j++) {
+    const a = 2.4 * j,
+      dx = Math.cos(a) * w,
+      dy = Math.sin(a) * w * 0.47;
+    const height = r * (1.2 + 0.47 * Math.sin(j * 41)) * (1 - u * 0.72);
+    path(
+      [
+        [dx * 0.35, dy],
+        [dx * 0.94, dy - height],
+        [dx * 0.65 + 14, dy],
+      ],
+      j % 2 ? col + 'b0' : '#fff8cd9c',
+    );
   }
-  for (const { p, own } of active) {
-    if (!own && !p.fired) continue;
-    c.globalAlpha = p.fired ? 1 - unit((p.t - wait) / 0.38) : 1;
-    belt(p, p.k, true);
+  ring(0, -8, w, w * 0.39, col, 9 * (1 - u) + 1);
+  ring(0, -10, w * 0.83, w * 0.32, lit, 4 * (1 - u));
+  sparks(0, -68, u, 32);
+  c.restore();
+}
+function emitters(p) {
+  const { x, y, d, t, k } = p,
+    col = accent[k],
+    wide = k === 4;
+  const pre = { 0: 0.09, 4: 0.105, 9: 0.1, 10: 0.12 }[k];
+  const u = unit((t - pre) / 0.285),
+    dist = { 0: 565, 4: 710, 9: 637, 10: 604 }[k];
+  if (u >= 1) return;
+  c.save();
+  c.globalAlpha *= 1 - u * u;
+  for (const j of wide ? fan : [0]) {
+    const z = y - 103 + j * 43,
+      sx = x + 64 * d;
+    const ex = x + d * dist,
+      ey = y - 103 + j * slope * dist;
+    if (p.rays?.includes(j)) {
+      const a = [
+        [sx, z],
+        [ex, ey],
+      ];
+      path(a, null, col + '45', wide ? 32 : 55);
+      circuit(a, col, (wide ? 10 : 16) * (1 - u) + 1);
+      for (const s of [-1, 1])
+        path(
+          [
+            [sx, z + s * 16 * u],
+            [ex, ey + s * 32 * u],
+          ],
+          null,
+          col,
+          1.5,
+        );
+      sparks(ex, ey, u, 12);
+    }
+    machine(wide ? 6 : 5, sx - 17 * d * Math.sin(u * pi), z, wide ? 94 : 133, d, j * 0.21 * d);
+    ring(sx + d * 24, z, 8, 21 + 6 * Math.sin(23 * t), col, 3, lit + '61');
   }
   c.restore();
-  for (const { p } of active) if (!p.fired) ring(p.x, p.y, 48, 19, '#0c1c2e', 4, '#0c1c2e99');
 }
-function launch(p) {
-  const k = p.k,
-    d = p.d,
-    u = unit((p.t - wait) / 0.38),
-    s = 1 - (1 - u) ** 3;
-  const y = center(p, k, p.x);
+function render(p) {
+  const { k, x, y, d, t } = p,
+    col = accent[k],
+    h = y - 103;
   c.save();
-  c.globalAlpha *= 1 - unit((u - 0.38) / 0.62);
-  if (k === 0 || k === 2) {
-    for (let x = field.left + 32; x < field.right; x += 125) {
-      const t = unit((u - 0.000055 * Math.abs(x - p.x)) * 5);
-      const a = k === 0 ? pi / 2 : -pi / 2;
-      if (k === 0) {
-        rect(x - 27, y - 290, 54, 267, grad(y - 290, y, '#ffb42c00', '#fff2adcc'));
-        machine(2, x, y - 53 - 208 * (1 - t), 122, 1, a);
-      } else {
-        ring(x, y, 67, 17, warm, 3, '#341813ba');
-        machine(7, x, y - 64 * t, 134 * t, 1, a);
+  c.globalAlpha *= unit((p.end - t) * 6);
+  if (k === 0 || k === 4 || k === 9 || k === 10) emitters(p);
+  if (k === 1) {
+    const u = unit((t - 0.045) / 0.38);
+    for (let j = 0; j < 3; j++) {
+      const w = 245 * unit(Math.sqrt(u * 1.6) - 0.16 * j);
+      ring(x, h + j * 28, w, w * 0.36, j === 1 ? lit : col, 7 - j * 2, col + '11');
+    }
+    for (const a of [-1, 1]) machine(1, x + a * 214 * Math.sqrt(u), h, 125, a);
+    sparks(x, h, u);
+  }
+  if (k === 2) {
+    const u = unit((t - 0.16) / 0.17),
+      cx = p.tx ?? limit(x + 480 * d),
+      cy = p.ty ?? y;
+    const tx = x + (cx - x) * unit(t / 0.13) * (1 - u) + u * 104 * d,
+      ty = h + (cy - y) * (1 - u);
+    for (const s of [-1, 1]) {
+      const a = ty + s * (78 - 37 * unit(t / 0.16));
+      circuit(
+        [
+          [x + d * 32, h],
+          [x + d * 89, h + s * 43],
+          [tx + 22 * d, a],
+        ],
+        col,
+        4,
+      );
+      machine(2, tx, a, 94, d, -s * pi * 0.5);
+    }
+  }
+  if (k === 3 || k === 7) {
+    (k === 3 ? [325] : chains).forEach((z, j) => {
+      const cx = limit(x + d * z),
+        u = t - (k === 3 ? 0.46 : nextBlast(j));
+      if (u < 0) {
+        if (k === 3) for (const s of [-1, 1]) machine(3, cx + s * 88, h + 22, 106, s);
+        machine(k === 3 ? 8 : 7, cx, h - 13 + Math.cos(30 * t) * 5, 128, d);
+        ring(cx, h, 57, 57, col, 5, null, -pi / 2, tau * unit(1 + u / 0.42));
+      } else detonate(cx, y, u / 0.39, k === 7 ? 152 : 207, col);
+    });
+  }
+  if (k === 5) {
+    if (!p.step) {
+      for (let j = 0; j < 6; j++) {
+        const a = t * 3.8 + (j * pi) / 3;
+        ring(x, h, 101, 101, col, 5, null, a, 0.84);
+        machine(1, x + 100 * Math.cos(a), h + 100 * Math.sin(a), 55, 1, a);
       }
-      if (t === 1) sparks(x, y - 20, u, 8);
-    }
-  } else {
-    const left = d > 0 ? field.left : field.right;
-    const tip = d > 0 ? field.right : field.left;
-    const points = [
-      [left, center(p, k, left) - 65],
-      [tip, center(p, k, tip) - 65],
-    ];
-    const a = Math.atan(slope(p, k));
-    if (k === 4) {
-      for (let x = left + 40 * s * d; (tip - x) * d >= 0; x += d * 102)
-        machine(7, x, center(p, k, x) - 45, 130, d, a + Math.sin(65 * u) * 0.06);
+      ring(x, h, 91, 91, col, 2, col + '14');
     } else {
-      for (const [w, col] of [
-        [78, '#00ffd844'],
-        [39, '#00ffe1aa'],
-        [14, lit],
-      ])
-        path(points, null, col, w * (1 - 0.6 * s));
-      machine(k === 1 ? 5 : 6, p.x - 20 * s * d, y - 61, 149, d, a);
+      const u = (t - p.trigger) / 0.43;
+      circuit(
+        [
+          [x, h],
+          [p.tx, p.ty - 83],
+        ],
+        col,
+        5,
+      );
+      for (const s of [-1, 1]) machine(0, p.tx, p.ty - 95 + s * 144 * Math.sqrt(u), 143, 1, (s * pi) / 2);
+      sparks(p.tx, p.ty - 85, u);
     }
-    sparks(tip, center(p, k, tip) - 55, u);
+  }
+  if (k === 6 || k === 13) {
+    const far = k === 13,
+      cx = limit(x + d * (far ? 505 : 270)),
+      e = t - (far ? 0.83 : 0.76);
+    if (e >= 0) detonate(cx, y, e / 0.39, far ? 245 : 158, col);
+    else if (far) {
+      const r = 32 + 36 * unit(t * 1.45);
+      ring(cx, h, r + 8, r + 8, col, 4, '#291140de');
+      ring(cx, h, r, r, lit, 2, '#09081a');
+      for (let j = 0; j < 3; j++)
+        ring(cx, h, 154 - 17 * j, 26 + 10 * j, j === 1 ? lit : col, 3, null, t * 4.4 + j * 0.42);
+      for (let j = 0; j < 38; j++) {
+        const a = 2.4 * j + t * 5,
+          w = r + 161 * ((j * 0.13 + 2 - t * 1.87) % 1);
+        rect(cx + w * Math.cos(a), h + w * 0.57 * Math.sin(a), 6, 3, j % 3 ? col : lit);
+      }
+    } else {
+      for (const s of [-1, 1]) {
+        const bx = cx + s * (69 + 54 * (1 - unit(t * 5)));
+        machine(2, bx, h, 129, -s);
+        for (let j = 0; j < 4; j++)
+          path(
+            [
+              [bx, h - 55 + 34 * j],
+              [2 * cx - bx, h - 55 + 34 * j],
+            ],
+            null,
+            col,
+            2,
+          );
+      }
+      machine(4, cx, h, 91, 1, -t * 5);
+      ring(cx, h, 55, 55, lit, 3, null, t * 6, tau * unit(t / 0.76));
+    }
+  }
+  if (k === 8) {
+    const a = gateX(p);
+    path(
+      [
+        [a - 42, y + 13],
+        [a - 42, h - 94],
+        [a, h - 138],
+        [a + 42, h - 94],
+        [a + 42, y + 13],
+      ],
+      col + '55',
+      col,
+      4,
+    );
+    for (let j = -2; j <= 2; j++) rect(a + 15 * j - 2, h - 90, 4, 198, j % 2 ? col : lit);
+    for (const s of [-1, 1]) machine(1, a, h + s * 103, 106, d, (s * pi) / 2);
+    if (p.shield != null) sparks(a, h, unit((t - p.shield) * 3));
+  }
+  if (k === 9 && p.tx != null) {
+    const u = unit((t - 0.1) / 0.25);
+    for (const z of [x, p.bx ?? p.tx + d * 95]) ring(z, h, 24, 105, col, 5, col + '4a');
+    if (p.jump) sparks(p.tx, p.ty - 100, u);
+  }
+  if (k === 10 && p.tx != null) {
+    if (p.attached) {
+      const cy = p.ty - 152;
+      machine(4, p.tx, cy, 97, 1, t * 3);
+      ring(p.tx, cy, 38, 38, col, 5, '#351527df', -pi / 2, tau * unit((0.96 - t) / 0.84));
+      txt(String(Math.ceil((0.96 - t) * 10)).padStart(2, '0'), p.tx, cy, 26, lit);
+    } else detonate(p.tx, p.ty, (t - 0.96) / 0.4, 193, col);
+  }
+  if (k === 11) {
+    const tx = p.tx ?? limit(x + 470 * d),
+      ty = (p.ty ?? y) - 103;
+    for (const s of [-1, 1]) {
+      const r = (1 + s * Math.cos(t * 10)) * 0.5;
+      const points = [
+        [x, h + 64 * s],
+        [(x + tx) * 0.5, (h + ty) * 0.5],
+        [tx, ty - 64 * s],
+      ];
+      circuit(points, col, 4);
+      machine(6, x + (tx - x) * r, h + (ty - h) * r + 64 * s * (1 - 2 * r), 112, -s * d);
+      ring(s > 0 ? x : tx, s > 0 ? h : ty, 65, 115, col, 3, col + '18');
+    }
+  }
+  if (k === 12) {
+    if (!p.step) {
+      c.globalAlpha *= 0.69;
+      pose(images.vnCommand, 3, x, y, d, 1);
+      for (let j = 0; j < 19; j++) rect(x - 57, y - 203 + ((j * 11 + t * 67) % 206), 114, 1.8, col);
+      ring(x, y, 73, 14, col, 3, null, pi, tau * unit(t / 1.15));
+      machine(4, x, h, 68, 1, t * 6);
+    } else detonate(x, y, (t - p.trigger) / 0.43, 231, col);
   }
   c.restore();
 }
@@ -133,15 +338,20 @@ function landing(f, add) {
   const a = f.a;
   if (a && a.k !== 'atk') return;
   const o = game.f[1 - f.id];
-  const marker = a?.target && a.n >= 4 && !a.done
-    ? a.target
-    : f.seq >= 3 && f.seq <= 4 && (a ? confirmed(f, o) : canFollow(f, o)) && f.bus;
+  const marker =
+    a?.target && a.n >= 4 && !a.done
+      ? a.target
+      : f.seq >= 3 && f.seq <= 4 && (a ? confirmed(f, o) : canFollow(f, o)) && f.bus;
   if (!marker || !o.stun || o.held || o.down) return;
   const { x, y } = marker;
   add(y + 0.3, () => {
     const span = 62 + 4 * Math.cos(game.t * 19);
     for (const d of [-1, 1]) {
-      const arc = [[x + d * (span - 14), y - 11], [x + d * span, y], [x + d * (span - 14), y + 11]];
+      const arc = [
+        [x + d * (span - 14), y - 11],
+        [x + d * span, y],
+        [x + d * (span - 14), y + 11],
+      ];
       path(arc, null, '#15262f', 8);
       path(arc, null, warm, 4);
     }
@@ -150,25 +360,8 @@ function landing(f, add) {
 }
 function props(f, add) {
   landing(f, add);
-  for (const [i, p] of f.programs.entries()) {
-    if (p.fired) add(center(p, p.k, p.x) + 1, () => launch(p));
-    else
-      add(p.y - 0.1, () => {
-        const y = p.y - 52;
-        machine(4, p.x, y, 83, p.d, p.t * 6);
-        ring(p.x, y, 48, 48, '#121b24', 5);
-        ring(p.x, y, 48 + i * 6, 48 + i * 6, cold, 4, null, -pi / 2, (tau * p.t) / wait);
-      });
-  }
+  for (const p of f.programs) add(p.y + 0.4, () => render(p));
   const a = f.a;
-  for (const [i, p] of f.programs.entries())
-    if (!p.fired)
-      add(p.y + 0.5, () => {
-        const w = 55 + 10 * i,
-          h = 22 + i * 5;
-        ring(p.x, p.y, w, h, '#0a2237', 5, null, 0, tau * unit(p.t / wait));
-        ring(p.x, p.y, w, h, i ? cold : lit, 3, null, 0, tau * unit(p.t / wait));
-      });
   if (!a || !['solve', 'atk'].includes(a.k)) return;
   const j = a.t - a.at,
     reach = a.reach || 330,

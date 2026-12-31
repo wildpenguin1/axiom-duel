@@ -75,27 +75,24 @@ module.exports = {
   armor: { solve: Armor.HARD, minimax: Armor.DIAMOND },
   createState: () => ({
     memory: [],
-    clocks: [],
-    repeat: 0,
+    coding: false,
     programs: [],
     writing: 0,
-    period: 5,
     bus: null,
     branchD: 0,
     branchTurn: '',
     polish: 0,
   }),
-  cooldowns: (f) => [4, f.period || 5],
+  cooldowns: () => [4, 6],
   oneReady: program.oneReady,
   twoReady: program.twoReady,
   command: program.command,
   beforeClock: program.tick,
-  cooldown: program.cooldown,
-  recharge(f) {
-    f.clocks = [];
-  },
+  filterInput: program.filterInput,
+  parry: program.parry,
+  damageProps: program.damageProps,
+  intercept: program.intercept,
   onPerfect(f) {
-    f.clocks = f.clocks.map((v) => v / 2);
     f.polish = 0.58;
   },
   cast,
@@ -117,9 +114,8 @@ module.exports = {
     f.bus?.x,
     f.bus?.y,
     f.memory.slice(),
-    f.clocks.slice(),
-    f.repeat,
-    ...f.programs.map((p) => [p.x, p.y, p.d, p.k, p.t, p.fired]),
+    f.coding,
+    ...f.programs.map((p) => ({ ...p })),
   ],
   images: {
     vnPortraitStage: 'portraits/vnPortrait-stage.webp',

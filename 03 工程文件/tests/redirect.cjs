@@ -1,7 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { Battle, field, maxHp, Armor } = require('../src/battle.js');
-const { center, inside, depth } = require('../src/characters/neumann/program.js');
 
 function match(d, hz, edge = false, side = 0) {
   const g = new Battle(true, undefined, ['neumann', 'neumann']);
@@ -113,34 +112,4 @@ for (const armor of [false, true]) {
   assert(!f.a.target);
   assert(o.x > f.x);
 }
-const { left, right, top, bottom } = field;
-const mid = (left + right) / 2;
-let checks = 0;
-for (const d of [-1, 1]) {
-  for (let k = 0; k < 5; k++) {
-    for (const x of [left, left + 192, mid, right - 192, right]) {
-      const row = k < 3 ? k : 1 + ((k === 3 ? -1 : 1) * d * (x - mid)) / (mid - left);
-      const y = top + (row + 0.5) * depth;
-      for (const [px, py] of [[left, bottom], [mid, top], [right, top], [mid, bottom]]) {
-        const p = { x: px, y: py, d };
-        assert(Math.abs(center(p, k, x) - y) < 1e-8);
-        for (const sign of [-1, 1]) {
-          assert(inside(p, k, { x, y: y + sign * (depth / 2 - 0.01) }));
-          assert(!inside(p, k, { x, y: y + sign * (depth / 2 + 0.01) }));
-          checks += 2;
-        }
-        const { g, f, o, tick } = match(d, 120);
-        Object.assign(f, { x: px, y: py, memory: [k] });
-        Object.assign(o, { x, y });
-        assert(g.start(f, 'two'));
-        f.dx = -d;
-        f.dy = py === top ? 1 : -1;
-        tick(95);
-        assert.equal(o.hp, maxHp);
-        tick(1);
-        assert(o.hp < maxHp);
-      }
-    }
-  }
-}
-console.log(combos, 'redirect combos, escape, miss, armor,', checks, 'lane boundaries, 200 live casts passed');
+console.log(combos, 'redirect combos, escape, miss and armor passed');

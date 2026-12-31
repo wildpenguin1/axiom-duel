@@ -538,11 +538,13 @@ test('Turing holds one strip with the reader at rest during the jam', () => {
   assert.doesNotMatch(read('src/joints.js'), /uniform float feed|rowY\(/);
 });
 
-test('Turing portrait uses the tailored collar on every frame and keeps the original cinematic', () => {
+test('Turing portrait uses the tailored collar on every frame and keeps the original source outside combat', () => {
   assert.equal(files.atIntro, 'at-splash.webp');
   assert.equal(files.atSplashActor, 'portraits/atSplash-body.webp');
   assert.equal(files.atSplash, 'portraits/atSplash-strip-still.webp');
-  assert.match(read('src/characters/turing/cutscene.js'), /images.atIntro/);
+  assert.doesNotMatch(read('src/characters/turing/cutscene.js'), /images\.(atIntro|atCandy|atEnd|atVerdict)|测试未通过/);
+  assert.doesNotMatch(read('src/characters/neumann/cutscene.js'), /images\.(vnPortrait|vnVictory)|极 小 极 大/);
+  assert.match(read('src/characters/neumann/cutscene.js'), /images\.vnCloud/);
   const s = stage();
   for (let frame = 0; frame < 629; frame++) {
     const log = s.render('atSplash', frame / 60);
