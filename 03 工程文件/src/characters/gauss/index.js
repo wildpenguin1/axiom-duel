@@ -159,6 +159,8 @@ module.exports = {
     ...f.nodes.flatMap((p) => [Math.round(p.x), Math.round(p.y)]),
   ],
   images: {
+    gaPortraitStage: 'portraits/gaPortrait-stage.webp',
+    gaPortraitActor: 'portraits/gaPortrait-actor.webp',
     gaStance: 'ga-stance.webp',
     gaWalk: 'ga-walk.webp',
     gaGesture: 'ga-gesture.webp',

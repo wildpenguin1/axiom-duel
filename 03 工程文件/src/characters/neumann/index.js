@@ -122,6 +122,8 @@ module.exports = {
     ...f.programs.map((p) => [p.x, p.y, p.d, p.k, p.t, p.fired]),
   ],
   images: {
+    vnPortraitStage: 'portraits/vnPortrait-stage.webp',
+    vnPortraitActor: 'portraits/vnPortrait-actor.webp',
     vnCommand: 'vn-command.webp',
     vnStride: 'vn-stride.webp',
     vnMachine: 'vn-machine.webp',

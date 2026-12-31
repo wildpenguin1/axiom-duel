@@ -102,7 +102,7 @@ function portrait(i, page, x, y, w, h, focus = 0.49, face = 0.29, scale = 1) {
     width = (height * img.width) / img.height;
   const px = x + w * focus - width * art.x,
     py = y + (art.scene ? Math.min(0, h * face - height * art.y) : h * face - height * art.y);
-  c.drawImage(img, px, py, width, height);
+  motionArt.draw(art.key, px, py, width, height, h);
 }
 function mystery(x, y, w, h, mirror = false) {
   c.save();
@@ -364,7 +364,8 @@ function fullArt() {
     img = images[art.key];
   backdrop(art.background);
   const width = (720 * img.width) / img.height;
-  c.drawImage(img, (1280 - width) / 2, 0, width, 720);
+  motionArt.draw(art.key, (1280 - width) / 2, 0, width, 720, 720);
+  motionArt.button(1164, 51);
   btn('‹   返回技能', 135, 51, 207, 52, menuBack);
   hot.push({ x: 640, y: 360, w: 1280, h: 720, fn: views[profile].tapPortrait || menuBack });
 }

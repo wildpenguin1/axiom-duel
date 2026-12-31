@@ -74,6 +74,10 @@ module.exports = {
     (opts.lock && a?.k === 'rush') || (a?.k === 'meteor' && a.t < gravity.meteor.finishAt),
   suspendLanding: (a) => a?.k === 'meteor' || a?.k === 'rush',
   images: {
+    cosmosStage: 'portraits/cosmos-stage.webp',
+    cosmosActor: 'portraits/cosmos-actor.webp',
+    impactStage: 'portraits/impact-stage.webp',
+    impactActor: 'portraits/impact-actor.webp',
     titan: 'titan.png',
     titanFist: 'nw-fist.webp',
     titanRun: 'nw-stride.webp',

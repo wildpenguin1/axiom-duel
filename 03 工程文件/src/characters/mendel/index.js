@@ -79,6 +79,8 @@ module.exports = {
     ]),
   ],
   images: {
+    mePortraitStage: 'portraits/mePortrait-stage.webp',
+    mePortraitActor: 'portraits/mePortrait-actor.webp',
     mePlants: 'me-plants.webp',
     mePortrait: 'me-portrait.webp',
     meFinish: 'me-finish.webp',

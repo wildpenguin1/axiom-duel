@@ -4,7 +4,7 @@ const letters = require('./letters.js');
 const modes = ['永不接管', '保守接管', '激进接管'];
 const colors = ['#90b7cb', '#70ffc3', '#ffb168'];
 const portraits = [
-  { key: 'atSplash', x: 0.518, y: 0.245, scene: true, background: 1 },
+  { key: 'atSplash', x: 0.512, y: 0.262, scene: true, background: 1 },
   { key: 'atCandy', x: 0.585, y: 0.315, scene: true, background: 1 },
 ];
 // This switch is presentation-only. It is never copied into the battle or LAN inputs.

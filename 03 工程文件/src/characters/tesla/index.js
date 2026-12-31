@@ -54,6 +54,8 @@ module.exports = {
     ]),
   ],
   images: {
+    teCoverStage: 'portraits/teCover-stage.webp',
+    teCoverActor: 'portraits/teCover-actor.webp',
     teCover: 'te-cover.webp',
     teVictory: 'te-victory.webp',
     teIcons: 'te-icons.webp',

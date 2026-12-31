@@ -6,6 +6,12 @@
 
 在工程目录运行 `node build.cjs`，用浏览器打开生成的 `play/index.html`。美术图集已包含在仓库中，构建与战斗逻辑测试无需安装 npm 依赖。
 
+## 动态立绘
+
+角色入口的 `images` 分别登记静态图、场景和人物。构建时 [portrait-bind.cjs](src/portrait-bind.cjs) 烘焙关节与网格，[joints.js](src/joints.js) 绘制人物，[live.js](src/live.js) 控制待机动作、衣物、道具和场景。关闭动态立绘时直接绘制静态图。动态绘制时使用空场景和独立人物，避免重复绘制角色或道具。奥义使用原有演出。
+
+改动作后运行 `node --test tests/illustrations.cjs` 检查关节、衣物及道具，再从主页和立绘大图检查开关。
+
 ## 角色开发
 
 游戏的角色入口是 [角色注册表](src/characters/index.js)。目前有九个独立角色模块。另见[爱因斯坦](src/characters/einstein/)、[高斯](src/characters/gauss/)、[孟德尔](src/characters/mendel/)、[达尔文](src/characters/darwin/)、[特斯拉](src/characters/tesla/)、[冯·诺依曼](src/characters/neumann/)和[图灵](src/characters/turing/)。角色代码引用公共规则，角色之间不互相导入。

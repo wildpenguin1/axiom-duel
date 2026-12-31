@@ -46,6 +46,8 @@ module.exports = {
   ai: require('./ai.js'),
   hazard: require('./avoid.js'),
   images: {
+    scholarStage: 'portraits/scholar-stage.webp',
+    scholarActor: 'portraits/scholar-actor.webp',
     scholar: 'hawking-cambridge.webp',
     singularity: 'hawking-horizon.webp',
     seat: 'compiled/seat.webp',

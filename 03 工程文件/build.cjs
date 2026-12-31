@@ -18,6 +18,7 @@ function image(key, file) {
 }
 for (const key of ['arena', 'wordmark']) image(key, key + '.png');
 for (const role of characters) for (const [key, file] of Object.entries(role.images)) image(key, file);
+for (let i = 0; i < 6; i++) image('stageParts' + i, 'portraits/parts-' + i + '.webp');
 const bounds = read('assets/compiled/bounds.json');
 for (const key of Object.keys(JSON.parse(bounds))) image(key, 'compiled/' + key + '.webp');
 
@@ -66,7 +67,8 @@ const html = read('src/shell.html')
       'const music=createScore(' +
       JSON.stringify(score) +
       ');\n' +
-      ['music', 'touch', 'play', 'finish', 'feedback', 'vfx', 'roster', 'lobby', 'relay', 'lan']
+      'const portraitData='+ JSON.stringify(require('./src/portrait-bind.cjs').bake())+';\n'+
+      ['music', 'touch', 'play', 'joints', 'live', 'finish', 'feedback', 'vfx', 'roster', 'lobby', 'relay', 'lan']
         .map((f) => read('src/' + f + '.js'))
         .join('\n'),
   );

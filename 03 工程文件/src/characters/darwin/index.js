@@ -132,6 +132,8 @@ module.exports = {
     ...f.things.map((p) => p.kind + Math.round(p.x)),
   ],
   images: {
+    daHeroStage: 'portraits/daHero-stage.webp',
+    daHeroActor: 'portraits/daHero-actor.webp',
     daTransit: 'da-transit.webp',
     daSprout: 'da-sprout.webp',
     daExtinction: 'da-extinction.webp',

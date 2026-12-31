@@ -124,7 +124,7 @@ module.exports = function (t) {
     const w = 1 + 0.07 * t;
     c.save();
     c.globalAlpha = 1 - phase(0.57, 0.26);
-    c.drawImage(alt ? images.atCandy : images.atSplash, 640 - 640 * w, 360 - 360 * w, 1280 * w, 720 * w);
+    c.drawImage(alt ? images.atCandy : images.atIntro, 640 - 640 * w, 360 - 360 * w, 1280 * w, 720 * w);
     c.restore();
   }
   rect(0, 0, 1280, 70, '#010913');
