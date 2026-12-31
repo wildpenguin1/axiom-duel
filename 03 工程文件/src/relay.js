@@ -116,22 +116,6 @@ function relayDraft() {
   );
   btn('开始接力   ›', 1060, 628, 302, 76, acceptDraft, true, 29);
 }
-function relayHUD(r) {
-  for (let side = 0; side < 2; side++) {
-    // Under the four meter diamonds when the network or program slots occupy the original row.
-    const lower = !!(game.f[side].brain || game.f[side].memory);
-    const y = lower ? 132 : 104;
-    for (let n = 0; n < 3; n++) {
-      const offset = (lower ? 58 : 188) + n * 36;
-      const x = side ? 1280 - offset : offset;
-      const active = n === r.index[side],
-        out = n < r.index[side];
-      ring(x, y, 14, 14, active ? ink : '#acbed4', 1.5, active ? gold : ink);
-      txt(out ? '×' : n + 1, x, y, 17, active ? ink : out ? '#ec847c' : paper);
-    }
-  }
-}
-
 // The finishing card pauses the fight. Resolve the last impulse only after it returns.
 function captureImpact() {
   if (!game.end || game.impact || scene !== 'fight') return;
@@ -274,7 +258,14 @@ function victoryBand() {
   c.scale(1.03 - 0.14 * u, 1.03 - 0.14 * u);
   brushBand(-285, -45, 559, 100, '#b77724', 0.025);
   brushBand(-295, -50, 595, 100, '#06152df5');
-  txt(game.end.id < 0 ? '平  局' : '胜 负 已 分', 0, -3, 65, gold, 'center', true, 900);
+  const title = game.next?.both
+    ? '平 血 换 人'
+    : game.end.id < 0
+      ? '平  局'
+      : game.time === 0
+        ? '时 间 到'
+        : '胜 负 已 分';
+  txt(title, 0, -3, 65, gold, 'center', true, 900);
   c.restore();
 }
 function roundFade() {

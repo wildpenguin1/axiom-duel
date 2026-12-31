@@ -308,9 +308,9 @@ function armorBadge(f) {
   const type = armorOf(f);
   if (!type) return;
   const color = armorColors[type],
-    w = type.length === 3 ? 44 : 35;
+    w = type.length === 3 ? 34 : 28;
   c.save();
-  c.translate(f.id ? 969 : 311, 36);
+  c.translate(f.id ? 926 : 354, 32);
   if (f.armorFlash > 0) {
     c.shadowColor = color;
     c.shadowBlur = (16 * f.armorFlash) / 0.17;
@@ -324,63 +324,383 @@ function armorBadge(f) {
     ],
     f.armorFlash > 0.09 ? white : color,
   );
-  txt(type, 0, 1, 20, ink);
+  txt(type, 0, 1, 17, ink);
   c.restore();
 }
-function hud(f) {
-  const b = f.id ? red : blue;
+// Portrait cuts are normalized to a 320 x 180 reference. Use the static
+// plates, never the gallery's animated pose or its out-of-battle skin.
+const faceCuts = {
+  impact: [156, 28, 55],
+  cosmos: [86, 16, 31],
+  scholar: [140, 48, 96],
+  relativity: [160, 54, 105],
+  gaPortrait: [157, 53, 96],
+  mePortrait: [154, 32, 64],
+  daHero: [151, 36, 71],
+  teCover: [162, 29, 58],
+  vnPortrait: [158, 33, 65],
+  atSplash: [173, 51, 99],
+  atCandy: [193, 54, 103],
+  skPortrait: [153, 34, 68],
+};
+function faceKey(id, fighter) {
+  if (id === 'newton' && fighter?.g) return 'cosmos';
+  if (id === 'turing' && fighter?.brain.skin) return 'atCandy';
+  return roleViews.get(id).portraits[0].key;
+}
+function brassRim(y, h) {
+  const g = c.createLinearGradient(0, y, 0, y + h);
+  for (const [p, color] of [
+    [0, '#fff7cc'],
+    [0.28, '#efbc69'],
+    [0.52, '#91623a'],
+    [0.8, '#f3d18a'],
+    [1, '#aa7337'],
+  ])
+    g.addColorStop(p, color);
+  return g;
+}
+function medallion(id, f, side, x, y, seat, out = false) {
+  const main = !!f,
+    r = main ? 44 : 25,
+    rim = main ? 7 : 4,
+    color = side ? '#ff7959' : '#62ddff';
   c.save();
-  c.translate(f.id ? 1280 : 0, 0);
-  if (f.id) c.scale(-1, 1);
-  path(
-    [
-      [19, 18],
-      [553, 18],
-      [524, 88],
-      [20, 88],
-    ],
-    '#0a182ee8',
-    gold,
-    1.4,
-  );
-  rect(37, 54, 481, 18, '#4b4651');
-  rect(37, 54, (481 * f.hp) / maxHp, 18, b);
-  rect(37, 54, (481 * f.hp) / maxHp, 4, '#ffffff66');
-  if (!viewFor(f).meter)
-    for (let i = 0; i < 4; i++) {
-      let x = 43 + 34 * i;
+  c.translate(side ? 1280 - x : x, y);
+  const key = faceKey(id, f),
+    img = images[key];
+  const [cx, cy, size] = faceCuts[key] ?? [160, 58, 115];
+  const edge = out ? '#847b72' : brassRim(-r - rim, 2 * (r + rim));
+  // Machined dial with a raised bezel and four inset radial indexes.
+  ring(0, 2, r + rim + 2, r + rim + 2, '#061228a8', 3, '#040c19c9');
+  ring(0, 0, r + rim, r + rim, edge, main ? 3 : 2.2, '#0a1930');
+  if (main) {
+    c.save();
+    for (let n = 0; n < 32; n++) {
+      const major = n % 8 === 0;
+      rect(major ? -1.45 : -0.65, -r - rim + 2, major ? 2.9 : 1.3, major ? 4 : 2, major ? paper : '#c89e60');
+      c.rotate(tau / 32);
+    }
+    for (let n = 0; n < 4; n++) {
       path(
         [
-          [x, 82],
-          [x + 12, 94],
-          [x, 106],
-          [x - 12, 94],
+          [-6, -r - rim],
+          [0, -r - rim - 5],
+          [6, -r - rim],
+          [0, -r + 1],
         ],
-        i < f.mp ? gold : ink,
-        paper,
-        1.5,
+        edge,
+        '#37271a',
+        0.8,
+      );
+      path(
+        [
+          [-2.5, -r - rim],
+          [0, -r - rim - 2.3],
+          [2.5, -r - rim],
+          [0, -r - 3],
+        ],
+        color,
+      );
+      c.rotate(pi / 2);
+    }
+    c.restore();
+  }
+  c.save();
+  ring(0, 0, r, r);
+  c.clip();
+  c.globalAlpha = out ? 0.47 : 1;
+  c.drawImage(
+    img,
+    ((cx - size / 2) * img.width) / 320,
+    ((cy - size / 2) * img.height) / 180,
+    (size * img.width) / 320,
+    (size * img.height) / 180,
+    -r,
+    -r,
+    2 * r,
+    2 * r,
+  );
+  c.restore();
+  ring(0, 0, r, r, out ? '#6e7281' : color, main ? 2.4 : 1.6);
+  if (main) {
+    ring(0, 0, r + 3, r + 3, color, 2, null, -0.67, 0.99);
+    ring(0, 0, r + 3, r + 3, color, 2, null, pi - 0.67, 0.99);
+    path(
+      [
+        [-28, 37],
+        [-22, 34],
+        [22, 34],
+        [28, 37],
+        [21, 54],
+        [-21, 54],
+      ],
+      '#0b1930',
+      edge,
+      1.6,
+    );
+    const title = lan.playing && side === localSide() ? '我' : side ? 'P2' : 'P1';
+    txt(title, 0, 45, 16, color);
+  } else {
+    if (out) {
+      path(
+        [
+          [-17, 17],
+          [17, -17],
+        ],
+        null,
+        '#130f20',
+        5.5,
+      );
+      path(
+        [
+          [-17, 17],
+          [17, -17],
+        ],
+        null,
+        '#ff8874',
+        3,
       );
     }
+    const bx = side ? -18 : 18;
+    ring(bx, 18, 10, 10, edge, 1.4, '#09182d');
+    txt(String(seat + 1), bx, 18.8, 14, out ? '#b0b2bf' : paper);
+  }
   c.restore();
-  viewFor(f).meter?.(f);
-  viewFor(f).resource?.(f);
-  let x = f.id ? 1238 : 42,
-    align = f.id ? 'right' : 'left',
-    compact = !!armorOf(f);
-  txt(
-    (lan.playing && f.id === localSide() ? '我' : f.id ? 'P2' : 'P1') +
-      (compact ? '  ' : '    ') +
-      f.character.name +
-      (compact ? ' / ' : '   /   ') +
-      form(f),
-    x,
-    37,
-    21,
-    white,
-    align,
+}
+function relayHUD(f) {
+  const r = game.relay,
+    side = f.id,
+    active = r.index[side];
+  let slot = 0;
+  for (let n = 0; n < 3; n++) {
+    if (n === active) continue;
+    medallion(r.teams[side][n], null, side, 137 + 64 * slot++, 115, n, n < active);
+  }
+}
+function duelClock() {
+  const seconds = Math.ceil(Math.max(0, game.time)),
+    urgent = !game.train && seconds <= 10;
+  const frame = urgent ? '#ff835f' : brassRim(5, 80);
+  path(
+    [
+      [553, 9],
+      [727, 9],
+      [703, 72],
+      [678, 83],
+      [602, 83],
+      [577, 72],
+    ],
+    grad(10, 78, '#1c3551', '#071428'),
+    frame,
+    2.3,
   );
-  txt(f.hp + '   /   ' + maxHp, f.id ? 773 : 507, 37, 18, paper, f.id ? 'left' : 'right');
+  for (const d of [-1, 1]) {
+    const x = 640 + 62 * d;
+    path(
+      [
+        [x + 13 * d, 16],
+        [x - 4 * d, 62],
+        [x - 13 * d, 67],
+      ],
+      null,
+      frame,
+      1.35,
+    );
+    path(
+      [
+        [x, 22],
+        [x + 3, 27],
+        [x, 32],
+        [x - 3, 27],
+      ],
+      frame,
+    );
+  }
+  if (game.relay) txt('第 ' + game.relay.round + ' 轮', 640, 24, 16, gold, 'center', true);
+  txt(
+    game.train ? '∞' : seconds,
+    640,
+    game.relay ? 53 : 45,
+    game.relay ? 42 : 48,
+    urgent ? '#ff896b' : paper,
+    'center',
+    true,
+    900,
+  );
+}
+// Per-round display state only. Never enter a fighter or a network signature.
+let hpTrails = [];
+function trackDamage(bar, hp, dt) {
+  if (hp > bar.target) {
+    // Healing and training refills cancel any pending loss.
+    bar.value = bar.target = hp;
+  } else if (hp < bar.target) {
+    const chained = bar.value > bar.target;
+    bar.from = bar.value;
+    bar.target = hp;
+    const size = Math.sqrt((bar.from - hp) / maxHp);
+    bar.age = -(chained ? 0.36 : 0.23 + size * 0.16);
+    bar.duration = 0.28 + size * 0.68;
+  } else if (bar.value > hp) {
+    bar.age += dt;
+    if (bar.age <= 0) return;
+    const u = Math.min(1, bar.age / bar.duration);
+    // Ease into the chase, then brake as the two edges meet.
+    bar.value = hp + (bar.from - hp) * (1 - u) ** 2 * (1 + 2 * u);
+  }
+}
+function hud(f) {
+  const side = f.id,
+    view = viewFor(f),
+    relay = !!game.relay;
+  const rim = brassRim(13, 70),
+    flip = (x) => (side ? 1280 - x : x);
+  const frac = clamp(f.hp / maxHp, 0, 1);
+  c.save();
+  c.translate(side ? 1280 : 0, 0);
+  if (side) c.scale(-1, 1);
+  path(
+    [
+      [64, 14],
+      [544, 14],
+      [520, 79],
+      [68, 79],
+    ],
+    grad(14, 79, '#233954', '#071325'),
+    rim,
+    2,
+  );
+  path(
+    [
+      [85, 18],
+      [536, 18],
+      [533, 24],
+      [453, 24],
+      [427, 19],
+      [85, 19],
+    ],
+    '#ffffff24',
+  );
+  path(
+    [
+      [75, 47],
+      [524, 47],
+      [514, 73],
+      [75, 73],
+    ],
+    '#050d1c',
+    rim,
+    1.1,
+  );
+  c.save();
+  path([
+    [89, 50],
+    [520, 50],
+    [512, 70],
+    [89, 70],
+  ]);
+  c.clip();
+  rect(88, 48, 435, 25, '#503949');
+  const edge = 108 + 414 * frac;
+  const trail = hpTrails[side]?.value ?? f.hp;
+  if (trail > f.hp) {
+    const tail = 108 + 414 * clamp(trail / maxHp, 0, 1);
+    path(
+      [
+        [83, 50],
+        [tail, 50],
+        [tail - 8, 70],
+        [83, 70],
+      ],
+      grad(50, 70, '#fff5b5', '#f2a32e'),
+    );
+    rect(89, 50, tail - 89, 3, '#fffce8');
+  }
+  if (frac > 0) {
+    path(
+      [
+        [83, 50],
+        [edge, 50],
+        [edge - 8, 70],
+        [83, 70],
+      ],
+      grad(50, 70, side ? '#ffae78' : '#82f4ff', side ? '#db3040' : '#147ceb'),
+    );
+    rect(89, 50, edge - 89, 3, '#ffffff91');
+    path(
+      [
+        [edge - 1, 50],
+        [edge - 9, 70],
+      ],
+      null,
+      paper,
+      2.1,
+    );
+  }
+  for (let j = 1; j < 10; j++) {
+    const v = 108 + 41.4 * j;
+    path(
+      [
+        [v, 50],
+        [v - 8, 70],
+      ],
+      null,
+      j === 5 ? '#08224391' : '#08224347',
+      j === 5 ? 2 : 1,
+    );
+  }
+  c.restore();
+  if (!view.meter) {
+    const start = relay ? 254 : 126;
+    path(
+      [
+        [start - 17, 78],
+        [start + 117, 78],
+        [start + 107, 105],
+        [start - 6, 105],
+      ],
+      '#08172ef2',
+      rim,
+      1.25,
+    );
+    for (let i = 0; i < 4; i++) {
+      const x = start + 5 + i * 30;
+      const on = i < f.mp;
+      path(
+        [
+          [x - 11, 92],
+          [x, 81],
+          [x + 11, 92],
+          [x, 103],
+        ],
+        on ? '#f4ab40' : '#192c44',
+        on ? '#fff2ad' : '#8292ad',
+        1.4,
+      );
+      if (on)
+        path(
+          [
+            [x - 8, 91],
+            [x, 83],
+            [x + 8, 91],
+            [x, 95],
+          ],
+          '#fff2b9',
+        );
+    }
+  }
+  c.restore();
+  const align = side ? 'right' : 'left';
+  const title = f.character.name;
+  txt(title, flip(121), 32, 22, white, align, true);
+  txt(form(f), flip(133 + 22 * title.length), 33, 16, '#bcd2e5', align);
+  txt(f.hp + ' / ' + maxHp, flip(511), 32, 17, paper, side ? 'left' : 'right');
   armorBadge(f);
+  medallion(f.character.id, f, side, 59, 59, game.relay?.index[side]);
+  if (relay) relayHUD(f);
+  view.meter?.(f, flip(relay ? 319 : 184));
+  view.resource?.(f, flip(relay ? 451 : 321));
   const name =
     f.escapeLag > 0
       ? '替身后摇 ' + (Math.ceil(f.escapeLag * 10) / 10).toFixed(1)
@@ -395,9 +715,10 @@ function hud(f) {
               : label(f, f.a?.k);
   if (name) {
     const w = name.length * 20 + 28,
-      center = f.id ? 867 : 413;
-    rect(center - w / 2, 94, w, 32, ink);
-    txt(name, center, 110, 18, gold);
+      center = flip(relay ? 306 : 474),
+      row = relay ? 130 : 100;
+    rect(center - w / 2, row - 15, w, 30, ink);
+    txt(name, center, row, 17, gold);
   }
   if (f.grace && f.combo > 1) {
     const source = game.f[1 - f.id];
@@ -643,25 +964,11 @@ function arena() {
   offscreen(b);
   hud(p);
   hud(b);
-  path(
-    [
-      [559, 8],
-      [721, 8],
-      [697, 84],
-      [583, 84],
-    ],
-    ink,
-    gold,
-    2,
-  );
-  if (game.relay) {
-    txt('第 ' + game.relay.round + ' 轮', 640, 43, 29, paper, 'center', true);
-    relayHUD(game.relay);
-  } else txt(game.train ? '∞' : Math.ceil(game.time), 640, 43, 49, paper, 'center', true);
+  duelClock();
   btn('Ⅱ', 640, 109, 70, 37, pause, false, 17);
   if (game.train) {
-    btn('训练设置', 258, 119, 135, 39, pause, false, 17);
-    btn('重置', 1022, 119, 103, 39, () => start(true, true), false, 17);
+    btn('训练设置', 327, 117, 135, 39, pause, false, 17);
+    btn('重置', 953, 117, 103, 39, () => start(true, true), false, 17);
     if (!intro) txt(game.bot ? '人机' : '木桩', 640, 145, 16, ink);
   }
   for (const view of views) view.status?.();
@@ -864,6 +1171,7 @@ function start(train, reset = false, relay = null) {
   game = new Battle(train, event, relay?.lineup() ?? choices, selectedLevel);
   game.refillOpponent = train;
   relay?.enter(game);
+  hpTrails = game.f.map(({ hp }) => ({ value: hp, target: hp }));
   scene = 'fight';
   if (lan.playing) lan.beginRound();
   else if (!relay || relay.round === 1) game.lab?.seed(Math.floor(Math.random() * 4294967296));
@@ -1127,6 +1435,9 @@ function loop(now) {
     game.t += dt;
     const w = game.f[game.end.id];
     if (w) w.victory += dt;
+  }
+  if (scene === 'fight' || scene === 'resolve' || scene === 'end') {
+    for (const f of game.f) trackDamage(hpTrails[f.id], f.hp, dt);
   }
   const muteScene = scene === 'finishing' && freeze < winnerView().muteUntil;
   music.silence(muteScene || (scene === 'fight' && !!game?.frozenBy));

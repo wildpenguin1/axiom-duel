@@ -18,7 +18,7 @@ class Relay {
   }
   enter(game) {
     game.relay = this;
-    game.time = Infinity;
+    // Each incoming pair starts on the same 90-second clock as a duel.
     game.attachRelay?.(this);
     if (!this.carry) return;
     game.f.forEach((f, i) => {
@@ -30,9 +30,25 @@ class Relay {
       }
     });
   }
+  timeWinner(fighters) {
+    const [a, b] = fighters;
+    if (a.hp !== b.hp) return a.hp > b.hp ? a : b;
+    const [left, right] = this.index.map((i) => i < 2);
+    // On equal health both retire. Only one bench left decides the match immediately.
+    return left === right ? null : left ? a : b;
+  }
   settle(game) {
     const winner = game.end.id,
       loser = 1 - winner;
+    if (winner < 0) {
+      if (this.index.includes(2)) return null;
+      return {
+        winner: -1,
+        loser: -1,
+        both: true,
+        mp: game.f.map((f) => Math.min(4, f.character.meter?.exit(f) ?? f.mp)),
+      };
+    }
     if (this.index[loser] === 2) return null;
     const hp = Math.max(game.f[winner].hp, Math.round(maxHp * 0.1));
     return {
@@ -49,7 +65,10 @@ class Relay {
   }
   advance(carry) {
     this.carry = carry;
-    this.index[carry.loser]++;
+    if (carry.both) {
+      this.index[0]++;
+      this.index[1]++;
+    } else this.index[carry.loser]++;
     this.round++;
   }
 }

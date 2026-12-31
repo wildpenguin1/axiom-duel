@@ -76,12 +76,18 @@ function pose(f) {
     return sample(run, [8, 9, 10, 10, 9, 11], k === 'escape' ? t / a.at : u);
   if (k === 'rush') {
     if (t < 0.2) return sample('power', [13, 14, 15], t / 0.2);
-    if (t < 2.42)
+    const { interval, finalAt } = classic.rush;
+    // Each hit owns a contact and a short recoil. Index from the hit counter
+    // so an impact held by hit-stop cannot drift into the opposite punch.
+    if (t < 2.42) {
+      const phase = (t - 0.2) / interval - (a.n - 1);
+      if (!a.n) return ['hooks', 1];
       return a.n % 2
-        ? sample('boxing', [6, 6, 7, 3], ((t - 0.2) % 0.091) / 0.091)
-        : sample('hooks', [2, 1, 0, 1], ((t - 0.2) % 0.091) / 0.091);
-    if (t < 3.12) return sample('boxing', [7, 1, 2, 2, 2, 3], (t - 2.42) / 0.7);
-    return sample('hooks', [2, 2, 2, 2, 6, 1, 0], (t - 3.12) / 0.46);
+        ? sample('hooks', [2, 2, 1, 3], phase)
+        : sample('boxing', [4, 4, 6, 7], phase);
+    }
+    if (t < finalAt) return sample('boxing', [7, 1, 2, 2, 2, 1], (t - 2.42) / (finalAt - 2.42));
+    return sample('hooks', [2, 2, 2, 2, 1, 3, 0], (t - finalAt) / (a.len - finalAt));
   }
   if (k === 'grab') return sample('power', [12, 13, 13, 13, 14, 12, 8]);
   if (k === 'dash')
@@ -110,11 +116,11 @@ function pose(f) {
       case 1:
         return strike('hooks', [0, 1], [2, 2, 1, 3]);
       case 2:
-        return strike('boxing', [1, 2, 3], [4, 5, 6, 7, 8]);
+        return strike('boxing', [1, 2, 3], [4, 5, 5, 6, 7, 8]);
       case 3:
-        return strike('hooks', [4, 5], [6, 6, 5, 7]);
+        return strike('hooks', [4, 5], [7, 7, 6, 5, 3]);
       case 4:
-        return strike('hooks', [8, 9, 9, 10], [11, 11, 10, 8]);
+        return strike('hooks', [8, 9, 9, 10], [11, 11, 11, 10, 8]);
       case 5:
         return strike('hooks', [8, 12, 12, 13], [14, 14, 14, 15, 15, 8]);
     }

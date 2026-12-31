@@ -524,12 +524,18 @@ function sound(k) {
 function swing(e, u, col) {
   const { k, g, v } = e;
   if (k === 'swing') {
-    const fn = (s) =>
-      v === 4
-        ? [24 + 84 * Math.sin(s * 2.24), -62 - s * 192]
-        : v === 5
-          ? [99 * Math.sin(s * pi * 0.78), -240 + 219 * s]
-          : [s * (g ? 229 : 149), -(v === 3 ? 102 : 162) + Math.sin(pi * s) * (v === 2 ? -20 : 15)];
+    const fn = (s) => {
+      const bend = Math.sin(pi * s);
+      if (!g) {
+        // Track the knuckles of the classic guard, cross and bent-arm hook.
+        if (v === 1) return [32 + s * 132, -168 - 19 * s + bend * 5];
+        if (v === 2) return [2 + s * 150, -151 - 17 * s - bend * 22];
+        if (v === 3) return [24 + 115 * Math.sin(1.84 * s), -187 + s * 38 - bend * 9];
+      }
+      if (v === 4) return [24 + 84 * Math.sin(s * 2.24), -62 - s * 192];
+      if (v === 5) return [99 * Math.sin(s * pi * 0.78), -240 + 219 * s];
+      return [s * 229, -(v === 3 ? 102 : 162) + bend * (v === 2 ? -20 : 15)];
+    };
     current(fn, Math.max(0, u * 1.44 - 0.44), 0.74 + 0.26 * out(u), 13 * (1 - u), col);
   }
 }

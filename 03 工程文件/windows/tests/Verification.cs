@@ -60,7 +60,9 @@ namespace AxiomDuel {
                     await core.ExecuteScriptAsync("lan.send('accept');lan.select()");
                 }
                 await Until(core, "lan.pump();lan.stage==='select'");
-                await Check(core, "lan.seats=['newton','gauss','einstein'].slice(0,lan.mode);lan.ready();!!lan.mine");
+                await Check(core, "lan.seats=['newton','gauss','einstein'].slice(0,lan.mode);lan.key('enter');!!lan.mine");
+                await Check(core, "lan.key('enter');!lan.mine&&lan.seats[0]==='newton'");
+                await Check(core, "lan.key('enter');!!lan.mine");
                 await Until(core, "lan.pump();lan.playing");
                 await Check(core, "intro=0;lan.mode===" + (host ? 3 : 1) + " && game.f[1-lan.side].character.id==='hawking'");
                 await Until(core, "step(3);lan.playing && lan.frame>=120");

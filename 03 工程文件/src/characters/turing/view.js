@@ -33,9 +33,8 @@ function tapPortrait() {
     tone(alternate ? 965 : 544, 0.17, 0.09);
   }
 }
-function resource(f) {
+function resource(f, x) {
   const b = f.brain,
-    x = f.id ? 1033 : 247,
     y = game.train ? 156 : 105;
   const col = b.iq === 100 ? gold : colors[b.mode];
   c.save();
@@ -69,7 +68,7 @@ function resource(f) {
     const ready = own && reclaim(b);
     const tint = ready ? gold : p ? '#60f9e4' : '#b3cada';
     const w = 164;
-    c.translate(game.train ? (f.id ? -78 : 78) : 0, 39);
+    c.translate(0, 39);
     if (!p) c.globalAlpha = Math.min(1, (470 - b.clock + b.returned) / 180);
     rect(-w / 2, -16, w, 32, '#041727f2');
     rect(-w / 2, -16, 3, 32, tint);

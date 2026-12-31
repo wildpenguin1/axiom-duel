@@ -104,6 +104,26 @@ for (const g of [false, true])
             },
           });
   }
+// First-form left jab, right cross, left hook, right uppercut, two-fist slam.
+const impact = (a, d) => render({ a, d }).slice(0, 3);
+const expected = [
+  ['titan', -1, 404],
+  ['titanFist', 964, 328],
+  ['titanFist', 656, 323],
+  ['titan', 830, 404],
+  ['titan', 401, 818],
+];
+for (const d of [-1, 1]) {
+  for (let n = 1; n <= 5; n++) {
+    const at = n >= 4 ? 0.15 : 0.105;
+    for (const t of [at, at + 0.05])
+      assert.deepEqual(impact({ k: 'atk', n, at, t, len: n === 5 ? 0.54 : 0.32 }, d), expected[n - 1]);
+  }
+  for (let n = 1; n <= 24; n++) {
+    const t = 0.2 + (n - 1) * 0.091 + 1 / 120;
+    assert.deepEqual(impact({ k: 'rush', n, t, len: 3.58 }, d), expected[(n - 1) % 2]);
+  }
+}
 assert(reach.size >= 47);
 console.log(
   count +

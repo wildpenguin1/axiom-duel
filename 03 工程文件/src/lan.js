@@ -96,6 +96,7 @@ const lan = {
       return;
     }
     if (k === 'escape') return this.back();
+    if (k === 'enter' && this.stage === 'select') return this.toggleReady();
     if (this.stage === 'scan') {
       if (k === 'enter') return this.dial();
       if (k === 'backspace') this.ip = this.ip.slice(0, -1);
@@ -126,6 +127,8 @@ const lan = {
   select() {
     this.stage = 'select';
     this.mine = this.theirs = null;
+    this.ticket = this.peerTicket = this.revealAt = 0;
+    this.confirmed = false;
     this.seats = Array(this.mode).fill(null);
     this.lastPing = 0;
     this.ping = 0;
@@ -143,20 +146,30 @@ const lan = {
       true,
     );
   },
-  ready() {
-    if (this.mine) return;
-    this.mine = shuffleTeam(heroes, this.seats, this.seats.map(Boolean));
-    this.send('ready');
-    this.reveal();
+  toggleReady() {
+    if (this.mine) this.cancelReady();
+    else this.ready();
   },
-  reveal() {
-    if (!this.mine || !this.theirs) return;
-    this.drawSeed = Math.floor(Math.random() * 4294967296);
-    this.send('first', this.mine[0], this.drawSeed);
+  ready() {
+    if (this.stage !== 'select' || this.mine || picker) return;
+    this.mine = shuffleTeam(heroes, this.seats, this.seats.map(Boolean));
+    this.send('ready', ++this.ticket);
+    this.lockPair();
+  },
+  cancelReady() {
+    if (this.stage !== 'select' || !this.mine || this.revealAt) return;
+    this.mine = null;
+    this.send('withdraw', this.ticket);
+  },
+  // Both peers confirm the same pair of ready tickets before either exposes
+  // a lineup. This makes a withdrawal crossing a peer's Ready harmless.
+  lockPair() {
+    if (!this.mine || !this.theirs || this.revealAt) return;
+    this.send('lock', this.ticket, this.peerTicket);
     this.revealAt = time + 10;
   },
   nextFighter() {
-    if (game.next?.loser === this.side) {
+    if (game.next?.both || game.next?.loser === this.side) {
       const index = game.relay.index[this.side] + 1;
       this.send('replacement', this.round, index, this.mine[index]);
     }
@@ -168,14 +181,11 @@ const lan = {
       if (game.fall.ground > 12) this.leave('等待换人超时，请重新建房。');
       return false;
     }
-    const row = game.relay.teams[1 - this.side];
-    row[index] = game.next.next = this.reserve;
+    if (game.relay.teams[1 - this.side][index] !== this.reserve) return this.invalid();
     this.reserve = null;
     return true;
   },
-  launch(first) {
-    const opponent = Array(this.mode).fill(null);
-    opponent[0] = first;
+  launch(opponent) {
     const teams = this.side ? [opponent, this.mine] : [this.mine, opponent];
     this.revealAt = 0;
     this.playing = true;
@@ -211,16 +221,43 @@ const lan = {
       this.ping = 0;
       return;
     }
-    if (kind === 'ready' && this.stage === 'select' && !this.theirs) {
-      this.theirs = true;
-      this.reveal();
-      return;
-    }
-    if (kind === 'first' && this.stage === 'select' && this.mine && this.theirs && heroes.includes(a)) {
-      if (!Number.isInteger(b) || b < 0 || b > 4294967295) return this.invalid();
-      this.drawSeed = (this.drawSeed ^ b) >>> 0;
-      this.launch(a);
-      return;
+    if (this.stage === 'select') {
+      if (kind === 'ready' && !this.theirs && a === this.peerTicket + 1) {
+        this.theirs = true;
+        this.peerTicket = a;
+        this.lockPair();
+        return;
+      }
+      if (kind === 'withdraw' && this.theirs && a === this.peerTicket && !this.confirmed) {
+        this.theirs = null;
+        this.revealAt = 0;
+        return;
+      }
+      if (kind === 'lock' && this.theirs && a === this.peerTicket) {
+        // Our previous readiness was cancelled before that request arrived.
+        if (Number.isSafeInteger(b) && b > 0 && (b < this.ticket || (b === this.ticket && !this.mine)))
+          return;
+        if (b !== this.ticket || !this.revealAt || this.confirmed) return this.invalid();
+        this.confirmed = true;
+        this.drawSeed = Math.floor(Math.random() * 4294967296);
+        this.send('team', this.mine, this.drawSeed);
+        return;
+      }
+      if (kind === 'team' && this.confirmed && this.revealAt) {
+        if (
+          !Array.isArray(a) ||
+          a.length !== this.mode ||
+          new Set(a).size !== this.mode ||
+          !a.every((id) => heroes.includes(id)) ||
+          !Number.isInteger(b) ||
+          b < 0 ||
+          b > 4294967295
+        )
+          return this.invalid();
+        this.drawSeed = (this.drawSeed ^ b) >>> 0;
+        this.launch(a);
+        return;
+      }
     }
     if (!this.playing) return this.invalid();
     if (
@@ -231,7 +268,7 @@ const lan = {
       b === game.relay.index[1 - this.side] + 1 &&
       b < 3 &&
       heroes.includes(d) &&
-      !game.relay.teams[1 - this.side].includes(d)
+      game.relay.teams[1 - this.side][b] === d
     ) {
       this.reserve = d;
       return;
@@ -309,7 +346,9 @@ const lan = {
             this.playing &&
             ((game.end && !game.next && !game.relay) ||
               scene === 'end' ||
-              (game.end && game.relay?.index[1 - game.end.id] === 2))
+              (game.end &&
+                (game.relay?.index[1 - game.end.id] === 2 ||
+                  (game.end.id === -1 && game.relay?.index.includes(2)))))
           )
             continue;
           return this.leave(
@@ -398,7 +437,7 @@ const lan = {
         f[flag] = on;
       }
       if (key === 'atk') f.auto = on;
-      if (key === 'ult') f.character.holdUlt?.(f,on);
+      if (key === 'ult') f.character.holdUlt?.(f, on);
       if (on) game.input(f, key);
       if (!f.character.ownsInput?.(f) && key === 'dodge' && f.a?.k === 'dodge')
         f.a.awaitSwipe = on && !f.a.steered && Math.hypot(f.dx, f.dy) < 0.15;
@@ -486,13 +525,7 @@ const lan = {
     musicButton(1100, 70);
   },
   status() {
-    txt(
-      '本机 P' + (this.side + 1) + '   ' + (this.rtt == null ? '' : this.rtt + ' ms'),
-      640,
-      148,
-      16,
-      white,
-    );
+    txt('本机 P' + (this.side + 1) + '   ' + (this.rtt == null ? '' : this.rtt + ' ms'), 640, 148, 16, white);
     if (this.stall && time - this.stall > 0.24) {
       rect(464, 266, 352, 66, '#071735ed');
       txt('等待对方同步…', 640, 299, 26, gold);
@@ -588,7 +621,8 @@ const lan = {
       });
       txt(this.theirs ? '对方已准备' : '对方选人中', 640, 565, 20, this.theirs ? gold : paper);
       if (!this.mine) btn('准备开战', 640, 632, 316, 68, () => this.ready(), true, 26);
-      else txt('已准备，等待对方', 640, 628, 25, gold);
+      else if (this.revealAt) txt('双方就绪，正在同步阵容…', 640, 628, 25, gold);
+      else btn('取消准备', 640, 632, 316, 68, () => this.cancelReady(), false, 26);
       return;
     }
     const host = this.stage === 'host',

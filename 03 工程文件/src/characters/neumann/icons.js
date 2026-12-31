@@ -246,11 +246,11 @@ function labels(f) {
   if (f.coding) return choices(f).map((k) => names[k]);
   return ['指令', f.memory.length === 2 ? '已满' : '编程', names[decode(f.memory)] || '执行', '极小极大'];
 }
-function resource(f) {
+function resource(f, center) {
   const own = f.id === localSide(),
     y = game.train ? 162 : 108;
   for (let j = 0; j < 2; j++) {
-    const x = f.id ? 1071 - j * 78 : 209 + j * 78,
+    const x = center + (f.id ? -1 : 1) * (j * 78 - 39),
       k = f.memory[j];
     const col = k == null ? '#517681' : own ? palette[k] : '#ffd278';
     path(

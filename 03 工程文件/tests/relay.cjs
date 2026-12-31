@@ -29,7 +29,7 @@ for (const winners of [
     const g = new Battle(false, undefined, r.lineup(), 2);
     r.enter(g);
     assert.equal(r.round, i + 1);
-    assert.equal(g.time, Infinity);
+    assert.equal(g.time, 90);
     if (last)
       for (const f of g.f) {
         assert.equal(f.hp, f.id === last.winner ? last.hp : maxHp);
@@ -75,3 +75,56 @@ for (const w of [0, 1]) {
 }
 assert.equal(new Battle().time, 90);
 console.log('Relay lineups, locks, health, meter and elimination passed');
+// A time decision advances exactly the retiring seats, including a shared tie.
+for (const index of [
+  [0, 0],
+  [1, 1],
+  [1, 2],
+  [2, 1],
+  [2, 2],
+]) {
+  const relay = new Relay(teams, [[], []]);
+  relay.index = index.slice();
+  const g = new Battle(false, undefined, relay.lineup());
+  g.bot = false;
+  relay.enter(g);
+  g.f[0].mp = 2;
+  g.time = 1 / 120;
+  g.stop = 0.01;
+  g.tick(1 / 120);
+  assert.equal(g.time, 1 / 120);
+  g.stop = 0;
+  g.tick(1 / 120);
+  assert.equal(g.time, 0);
+  assert.equal(g.end.art, -1);
+  assert.equal(g.end.id, index[0] === index[1] ? -1 : index[0] === 2 ? 1 : 0);
+  const next = relay.settle(g);
+  if (index.includes(2)) assert.equal(next, null);
+  else {
+    assert(next.both);
+    relay.advance(next);
+    assert.deepEqual(
+      relay.index,
+      index.map((i) => i + 1),
+    );
+    const n = new Battle(false, undefined, relay.lineup());
+    relay.enter(n);
+    assert.equal(n.time, 90);
+    assert(n.f.every((f) => f.hp === maxHp));
+    assert.equal(n.f[0].character.meter?.exit(n.f[0]) ?? n.f[0].mp, next.mp[0]);
+  }
+}
+{
+  const r = new Relay(teams, [[], []]),
+    g = new Battle(false, undefined, r.lineup());
+  r.enter(g);
+  g.f[0].hp = 4376;
+  g.f[1].hp = 4380;
+  g.time = 0.002;
+  g.tick(1 / 120);
+  assert.equal(g.end.id, 1);
+  const next = r.settle(g);
+  r.advance(next);
+  assert.deepEqual(r.index, [1, 0]);
+  assert.equal(next.hp, 4380);
+}

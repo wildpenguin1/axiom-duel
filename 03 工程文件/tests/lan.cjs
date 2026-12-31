@@ -6,7 +6,7 @@ const { Battle, Relay, shuffleTeam, characters } = require('../src/battle.js');
 const code = fs.readFileSync('src/lan.js', 'utf8');
 const heroes = characters.map((c) => c.id);
 const controls = ['atk', 'one', 'two', 'ult', 'dodge'].map((k) => [k]);
-function clients(teams) {
+function clients(teams, beforeReady) {
   const queues = [[], []];
   const sides = [0, 1].map((side) => {
     const ctx = vm.createContext({
@@ -54,15 +54,13 @@ function clients(teams) {
     l.mode = teams[0].length;
     l.select();
     l.seats = teams[side];
-    l.ready();
+    if (!beforeReady) l.ready();
     return ctx;
   });
-  assert(queues.every((q) => q.every((s) => s === '["ready"]')));
-  for (const c of sides) c.lan.pump();
-  for (const c of sides) {
-    c.lan.pump();
-    assert(c.lan.playing && !c.game.bot);
-  }
+  if (beforeReady) beforeReady(sides, queues);
+  else assert(queues.every((q) => q.every((s) => s === '["ready",1]')));
+  for (let pass = 0; pass < 5; pass++) for (const c of sides) c.lan.pump();
+  for (const c of sides) assert(c.lan.playing && !c.game.bot);
   return sides;
 }
 // Choosing cannot swallow directional input, a dodge, or the other side's attacks.
@@ -289,7 +287,8 @@ const [host, guest] = clients([
   ['hawking', null, null],
 ]);
 assert.equal(JSON.stringify(host.game.relay.lineup()), JSON.stringify(guest.game.relay.lineup()));
-assert(!host.game.relay.teams[1][1] && !guest.game.relay.teams[0][2]);
+assert.equal(JSON.stringify(host.game.relay.teams), JSON.stringify(guest.game.relay.teams));
+assert(host.game.relay.teams.flat().every(id => heroes.includes(id)));
 assert(heroes.filter((id) => id !== 'einstein' && id !== 'newton').includes(host.game.relay.teams[0][1]));
 assert.equal(guest.game.relay.teams[1][0], 'hawking');
 guest.lan.pause();
@@ -332,3 +331,66 @@ console.log(
   heroes.length ** 2,
   'matchups, delayed input, independent drafts, pause, carry and mismatch passed',
 );
+// Ready/cancel can cross the last peer's Ready on the ordered stream. A
+// confirmation of the cancelled ticket must never disclose the old picks.
+for (const size of [1, 3])
+  for (const side of [0, 1]) {
+    const teams = [
+      ['turing', null, 'shen'],
+      ['tesla', 'newton', null],
+    ].map((a) => a.slice(0, size));
+    const peers = clients(teams, (pair, queues) => {
+      const a = pair[side].lan,
+        b = pair[1 - side].lan;
+      a.ready();
+      b.pump();
+      assert(b.theirs && !b.mine);
+      a.cancelReady();
+      b.pump();
+      assert(!b.theirs && !a.mine);
+      assert.deepEqual(a.seats, teams[side]);
+      a.ready();
+      b.pump();
+      b.ready();
+      a.cancelReady();
+      assert(!a.mine);
+      a.seats[0] = 'mendel';
+      a.ready();
+      a.pump();
+      assert(queues.flat().every((s) => !s.includes('team')));
+      b.pump();
+      assert(b.mine && b.theirs && !b.playing);
+      // B has now received A's new lock. B may disclose its own team exactly once.
+      assert.equal(b.confirmed, true);
+      assert.equal(a.confirmed, false);
+      const disclosed = queues.flat().map(s => JSON.parse(s)).filter(([key]) => key === 'team');
+      assert.equal(disclosed.length, 1);
+      assert.deepEqual(disclosed[0][1], Array.from(b.mine));
+    });
+    for (const peer of peers) {
+      assert.equal(peer.game.f[side].character.id, 'mendel');
+      assert.equal(peer.game.time, 90);
+    }
+    if (size === 3) {
+      assert.equal(JSON.stringify(peers[0].game.relay.teams), JSON.stringify(peers[1].game.relay.teams));
+      for (const p of peers) {
+        const g = p.game;
+        g.time = 0.005;
+        if (side) g.f[1].hp -= 101;
+        g.tick(1 / 120);
+        assert.equal(g.end.id, side ? 0 : -1);
+        g.next = g.relay.settle(g);
+        p.lan.nextFighter();
+      }
+      for (const p of peers) {
+        const g = p.game;
+        p.lan.pump();
+        assert(p.lan.canAdvance());
+        g.relay.advance(g.next);
+        p.start(false, true, g.relay);
+        assert.equal(p.game.time, 90);
+        assert.deepEqual(g.relay.index, side ? [0, 1] : [1, 1]);
+      }
+      assert.equal(peers[0].sig(peers[0].game), peers[1].sig(peers[1].game));
+    }
+  }

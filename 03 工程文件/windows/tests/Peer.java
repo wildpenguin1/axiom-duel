@@ -36,8 +36,12 @@ public final class Peer {
                     if (!event.startsWith("data ")) continue;
                     String data = event.substring(5);
                     if (data.startsWith("[\"ping\",")) net.send(data.replace("ping", "pong"));
-                    if (data.equals("[\"ready\"]")) net.send(data);
-                    if (data.startsWith("[\"first\",")) net.send("[\"first\",\"hawking\",17]");
+                    // The Windows player withdraws the first ticket and readies again.
+                    if (data.equals("[\"ready\",2]")) net.send("[\"ready\",1]");
+                    if (data.equals("[\"lock\",2,1]")) net.send("[\"lock\",1,2]");
+                    if (data.startsWith("[\"team\",")) net.send(host
+                            ? "[\"team\",[\"hawking\"],17]"
+                            : "[\"team\",[\"hawking\",\"tesla\",\"turing\"],17]");
                     if (data.startsWith("[\"input\",")) {
                         if (!data.startsWith("[\"input\",1," + frames + ",")) throw new Exception("sequence");
                         frames++;

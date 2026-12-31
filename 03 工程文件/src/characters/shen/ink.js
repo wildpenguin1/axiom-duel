@@ -67,9 +67,8 @@ function icon(f, i, r) {
   }
   c.restore();
 }
-function resource(f) {
-  const y = game.train ? 162 : 107,
-    x = f.id ? 1017 : 263;
+function resource(f, x) {
+  const y = game.train ? 162 : 104;
   c.save();
   c.translate(x, y);
   rect(-77, -17, 154, 34, '#1c1423de');
@@ -96,8 +95,8 @@ function resource(f) {
   if (f.mark)
     txt(
       (f.mark.sound ? '共振 ' : '高温 ') + f.mark.left.toFixed(1),
-      f.id ? -125 : 125,
       0,
+      32,
       17,
       f.mark.sound ? '#8cffec' : '#ffce80',
     );

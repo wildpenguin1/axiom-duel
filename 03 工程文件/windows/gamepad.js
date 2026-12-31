@@ -208,7 +208,7 @@
       return;
     }
     if (pressed(9) && scene === 'select') return acceptDraft();
-    if (pressed(9) && scene === 'lan' && lan.stage === 'select') return lan.ready();
+    if (pressed(9) && scene === 'lan' && lan.stage === 'select') return lan.toggleReady();
     const button = target();
     if (!button) return;
     if (pressed(0)) {

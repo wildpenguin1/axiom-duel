@@ -507,7 +507,8 @@ class Battle {
     this.t += dt;
     if (!this.train && !this.f.some((f) => f.a?.lethal) && (this.time -= dt) <= 0) {
       let [p, b] = this.f;
-      this.win(p.hp === b.hp ? null : p.hp > b.hp ? p : b);
+      this.time = 0;
+      this.win(this.relay ? this.relay.timeWinner(this.f) : p.hp === b.hp ? null : p.hp > b.hp ? p : b);
       return;
     }
     for (const role of characters) {

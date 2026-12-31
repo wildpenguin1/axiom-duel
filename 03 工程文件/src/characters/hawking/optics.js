@@ -3,10 +3,10 @@ const mass = require('./mass.js');
 const { disk, ultimate } = require('./config.js');
 const { center } = require('./accretion.js');
 const tint = (f) => f.id ^ localSide() ? '#ff7257' : '#5cecff';
-function resource(f) {
-  const x = f.id ? 957 : 178;
+function resource(f, centerX) {
+  const x = centerX - 73.5;
   c.save();
-  if (game.relay) c.translate(0, 48);
+  c.translate(0, game.train ? 72 : 15);
   const m = f.mass, color = m >= 100 ? gold : m >= 75 ? '#ffae76' : '#81eaff';
   rect(x, 74, 147, 24, '#07142bf5');
   rect(x + 5, 76, 137, 5, '#435471');

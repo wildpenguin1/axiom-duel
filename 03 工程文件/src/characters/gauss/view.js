@@ -68,8 +68,8 @@ function icon(f, i, r) {
       );
   c.restore();
 }
-function meter(f) {
-  const x = f.id ? 1102 : 32,
+function meter(f, center) {
+  const x = center - 73,
     color = f.count === 100 ? gold : '#7ffff0';
   rect(x, 78, 146, 32, '#071329f5');
   for (let j = 0; j < 4; j++) {

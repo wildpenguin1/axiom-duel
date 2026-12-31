@@ -91,7 +91,7 @@ const clips = {
     old[4],
     fist[6],
     fist[12],
-    fist[8],
+    fist[9],
     fist[10],
     old[5],
     fist[13],
@@ -99,7 +99,8 @@ const clips = {
     old[7],
     fist[15],
   ],
-  boxing: [fist[0], fist[4], fist[1], fist[6], fist[7], fist[7], old[4], fist[2], old[0]],
+  // Near-arm cross. Recover through the same shoulder, never the far-arm hook.
+  boxing: [fist[0], fist[4], fist[1], fist[10], fist[7], fist[7], fist[10], fist[1], old[0]],
   power: [
     fist[12],
     fist[13],
