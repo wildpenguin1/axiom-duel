@@ -327,19 +327,523 @@ const motionArt = (() => {
     }
     c.restore();
   }
+  // Local atlas coordinates. Each moving silhouette has a single owner.
+  // Two values trace a straight edge; four or six trace quadratic / cubic curves.
+  function edge([start, ...points]) {
+    c.moveTo(...start);
+    for (const p of points) {
+      if (p.length === 2) c.lineTo(...p);
+      else if (p.length === 4) c.quadraticCurveTo(...p);
+      else c.bezierCurveTo(...p);
+    }
+    c.closePath();
+  }
+  function cutout(name, originX, originY, mask, holes = []) {
+    const [id, l, top, r, b] = parts[name];
+    c.save();
+    c.beginPath();
+    edge(mask);
+    for (const hole of holes) edge(hole);
+    c.clip('evenodd');
+    c.drawImage(
+      images['stageParts' + id],
+      l,
+      top,
+      r - l,
+      b - top,
+      l - originX,
+      top - originY,
+      r - l,
+      b - top,
+    );
+    c.restore();
+  }
+  function pivot(x, y, a, fn) {
+    group(x, y, a, () => {
+      c.translate(-x, -y);
+      fn();
+    });
+  }
+  const flowerEdge = [
+    [181, 86],
+    [178, 58],
+    [165, 35],
+    [173, 10],
+    [294, 4],
+    [334, 86],
+    [285, 97],
+    [213, 103],
+    [190, 98],
+    [183, 92],
+  ];
+  const podEdge = [
+    [209, 136],
+    [245, 149],
+    [276, 194],
+    [281, 259],
+    [252, 252],
+    [224, 222],
+    [209, 187],
+    [199, 179],
+    [198, 143],
+  ];
+  const vineEdge = [
+    [0, 0],
+    [342, 0],
+    [342, 498],
+    [0, 498],
+  ];
+  // Pin the stem BELOW the frame. The heavy fruit follows the petiole
+  // with a short lag while the flower tilts into the wind.
+  function peaVine(t, breeze, trail) {
+    const stem = 0.032 * breeze - 0.013 * trail;
+    const fruit = 0.066 * sin(t * 1.67 - 0.89) + 0.034 * sin(t * 2.97 - 1.3) + 0.038 * trail;
+    const flower = 0.051 * sin(t * 2.44 + 0.6) + 0.029 * sin(t * 3.68) + 0.032 * trail;
+    group(29, 225, stem, () => {
+      c.scale(0.328, 0.447);
+      c.translate(-141, -483);
+      const paint = (shape, holes) => cutout('vine', 1066, 4, shape, holes);
+      paint(vineEdge, [flowerEdge, podEdge]);
+      stroke(
+        [
+          [176, 100],
+          [184, 89],
+          [192, 81],
+        ],
+        '#3b4c0e',
+        5,
+      );
+      stroke(
+        [
+          [204, 142],
+          [211, 141],
+          [218, 146],
+        ],
+        '#63781d',
+        6,
+      );
+      pivot(181, 87, flower, () => paint(flowerEdge));
+      pivot(211, 140, fruit, () => paint(podEdge));
+    });
+  }
+
+  // The source eagle was braking with feet forward. Give the flying bird a
+  // horizontal keel, tucked feet and a level gaze, with the far wing behind it.
+  const raptor = {
+    far: [
+      [425, 309],
+      [505, 317],
+      [544, 276],
+      [563, 253],
+      [758, 145],
+      [852, 123],
+      [859, 425],
+      [440, 422],
+      [413, 380],
+    ],
+    near: [
+      [11, 1],
+      [353, 2],
+      [365, 208],
+      [390, 233],
+      [412, 250],
+      [437, 275],
+      [409, 320],
+      [345, 350],
+      [285, 347],
+      [239, 352],
+      [99, 328],
+      [11, 260],
+    ],
+    body: [
+      [265, 366],
+      [323, 349],
+      [354, 311],
+      [390, 255],
+      [465, 221],
+      [532, 228],
+      [522, 283],
+      [511, 316],
+      [490, 350],
+      [458, 372],
+      [429, 391],
+      [384, 414],
+      [361, 420],
+      [327, 409],
+      [283, 414],
+    ],
+    head: [
+      [388, 231],
+      [416, 203],
+      [465, 176],
+      [615, 139],
+      [618, 250],
+      [554, 266],
+      [530, 268],
+      [518, 298],
+      [510, 318],
+      [505, 302],
+      [493, 324],
+      [489, 297],
+      [475, 306],
+      [472, 280],
+      [456, 286],
+      [458, 269],
+      [434, 265],
+      [440, 254],
+      [412, 248],
+      [421, 242],
+    ],
+    tail: [
+      [144, 369],
+      [235, 356],
+      [300, 354],
+      [366, 394],
+      [361, 428],
+      [339, 472],
+      [302, 510],
+      [144, 510],
+    ],
+  };
+  function flightPose(second) {
+    const f = unit((second + 0.54) / 3.32);
+    const strokeAt = (v) => {
+      // Drive on the downstroke. Let the primaries lag on recovery, then
+      // hold extension through the bank instead of constantly beating.
+      const flap = (start, amp) =>
+        amp *
+        (0.61 * pulse((v - start) / 0.3) -
+          1.16 * pulse((v - start - 0.3) / 0.29) +
+          0.55 * pulse((v - start - 0.59) / 0.47));
+      return flap(0.5, 0.931) + flap(1.925, 0.815);
+    };
+    const s = second + 0.54;
+    const beat = strokeAt(s);
+    return {
+      f,
+      x: -90 + 538 * f,
+      y: 53 + 6 * sin(f * PI * 2 - 0.32) - 4 * sin(f * PI) + 7 * strokeAt(s - 0.095),
+      bank: 0.17 * cos(2 * PI * f + 0.21) - 0.094 * sin(PI * 3 * f),
+      beat,
+      tip: strokeAt(s - 0.105),
+      tail: strokeAt(s - 0.18),
+      glide: sin(f * PI * 3),
+    };
+  }
+  function soaringEagle(second) {
+    const { f, x, y, bank, beat, tip, tail, glide } = flightPose(second);
+    if (f <= 0 || f >= 1) return;
+    const paint = (id) => cutout('eagle', 0, 476, raptor[id]);
+    function wing(side) {
+      const near = side < 0;
+      const sx = near ? 409 : 480,
+        sy = near ? 270 : 330;
+      const hinge = near ? 209 : 674;
+      const lift = 0.09 + beat + side * bank;
+      const sweep = (near ? 1.035 : 0.965) * cos(lift);
+      const natural = near ? 0.373 : -0.173;
+      const chord = (near ? 0.7 : 0.91) * (0.43 + 0.57 * cos(lift));
+      const back = (near ? -0.3 : -0.22) + side * 0.65 * sin(lift);
+      c.save();
+      c.translate(near ? -8 : -50, near ? -18 : -19);
+      // Project two spanwise segments into the viewer's plane. The distal
+      // joint shares the whole wrist seam and changes pitch after the elbow.
+      c.transform(sweep - back * natural, -side * sin(lift) - natural * chord, back, chord, 0, 0);
+      c.translate(-sx, -sy);
+      for (const outer of [false, true]) {
+        c.save();
+        c.translate(hinge, 0);
+        const right = outer === !near;
+        c.beginPath();
+        c.rect(right ? -2 : -522, -250, 524, 1100);
+        c.clip();
+        if (outer) {
+          const bend = -side * (0.15 + 1.46 * (tip - beat) + 0.065 * glide);
+          c.transform(1 - 0.09 * abs(tip), bend, 0, 1, 0, 0);
+        }
+        c.translate(-hinge, 0);
+        paint(near ? 'near' : 'far');
+        c.restore();
+      }
+      c.restore();
+    }
+    group(x, y, 0, () => {
+      const size = 0.115 + 0.026 * f;
+      c.scale(size, size);
+      wing(1);
+      const pitch = 0.427 + 0.064 * glide + 0.062 * tail;
+      group(0, 0, pitch, () => {
+        c.translate(-431, -287);
+        pivot(343, 387, 0.051 + tail * 0.18 + 0.17 * bank, () => {
+          c.translate(343, 387);
+          c.rotate(-0.44);
+          c.scale(1.17, 0.54 + 0.29 * abs(bank) + 0.1 * tail);
+          c.rotate(0.44);
+          c.translate(-343, -387);
+          paint('tail');
+        });
+        paint('body');
+      });
+      wing(-1);
+      group(0, 0, pitch, () => {
+        c.translate(-431, -287);
+        pivot(486, 261, -pitch + 0.09 + 0.073 * glide, () => paint('head'));
+      });
+    });
+  }
+
+  // Coordinates below refer to the unscaled snap tile (120,12 on sheet 5).
+  // The middle finger is in front of the thumb. It lands on the thenar pad.
+  const handCuts = {
+    index: [
+      [55, 213],
+      [112, 42],
+      [293, 26],
+      [297, 93],
+      [165, 154],
+      [156, 172],
+      [75, 221],
+    ],
+    palm: [
+      [36, 267],
+      [45, 249],
+      [55, 232],
+      [114, 242],
+      [157, 240],
+      [218, 215],
+      [248, 204],
+      [263, 210],
+      [307, 278],
+      [319, 331],
+      [231, 511],
+      [259, 591],
+      [29, 596],
+    ],
+    proximal: [
+      [50, 259],
+      [49, 239, 60, 226, 78, 215],
+      [174, 166],
+      [199, 144, 216, 143, 227, 145],
+      [234, 188],
+      [229, 202],
+      [170, 236, 151, 243, 112, 242],
+      [92, 248, 89, 268],
+      [72, 269],
+      [54, 263],
+    ],
+    middle: [
+      [194, 157],
+      [197, 151, 202, 146, 216, 144],
+      [282, 129],
+      [306, 131],
+      [309, 182],
+      [293, 183],
+      [279, 189, 266, 202, 220, 202],
+      [208, 210],
+      [186, 200],
+      [185, 175],
+    ],
+    end: [
+      [267, 137],
+      [297, 125],
+      [370, 118],
+      [387, 155],
+      [364, 182],
+      [322, 185],
+      [294, 189, 278, 183, 265, 189],
+    ],
+  };
+  function snapPose(q, second) {
+    const tension = cue(q, 0.51, 1.3, 1.49, 0.5);
+    const slip = cue(q, 1.307, 1.8, 2.42, 0.104);
+    const curl = cue(q, 1.335, 1.78, 2.37, 0.113);
+    const contact = cue(q, 1.36, 1.41, 1.72, 0.044);
+    const recoil = cue(q, 1.38, 1.48, 1.86, 0.093);
+    const deal = cue(second, 0.09, 0.83, 1.19, 0.46);
+    return {
+      base: 0.024 * tension + 0.53 * slip + 0.027 * deal,
+      knuckle: 0.063 * tension + 0.89 * curl,
+      tip: 0.04 * tension + 0.42 * cue(q, 1.36, 1.83, 2.3, 0.11),
+      thumb: -0.032 * tension + 0.244 * slip + 0.04 * recoil,
+      index: -0.06 * tension - 0.175 * slip + 0.26 * deal,
+      contact,
+      recoil,
+      slip,
+    };
+  }
+  function snapThumb() {
+    // The pad used to be occluded by the extended middle finger.
+    // Paint the revealed skin on the thumb itself, not on the palm.
+    c.beginPath();
+    c.moveTo(189, 302);
+    c.bezierCurveTo(203, 261, 253, 194, 273, 167);
+    c.bezierCurveTo(296, 139, 304, 124, 322, 124);
+    c.bezierCurveTo(345, 123, 356, 153, 341, 182);
+    c.bezierCurveTo(334, 206, 299, 228, 290, 271);
+    c.lineTo(267, 352);
+    c.closePath();
+    const shade = c.createLinearGradient(260, 178, 327, 217);
+    for (const [t, s] of [
+      [0, '#ffc480'],
+      [0.2, '#ed9456'],
+      [0.47, '#c96739'],
+      [0.8, '#904224'],
+      [1, '#431e17'],
+    ])
+      shade.addColorStop(t, s);
+    c.fillStyle = shade;
+    c.fill();
+    c.lineWidth = 4;
+    c.strokeStyle = '#281313';
+    c.stroke();
+    c.save();
+    c.clip();
+    const tip = c.createRadialGradient(311, 140, 5, 314, 146, 53);
+    tip.addColorStop(0, '#ffcea0');
+    tip.addColorStop(0.61, '#f69559');
+    tip.addColorStop(1, '#e2703600');
+    c.fillStyle = tip;
+    c.fillRect(246, 112, 109, 100);
+    stroke(
+      [
+        [278, 163],
+        [304, 132],
+        [318, 127],
+      ],
+      '#ffea99',
+      4,
+      0.95,
+    );
+    stroke(
+      [
+        [279, 177],
+        [297, 185],
+        [311, 187],
+      ],
+      '#7a301a',
+      3,
+      0.7,
+    );
+    stroke(
+      [
+        [287, 182],
+        [303, 190],
+        [315, 192],
+      ],
+      '#ffd586',
+      2,
+      0.66,
+    );
+    for (let n = 0; n < 13; n++) {
+      const x = 304 + (n % 3) * 5 + 6 * sin(n * 11),
+        y = 144 + n * 2.1;
+      stroke(
+        [
+          [x, y],
+          [x + 9, y - 4],
+          [x + 18, y - 5],
+        ],
+        '#ffedcd',
+        1.1,
+        0.4,
+      );
+    }
+    stroke(
+      [
+        [330, 131],
+        [341, 145],
+        [340, 164],
+      ],
+      '#ad5027',
+      3,
+      0.6,
+    );
+    stroke(
+      [
+        [275, 190],
+        [290, 198],
+        [315, 202],
+      ],
+      '#701d0f',
+      2,
+      0.44,
+    );
+    c.restore();
+  }
+  function snapHand(state) {
+    const { base, knuckle, tip, thumb, index } = state;
+    const paint = (id) => cutout('snap', 120, 12, handCuts[id]);
+    c.save();
+    c.scale(35 / 369, 54 / 575);
+    c.translate(-156.626, -507.75);
+    pivot(245, 282, thumb, snapThumb);
+    // Padding behind the curled finger is hidden at rest.
+    c.beginPath();
+    c.moveTo(64, 267);
+    c.lineTo(85, 204);
+    c.lineTo(147, 171);
+    c.bezierCurveTo(164, 219, 173, 235, 212, 238);
+    c.lineTo(244, 256);
+    c.lineTo(100, 383);
+    c.closePath();
+    const skin = c.createLinearGradient(62, 236, 202, 274);
+    skin.addColorStop(0, '#ffb854');
+    skin.addColorStop(0.24, '#e58950');
+    skin.addColorStop(1, '#72311f');
+    c.fillStyle = skin;
+    c.fill();
+    c.strokeStyle = '#381f15';
+    c.lineWidth = 4;
+    c.stroke();
+    pivot(111, 211, index, () => paint('index'));
+    stroke(
+      [
+        [130, 201],
+        [135, 206],
+        [147, 210],
+      ],
+      '#ffd291',
+      1.8,
+      0.36,
+    );
+    paint('palm');
+    pivot(83, 250, base, () => {
+      c.save();
+      c.beginPath();
+      c.moveTo(50, 255);
+      c.bezierCurveTo(48, 232, 70, 222, 99, 207);
+      c.lineTo(202, 148);
+      c.quadraticCurveTo(239, 139, 237, 195);
+      c.lineTo(136, 260);
+      c.lineTo(83, 266);
+      c.quadraticCurveTo(52, 265, 50, 255);
+      c.closePath();
+      c.clip();
+      paint('proximal');
+      c.restore();
+      pivot(207, 177, knuckle, () => {
+        // Soft knuckle cover between the two opposing skin folds.
+        c.save();
+        c.beginPath();
+        c.ellipse(210, 179, 31, 30, -0.42, 0, 2 * PI);
+        const under = c.createLinearGradient(210, 149, 210, 209);
+        under.addColorStop(0, '#fcbe8a');
+        under.addColorStop(0.48, '#e89765');
+        under.addColorStop(1, '#b65531');
+        c.fillStyle = under;
+        c.fill();
+        c.restore();
+        paint('middle');
+        pivot(288, 158, tip, () => paint('end'));
+      });
+    });
+    c.restore();
+  }
+
   // The hand atlas has transparent space between the digits. Give each
   // moving digit its own contour and pivot. Exclude it from the palm before
   // drawing it at its new angle. All coordinates refer to the 830-unit atlas.
   const digits = {
-    snap: {
-      name: 'snap',
-      w: 35,
-      h: 54,
-      ax: 0.354,
-      ay: 0.85,
-      pivot: [171, 83],
-      outline: [144, 55, 211, 18, 281, 25, 277, 79, 209, 94, 186, 110, 160, 91],
-    },
     glove: {
       name: 'glove',
       w: 37,
@@ -1664,7 +2168,7 @@ const motionArt = (() => {
     mePortrait({ t, breath, breeze, beat, trail, spark, q, attach, at, look, follow, second, action }) {
       return {
         back() {
-          piece('vine', 37, 201, 97, 214, 0.054 * breeze - 0.05 * trail, 0.5, 0.97);
+          peaVine(t, breeze, trail);
 
           glint(283, 37, 46, '#f4cf6c', 0.18 + 0.08 * breath);
         },
@@ -1722,15 +2226,7 @@ const motionArt = (() => {
     daHero({ t, breath, breeze, beat, trail, spark, q, attach, at, look, follow, second, action }) {
       return {
         back() {
-          const f = unit((second + 0.4) / 2.95);
-          piece(
-            'eagle',
-            f * 519 - 86,
-            39 + 11 * sin(f * PI * 2.5),
-            101 + f * 18,
-            54 + f * 10,
-            0.08 * sin(t * 0.7) - 0.19,
-          );
+          soaringEagle(second);
           glint(95, 45, 53, '#ffce68', 0.16 + 0.1 * breath);
           for (let i = 0; i < 19; i++)
             particle(
@@ -1877,8 +2373,9 @@ const motionArt = (() => {
           stroke(pts, '#4dfbab', 0.69, 0.91);
         },
         over() {
-          const snap = cue(q, 1.4, 1.62, 2.15, 0.11);
-          const grip = 0.17 + 0.04 * breath - 0.126 * beat + 0.3 * snap - 0.18 * look + action.wrist;
+          const hand = snapPose(q, second);
+          const grip =
+            0.09 + 0.037 * breath - 0.09 * beat + 0.19 * hand.recoil - 0.14 * look + action.wrist * 0.8;
           const [fx, fy] = at(
             4,
             113 + 14 * cos(grip) + 36 * sin(grip),
@@ -1905,8 +2402,8 @@ const motionArt = (() => {
           attach(4, () => {
             cuff(113, 68.5, 0.18, 9, 2.7, () =>
               group(0, 0, grip, () => {
-                finger('snap', 0.43 * action.reach);
-                shine(10, -37, 13, '#ffce69', spark);
+                snapHand(hand);
+                shine(16, -32, 10, '#ffd374', hand.contact);
               }),
             );
           });

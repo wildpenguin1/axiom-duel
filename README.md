@@ -4,6 +4,15 @@
 
 [当前版本](01%20当前版本/)　·　[历史版本](02%20历史版本/)　·　[工程文件](03%20工程文件/)　·　[测试记录](04%20测试记录/)　·　[项目资料](05%20项目资料/)
 
+# 0.22.1
+
+- 孟德尔左侧的豌豆藤从画外长入，根部固定。花朵随风轻摆，豆荚稍后跟上。
+- 达尔文身后的鹰收起爪子，展翼、下压后转入滑翔。远近两翼、翼尖和尾羽分别运动。
+- 冯·诺依曼打响指时，中指先抵住拇指，再分节扣向掌心。拇指弹开时出现短促的闪光。
+- 静态立绘、奥义图、战斗数值和操作方式保持不变。
+
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.22.1/AxiomDuel-0.22.1-android-73-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.22.1/AxiomDuel-0.22.1.1-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.22.1)
+
 # 0.22.0
 
 - 冯·诺依曼改用双槽编程。按一技能，再按普攻、一技能、二技能或奥义，分别存入脉冲、中断、牵引或过载。写入成功后冷却 4 秒。
@@ -11,7 +20,7 @@
 - 基础技命中回一豆，组合技命中回两豆。多段只结算一次，空放和只打到场上道具不回豆。
 - 冯·诺依曼和图灵的奥义中途不再插入全屏人物图。极小极大从锁定对手直接衔接核爆，保留蘑菇云与震屏。终结图只在奥义击杀后出现。
 
-[安卓 APK](01%20当前版本/公理之外.apk) · [Windows EXE](01%20当前版本/公理之外.exe) · [源码](03%20工程文件/)
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.22.0/AxiomDuel-0.22.0-android-72-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.22.0/AxiomDuel-0.22.0.1-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.22.0)
 
 # 0.21.1
 
@@ -20,7 +29,7 @@
 - AI 接管时锁定操作，连续满两秒可按一技能手动接回，档位不变。受控立即交还。进攻、避险和替身后的追击按实际结果结算。
 - 加快神经网络广播，三人战中图灵的出场编号移到能量豆下方。
 
-[0.21.1 本地归档](02%20历史版本/0.21.1/)
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.21.1/AxiomDuel-0.21.1-android-71-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.21.1/AxiomDuel-0.21.1.1-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.21.1)
 
 # 0.21.0
 
@@ -28,7 +37,7 @@
 - 爱因斯坦的列车沿弯轨驶过。图灵抽动纸带时，纸带跟随手指和读带器，胸前的衬衫、马甲和领带保持自然。
 - 主页和立绘大图新增「动态立绘」开关，默认开启，自动记住本机选择。保留静态立绘和原有奥义图，战斗数值与判定不变。
 
-[0.21.0 本地归档](02%20历史版本/0.21.0/)
+[安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.21.0/AxiomDuel-0.21.0-android-70-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.21.0/AxiomDuel-0.21.0.1-windows-x64.exe) · [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.21.0)
 
 # 0.20.3
 

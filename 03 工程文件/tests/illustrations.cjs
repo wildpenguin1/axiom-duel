@@ -12,7 +12,7 @@ const ids = Object.keys(files)
   .map((k) => k.slice(0, -5));
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 const portraitData = require('../src/portrait-bind.cjs').bake();
-function stage(inspectTrain) {
+function stage(inspectTrain, inspectTile) {
   let events = [],
     stack = 0,
     change,
@@ -44,7 +44,7 @@ function stage(inspectTrain) {
       },
     },
   );
-  if (inspectTrain) {
+  if (inspectTrain || inspectTile) {
     let m = [1, 0, 0, 1, 0, 0];
     const history = [];
     const point = (x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
@@ -69,8 +69,13 @@ function stage(inspectTrain) {
       ];
     };
     ctx.translate = (x, y) => ctx.transform(1, 0, 0, 1, x, y);
+    if (inspectTile) {
+      ctx.scale = (w, h) => ctx.transform(w, 0, 0, h, 0, 0);
+      ctx.rotate = (a) => ctx.transform(Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0);
+    }
     ctx.drawImage = (img, ...data) => {
-      if (img.name === 'sheet4' && data[1] < 300) inspectTrain(data, point);
+      inspectTile?.(img.name, data, m.slice());
+      if (img.name === 'sheet4' && data[1] < 300) inspectTrain?.(data, point);
       draw(img, ...data);
     };
   }
@@ -143,6 +148,94 @@ test('Static mode and thumbnails use only the original art', () => {
   assert.equal(s.render('atCandy', 2)[0][0], 'atCandyStage');
 });
 
+// Inspect attachment transforms on the real draw path, including nested wrist
+// rotation. Compare the tips in parent coordinates to exclude whole-arm motion.
+function tileTransforms(key, sheet, left) {
+  const frames = [];
+  const art = stage(null, (id, box, m) => {
+    if (id === sheet && box[0] === left) frames.push(m);
+  });
+  return (t) => {
+    frames.length = 0;
+    art.render(key, t);
+    return frames.slice();
+  };
+}
+const span = (values) => Math.max(...values) - Math.min(...values);
+const rotation = (m) => Math.atan2(m[1], m[0]);
+const xy = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+test('Mendel keeps the stem cut below the viewport while the flower and pod lag separately', () => {
+  const render = tileTransforms('mePortrait', 'sheet2', 1072);
+  const base = [],
+    flower = [],
+    fruit = [];
+  for (let n = 0; n < 730; n++) {
+    const [vine, petal, pod] = render(n / 60);
+    const [x, y] = xy(vine, 141, 483);
+    assert(y > 760 && xy(vine, 144, 473)[1] > 745);
+    base.push(x);
+    flower.push(rotation(petal) - rotation(vine));
+    fruit.push(rotation(pod) - rotation(petal));
+  }
+  assert(span(base) < 1e-6 && span(flower) > 0.08 && span(fruit) > 0.1);
+});
+test('Darwin eagle has a powered stroke, wrist delay, a stable glide, and independent tail trim', () => {
+  const render = tileTransforms('daHero', 'sheet2', 6);
+  const wing = [],
+    tips = [],
+    trim = [],
+    head = [],
+    glide = [];
+  for (let i = 0; i < 191; i++) {
+    const s = -0.49 + i / 60,
+      tiles = render(s + 5.45 + 1.4 * 0.29 - 1.4);
+    assert.equal(tiles.length, 7);
+    const [far, farTip, tail, body, near, tip, eye] = tiles;
+    for (const m of tiles) assert(m[0] * m[3] - m[1] * m[2] > 0.015);
+    for (const [proximal, distal, x] of [
+      [far, farTip, 674],
+      [near, tip, 209],
+    ]) {
+      for (const y of [157, 272]) {
+        const [a, b] = xy(proximal, x, y),
+          [c, d] = xy(distal, x, y);
+        assert(Math.hypot(a - c, b - d) < 0.001);
+      }
+    }
+    wing.push(rotation(near));
+    tips.push(rotation(tip) - rotation(near));
+    head.push(rotation(eye));
+    trim.push(rotation(tail) - rotation(body));
+    if (s > 1.12 && s < 1.38) glide.push(rotation(near));
+  }
+  assert(span(wing) > 0.85 && span(tips) > 0.38 && span(trim) > 0.09);
+  assert(span(head) < 0.18 && span(glide) < 0.16);
+  assert.equal(render(0).length, 0);
+});
+test('Neumann middle finger flexes at two joints without detaching from the hand', () => {
+  const render = tileTransforms('vnPortrait', 'sheet5', 146);
+  const bending = [],
+    curl = [],
+    indexMotion = [];
+  for (let n = 0; n < 180; n++) {
+    const [index, palm, base, middle, tip] = render(n / 60);
+    const delta = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+    for (const [parent, child, x, y] of [
+      [palm, base, 83, 250],
+      [base, middle, 207, 177],
+      [middle, tip, 288, 158],
+    ]) {
+      const [a, b] = xy(parent, x, y),
+        [c, d] = xy(child, x, y);
+      assert(Math.hypot(a - c, b - d) < 0.001);
+    }
+    bending.push(delta(rotation(middle), rotation(base)));
+    curl.push(delta(rotation(tip), rotation(middle)));
+    indexMotion.push(delta(rotation(index), rotation(palm)));
+  }
+  assert(span(bending) > 0.83 && span(curl) > 0.39 && span(indexMotion) > 0.14);
+  assert(bending[65] < 0.1 && bending[77] > 0.83 && bending[90] > 0.83 && bending[156] < 0.01);
+});
 function rigFixture() {
   return vm.runInNewContext(
     read('src/joints.js') + '\n' + read('src/live.js') + '\n;[portraitRig,motionArt.performanceAt]',
@@ -542,8 +635,14 @@ test('Turing portrait uses the tailored collar on every frame and keeps the orig
   assert.equal(files.atIntro, 'at-splash.webp');
   assert.equal(files.atSplashActor, 'portraits/atSplash-body.webp');
   assert.equal(files.atSplash, 'portraits/atSplash-strip-still.webp');
-  assert.doesNotMatch(read('src/characters/turing/cutscene.js'), /images\.(atIntro|atCandy|atEnd|atVerdict)|测试未通过/);
-  assert.doesNotMatch(read('src/characters/neumann/cutscene.js'), /images\.(vnPortrait|vnVictory)|极 小 极 大/);
+  assert.doesNotMatch(
+    read('src/characters/turing/cutscene.js'),
+    /images\.(atIntro|atCandy|atEnd|atVerdict)|测试未通过/,
+  );
+  assert.doesNotMatch(
+    read('src/characters/neumann/cutscene.js'),
+    /images\.(vnPortrait|vnVictory)|极 小 极 大/,
+  );
   assert.match(read('src/characters/neumann/cutscene.js'), /images\.vnCloud/);
   const s = stage();
   for (let frame = 0; frame < 629; frame++) {
