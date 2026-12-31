@@ -118,12 +118,16 @@ function relayDraft() {
 }
 function relayHUD(r) {
   for (let side = 0; side < 2; side++) {
+    // Under the four meter diamonds when the network occupies the original row.
+    const lower = !!game.f[side].brain;
+    const y = lower ? 132 : 104;
     for (let n = 0; n < 3; n++) {
-      const x = side ? 1092 - n * 36 : 188 + n * 36;
+      const offset = (lower ? 58 : 188) + n * 36;
+      const x = side ? 1280 - offset : offset;
       const active = n === r.index[side],
         out = n < r.index[side];
-      ring(x, 104, 14, 14, active ? ink : '#acbed4', 1.5, active ? gold : ink);
-      txt(out ? '×' : n + 1, x, 104, 17, active ? ink : out ? '#ec847c' : paper);
+      ring(x, y, 14, 14, active ? ink : '#acbed4', 1.5, active ? gold : ink);
+      txt(out ? '×' : n + 1, x, y, 17, active ? ink : out ? '#ec847c' : paper);
     }
   }
 }

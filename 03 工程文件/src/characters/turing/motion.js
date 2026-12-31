@@ -286,7 +286,6 @@ function draw(f) {
     }
   }
   pose(f, move, i, x, y - z - lift, d, r);
-  if (b.pulse) txt('接管', x, y - z - 241, 19, tint, 'center', true);
   const v = (b.clock - f.changeAt) / 780;
   if (v >= 0 && v < 1) {
     c.globalAlpha = 1 - v;

@@ -10,6 +10,7 @@
 
 | 版本 | 安卓构建 | 代码 | 下载 |
 |---|---:|---|---|
+| 0.21.0 | 70 | 本地标签 `v0.21.0` | [安卓与 Windows 原包](0.21.0/) |
 | [0.20.3](https://github.com/wildpenguin1/axiom-duel/releases/tag/v0.20.3) | 69 | [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.20.3) | [安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.20.3/AxiomDuel-0.20.3-android-69-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.20.3/AxiomDuel-0.20.3.1-windows-x64.exe) |
 | [0.20.0](https://github.com/wildpenguin1/axiom-duel/releases/tag/v0.20.0) | 66 | [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.20.0) | [安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.20.0/AxiomDuel-0.20.0-android-66-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.20.0/AxiomDuel-0.20.0.1-windows-x64.exe) |
 | [0.19.3](https://github.com/wildpenguin1/axiom-duel/releases/tag/v0.19.3) | 65 | [源码](https://github.com/wildpenguin1/axiom-duel/tree/v0.19.3) | [安卓 APK](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.19.3/AxiomDuel-0.19.3-android-65-original.apk) · [Windows EXE](https://github.com/wildpenguin1/axiom-duel/releases/download/v0.19.3/AxiomDuel-0.19.3.1-windows-x64.exe) |

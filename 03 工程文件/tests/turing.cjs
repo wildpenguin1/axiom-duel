@@ -165,16 +165,27 @@ for (const fail of [true, false]) {
   let g = round();
   g.start(g.f[0], 'atk');
   g.tick(0.1);
-  const b = r.learners[0];
-  assert(b.iq > 0);
+  assert.deepEqual(r.learners, [null, null]);
+  assert.deepEqual(g.lab.teams, [null, null]);
   g.win(g.f[1]);
   r.advance(r.settle(g));
   g = round();
-  assert.equal(g.f[0].brain, b);
+  const b = g.f[0].brain;
+  assert.equal(b.iq, 0);
+  assert.equal(b.clock, 0);
+  assert.deepEqual(b.book, {});
+  assert.equal(b.updated, 0);
+  g.start(g.f[0], 'atk');
+  for (let i = 0; i < 120; i++) g.tick(1 / 120);
+  assert(b.book['p:turing/atk']);
+  const before = b.iq;
+  const seen = b.book['p:turing/atk'].seen;
   g.win(g.f[0]);
   r.advance(r.settle(g));
   g = round();
   assert.equal(g.f[0].brain, b);
+  assert.equal(b.iq, before);
+  assert.equal(b.book['p:turing/atk'].seen, seen);
   assert.equal(match().b.iq, 0);
 }
 {

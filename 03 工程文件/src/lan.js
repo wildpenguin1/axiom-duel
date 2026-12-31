@@ -385,6 +385,10 @@ const lan = {
       const key = controls[code % 5][0],
         on = code < 5;
       if (f.selecting && key !== 'dodge') continue;
+      if (on && f.character.ownsInput?.(f)) {
+        game.input(f, key);
+        continue;
+      }
       if (key === 'one' || key === 'two') {
         const flag = key === 'one' ? 'oneHeld' : 'hold';
         if (on) {
@@ -396,7 +400,7 @@ const lan = {
       if (key === 'atk') f.auto = on;
       if (key === 'ult') f.character.holdUlt?.(f,on);
       if (on) game.input(f, key);
-      if (key === 'dodge' && f.a?.k === 'dodge')
+      if (!f.character.ownsInput?.(f) && key === 'dodge' && f.a?.k === 'dodge')
         f.a.awaitSwipe = on && !f.a.steered && Math.hypot(f.dx, f.dy) < 0.15;
     }
     if (f.oneHeld && index - f.oneFrame >= 60 * f.character.longPress) f.oneLong = true;

@@ -8,6 +8,7 @@ const {
   field,
   maxHp,
   dodgeCD,
+  dodgeMotion,
   protection,
   escapeLag,
   moveSpeed,
@@ -36,7 +37,7 @@ function sampleAttackGap(f, dt) {
   const a = f.a;
   if (f.air || (a ? a.k !== 'atk' || a.t + 1e-8 < a.at : !f.chain)) return;
   if (f.attackGap >= restartGap || (f.queue && f.q === 'atk')) return;
-  f.attackGap = f.auto ? 0 : f.attackGap + dt;
+  f.attackGap = f.auto || f.character.holdingBasic?.(f) ? 0 : f.attackGap + dt;
   if (f.attackGap + 1e-8 >= restartGap) f.attackGap = restartGap;
 }
 
@@ -170,6 +171,7 @@ class Battle {
     return true;
   }
   start(f, key) {
+    if (f.character.ownsInput?.(f)) return false;
     if (!this.end && f.hp && f.selecting && key !== 'dodge') return this.opening(f, key);
     if (
       this.end ||
@@ -218,8 +220,8 @@ class Battle {
       } else {
         const dir = dodgeVector(f.dx, f.dy, f.d);
         if (dir.x && abs(f.dx) > 0.15) f.d = Math.sign(dir.x);
-        this.act(f, 'dodge', 0.31, 0, { ...dir, ox: f.x, oy: f.y, eligible: !protectedNow(f) });
-        f.safe = 0.24;
+        this.act(f, 'dodge', dodgeMotion.length, 0, { ...dir, ox: f.x, oy: f.y, eligible: !protectedNow(f) });
+        f.safe = dodgeMotion.safe;
       }
       f.cd[2] = hurt ? (f.character.escapeCD ?? dodgeCD) : dodgeCD;
       return true;
@@ -249,6 +251,7 @@ class Battle {
     return f.character.cast(this, f, key);
   }
   steerDodge(f, x, y) {
+    if (f.character.ownsInput?.(f)) return;
     const a = f.a;
     if (a?.k !== 'dodge' || a.perfect || a.t > 0.15 || a.steered) return;
     const dir = dodgeVector(x, y, f.d);
@@ -260,10 +263,10 @@ class Battle {
     if (!f.a && (f.auto || (f.queue && f.q === 'atk')) && this.start(f, 'atk')) f.queue = 0;
   }
   input(f, key) {
+    if (f.character.filterInput?.(this, f, key)) return;
     if (!this.end) this.lab?.command(f, key);
     if (!this.end && f.hp && key === 'one' && f.character.switchMode) return f.character.switchMode(this, f);
     if (key === 'ult' && f.holding) return;
-    if (f.brain?.pulse) f.brain.pulse = null;
     if (f.selecting && key !== 'dodge') {
       this.start(f, key);
       return;
@@ -286,6 +289,7 @@ class Battle {
     if (this.end) return;
     for (const p of this.f) if (!p.hp) p.character.onDefeat?.(p, this.f[1 - p.id]);
     this.end = { id: f?.id ?? -1, art: ult ? f.character.art(f) : -1 };
+    this.lab?.finish();
   }
   perfect(o) {
     if (!precision(o)) return false;
@@ -356,7 +360,7 @@ class Battle {
     const amount = o.character.reduceHit?.(this, o, f, raw, opts) ?? raw;
     o.hp = Math.max(0, o.hp - amount);
     this.lab?.contact(f, o, amount, !armored && !opts.periodic &&
-      (opts.grab || (!opts.quiet && ((opts.stun ?? 0.58) > 0 || opts.vz))), !!opts.vz);
+      (opts.grab || (!opts.quiet && ((opts.stun ?? 0.58) > 0 || opts.vz))), !!opts.vz, !!a?.machine);
     o.combo++;
     o.damage += amount;
     o.grace = opts.comboWindow ?? 1.25;
@@ -425,8 +429,8 @@ class Battle {
       // Re-aim during the start of the slide without changing the invulnerability window.
       const ramp = clamp(t / len, 0, 1),
         mix = clamp((dt * (1.57 + 0.9 * ramp)) / Math.max(dt, len - t + dt), 0, 1);
-      const toX = clamp(a.ox + a.x * 225, field.left, field.right),
-        toY = clamp(a.oy + a.y * 142, field.top, field.bottom);
+      const toX = clamp(a.ox + a.x * dodgeMotion.x, field.left, field.right),
+        toY = clamp(a.oy + a.y * dodgeMotion.y, field.top, field.bottom);
       f.x += clamp((toX - f.x) * mix, -1240 * dt, 1240 * dt);
       f.y += clamp((toY - f.y) * mix, -810 * dt, 810 * dt);
     }
@@ -454,6 +458,7 @@ class Battle {
     return launched;
   }
   ai(f, opponent, dt) {
+    if (f.character.ownsInput?.(f)) return;
     const o = observe(this, f, opponent);
     if (o.gates && counterEinstein(this, f, o)) return;
     if (o.character.hazard?.(this, f, o)) return;
@@ -582,17 +587,21 @@ class Battle {
       f.moving = false;
       if (!f.stun && !f.down && !f.held) {
         const recovering = escapeRecovery(f);
-        if ((!f.a || recovering) && !f.character.holdFacing?.(f, o)) orient(f);
+        const steer = f.character.steering?.(f);
+        if (!f.a || recovering) {
+          if (steer) {
+            if (steer[0]) f.d = Math.sign(steer[0]);
+          } else if (!f.character.holdFacing?.(f, o)) orient(f);
+        }
         if (f.queue) {
           f.fromQueue = true;
           if (this.start(f, f.q)) f.queue = 0;
           f.fromQueue = false;
         }
         if ((!f.a || f.character.autoAttack?.(f.a)) && f.auto) this.start(f, 'atk');
-        const steer = f.character.steering?.(f);
         const mx = steer ? steer[0] : f.dx, my = steer ? steer[1] : f.dy;
         if ((!f.a || recovering || f.character.canMove?.(f)) && (mx || my)) {
-          const stride = dt * moveScale(f);
+          const stride = dt * moveScale(f, mx, my);
           const x = clamp(f.x + mx * moveSpeed.x * stride, field.left, field.right);
           const y = clamp(f.y + my * moveSpeed.y * stride, field.top, field.bottom);
           // Step cadence is independent of movement tuning. Do not cycle against a wall.

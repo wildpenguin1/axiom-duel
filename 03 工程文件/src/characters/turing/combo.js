@@ -1,13 +1,6 @@
 'use strict';
 const { field, clamp, resists, protectedNow } = require('../../core/rules.js');
-// Recovery, active times, damage per hit, reach, maximum horizontal stride.
-const chain = [
-  [0.225, [0.09], 102, 180, 54],
-  [0.265, [0.12], 112, 217, 22],
-  [0.457, [0.078, 0.16, 0.24, 0.336], 53, 187, 58],
-  [0.365, [0.163], 147, 202, 39],
-  [0.463, [0.227], 218, 246, 18],
-];
+const { chain, depth } = require('./kit.js');
 function begin(g, f) {
   const n = g.basicStep(f, chain.length);
   const [len, times, , , stride] = chain[n - 1];
@@ -31,7 +24,7 @@ function tick(g, f, o, a) {
     a.done = final;
     const touch = (q) => {
       const dx = (q.x - f.x) * d;
-      return dx >= -26 && dx <= reach && Math.abs(q.y - f.y) <= 43;
+      return dx >= -26 && dx <= reach && Math.abs(q.y - f.y) <= depth;
     };
     // Each timed impact is a distinct hit, including against seedlings.
     g.strikeProps(f, touch, damage);

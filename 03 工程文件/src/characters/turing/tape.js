@@ -1,5 +1,6 @@
 'use strict';
 const { field, clamp, protectedNow, resists } = require('../../core/rules.js');
+const { tape } = require('./kit.js');
 const net = require('./brain.js');
 const limit = (x) => clamp(x, field.left, field.right);
 function release(o) {
@@ -10,8 +11,8 @@ function release(o) {
 }
 function start(g, f) {
   if (f.cd[1]) return false;
-  f.cd[1] = 9;
-  g.act(f, 'readTape', 0.51, 0.158, { d: f.d, reach: 655, choice: -1 });
+  f.cd[1] = tape.cooldown;
+  g.act(f, 'readTape', tape.length, tape.active, { d: f.d, reach: tape.reach, choice: -1 });
   return true;
 }
 function plan(f, o, a) {
@@ -67,7 +68,7 @@ function tick(g, f, o, a) {
     a.done = true;
     const x = (o.x - f.x) * a.d;
     const touch = (q) =>
-      (q.x - f.x) * a.d >= -16 && (q.x - f.x) * a.d <= a.reach && Math.abs(q.y - f.y) <= 86;
+      (q.x - f.x) * a.d >= -16 && (q.x - f.x) * a.d <= a.reach && Math.abs(q.y - f.y) <= tape.depth;
     g.strikeProps(f, touch, 230, a);
     const flags = { skill: true, high: true, grab: true, pin: true, push: 0, stun: 0.44 };
     const stamp = o.recalled;
@@ -107,7 +108,10 @@ function tick(g, f, o, a) {
         { skill: true, high: true, stun: 0.66, push: 38, vz: a.choice === 1 ? 390 : 0 },
         a,
       );
-      net.train(f.brain, a.vec, 7 + a.choice, ok ? 2 : -3);
+      // A successful second hit may still be reversed after substitution.
+      const q = f.brain.reward;
+      if (a.machine && q && ok) q.route = { x: a.vec, index: 7 + a.choice };
+      else net.train(f.brain, a.vec, 7 + a.choice, ok ? 2 : -3);
       g.emit('punchT', o);
     }
   }

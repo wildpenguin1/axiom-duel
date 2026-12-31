@@ -57,7 +57,7 @@ function glyph(ch) {
 function draw(ctx, str, level, elapsed, cy = 166, scale = 1, colour = '#7affca') {
   const boot = level < 6,
     t = elapsed / 1000,
-    wait = Math.min(1.08 / str.length, level === 6 ? 0.212 : 0.145),
+    wait = level === 7 ? Math.min(1.08 / str.length, 0.145) : Math.min(0.39 / str.length, 0.058),
     step = 4 * scale;
   const letters = Array.from((boot ? '＞' : '') + str + (boot ? '＿' : ''));
   const widths = letters.map((c) => ('，。＞＿'.includes(c) ? 9 : 16));
@@ -67,7 +67,7 @@ function draw(ctx, str, level, elapsed, cy = 166, scale = 1, colour = '#7affca')
   let dots = [];
   for (let i = 0; i < count; i++) {
     const ch = letters[i],
-      p = t - (boot ? i - 1 : i) * wait - (level === 6 && i > 2 ? 0.32 : 0);
+      p = t - (boot ? i - 1 : i) * wait - (level === 6 && i > 2 ? 0.11 : 0);
     const lit = ch === '＿' ? p >= 0 && t % 0.66 < 0.43 : true;
     if (lit && p >= 0)
       for (const [x, y] of glyph(ch)) {

@@ -931,6 +931,7 @@ function syncAction(key) {
   }
   if (lan.playing) return lan.button(key, on);
   const f = game.f[0];
+  if (on && f.character.ownsInput?.(f)) return game.input(f, key);
   if (key === 'one') {
     // Hit stop and slow motion must not turn an actual long press into a tap.
     if (on) {

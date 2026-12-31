@@ -278,6 +278,7 @@
 !/tests/redirect.cjs
 !/src/characters/turing/*.js
 !/tests/turing.cjs
+!/tests/turing-control.cjs
 !/assets/at-strike.webp
 !/assets/at-move.webp
 !/assets/at-duo.webp

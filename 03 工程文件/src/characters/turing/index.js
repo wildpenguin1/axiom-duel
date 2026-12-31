@@ -1,5 +1,6 @@
 'use strict';
 const { Armor, resists, protectedNow } = require('../../core/rules.js');
+const { test, restart, tape: reader } = require('./kit.js');
 const brain = require('./brain.js'),
   tutor = require('./tutor.js'),
   combo = require('./combo.js'),
@@ -7,9 +8,9 @@ const brain = require('./brain.js'),
 function cast(g, f, key) {
   if (key === 'atk') return combo.begin(g, f);
   if (key === 'two') return tape.start(g, f);
-  if (key !== 'ult' || f.mp < 4) return false;
-  f.mp -= 4;
-  g.act(f, 'testStart', 0.5, 0.165, { d: f.d });
+  if (key !== 'ult' || f.mp < test.cost) return false;
+  f.mp -= test.cost;
+  g.act(f, 'testStart', test.length, test.active, { d: f.d });
   return true;
 }
 function attack(g, f, o, dt) {
@@ -24,8 +25,8 @@ function attack(g, f, o, dt) {
       stamp = o.recalled;
     if (
       dx >= -30 &&
-      dx <= 325 &&
-      Math.abs(f.y - o.y) <= 58 &&
+      dx <= test.reach &&
+      Math.abs(f.y - o.y) <= test.depth &&
       !resists(o, flags) &&
       g.hurt(f, o, 300, flags, a) &&
       !g.end &&
@@ -67,18 +68,20 @@ module.exports = {
   name: '图灵',
   form: () => '机器智能',
   speed: () => 1,
-  restartGap: 0.25,
-  cost: () => 4,
+  restartGap: restart,
+  cost: () => test.cost,
   art: () => 11,
   skills: ['readTape', 'testStart'],
   labels: { readTape: '读写头', testStart: '图灵测试', imitation: '图灵测试' },
   armor: { readTape: Armor.HARD, testStart: Armor.HARD, imitation: Armor.DIAMOND },
   setup: tutor.setup,
   switchMode: tutor.switchMode,
+  filterInput: tutor.filterInput,
+  ownsInput: (f) => !!f.brain.pulse && !f.brain.acting,
+  holdingBasic: (f) => f.brain.pulse?.index === 0,
   holdUlt: tutor.hold,
   steering: tutor.movement,
   canDodgeCancel: (f) => f.brain.acting && f.a?.k === 'atk' && f.a.done,
-  deferBasic: (f) => !!tutor.movement(f),
   createState: () => ({
     brain: brain.create(),
     level: 0,
@@ -90,7 +93,7 @@ module.exports = {
     letter: 0,
     changeAt: -5000,
   }),
-  cooldowns: () => [0, 9],
+  cooldowns: () => [0, reader.cooldown],
   oneReady: () => true,
   cast,
   attack,
@@ -107,6 +110,8 @@ module.exports = {
     f.a?.choice,
     f.a?.ticks,
     f.nextThink,
+    f.brain.pulse ? f.attackGap : 0,
+    !!f.a?.machine,
     f.holding,
     Math.round(f.press * 1000),
   ],

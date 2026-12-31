@@ -6,10 +6,11 @@ const maxHp = 13000,
   dodgeCD = 10,
   protection = 0.75,
   escapeLag = 0.2; // First part of the existing post-substitution protection.
+const dodgeMotion = { length: 0.31, safe: 0.24, x: 225, y: 142 };
 const moveSpeed = { x: 490, y: 280 };
 const escapeRecovery = (f) => f.a?.k === 'escape' && f.a.t >= f.a.at;
-const moveScale = (f) =>
-  ((f.strideFactor ?? 1) * f.character.speed(f) * (escapeRecovery(f) ? 0.7 : 1)) / Math.max(1, Math.hypot(f.dx, f.dy));
+const moveScale = (f, x = f.dx, y = f.dy) =>
+  ((f.strideFactor ?? 1) * f.character.speed(f) * (escapeRecovery(f) ? 0.7 : 1)) / Math.max(1, Math.hypot(x, y));
 const protectedNow = (f, opts = {}) =>
   f.character?.evades?.(f, opts) ||
   f.character?.untouchable?.(f) ||
@@ -72,6 +73,7 @@ module.exports = {
   dodgeCD,
   protection,
   escapeLag,
+  dodgeMotion,
   moveSpeed,
   escapeRecovery,
   moveScale,
